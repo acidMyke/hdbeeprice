@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "acidMyke", email = "13977709+acidMyke@users.noreply.github.com" },
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "psycopg[binary]>=3.3.6",
     "sqlalchemy[asyncio]>=2.0.54",
