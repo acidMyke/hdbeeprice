@@ -15,10 +15,10 @@ services:
       - "443:443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./infra/traefik/certs:/certs:ro
-      - ./infra/traefik/dynamic:/dynamic:ro
-      - ./infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./infra/traefik/letsencrypt:/letsencrypt
+      - ./traefik/certs:/certs:ro
+      - ./traefik/dynamic:/dynamic:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/letsencrypt:/letsencrypt
     command:
       - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?}"
     labels:
@@ -40,21 +40,40 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?}
       ALEMBIC_PASSWORD: ${ALEMBIC_PASSWORD:?}
       WEBAPI_PASSWORD: ${WEBAPI_PASSWORD:?}
+      BACKUPER_PASSWORD: ${BACKUPER_PASSWORD:?}
     volumes:
-      - ./data/postgis:/var/lib/postgresql/data
-      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
-      - ./infra/postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
+      - ./postgres/data:/var/lib/postgresql
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
+    ports:
+      - "5432:5432"
     command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
     networks:
-      - proxy
-    labels:
-      - "traefik.enable=true"
-      - "traefik.tcp.routers.postgis.entrypoints=postgres"
-      - "traefik.tcp.routers.postgis.rule=${POSTGIS_RULE:?}"
-      - "traefik.tcp.routers.postgis.tls=true"
-      - "traefik.tcp.routers.postgis.tls.certresolver=acidmyke"
-      - "traefik.tcp.services.postgis.loadbalancer.server.port=5432"
+      - db
+
+  postgis-backup:
+    image: ardakilic/postgres-backup-s3:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgis
+      POSTGRES_PORT: 5432
+      POSTGRES_DATABASE: ${POSTGRES_DB:?}
+      POSTGRES_USER: backuper
+      POSTGRES_PASSWORD: ${BACKUPER_PASSWORD:?}
+      S3_ENDPOINT: ${S3_ENDPOINT:?}
+      S3_REGION: auto
+      S3_BUCKET: hdbeeprice-app
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      S3_PREFIX: system/backups
+      SCHEDULE: "0 0 0,3,6,9,12,15 * * *"
+      BACKUP_KEEP_DAYS: 1
+    networks:
+      - db
 
 networks:
   proxy:
     name: proxy
+  db:
+    name: db
+

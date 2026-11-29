@@ -4,6 +4,7 @@ set -eu
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
 : "${ALEMBIC_PASSWORD:?ALEMBIC_PASSWORD must be set}"
 : "${WEBAPI_PASSWORD:?WEBAPI_PASSWORD must be set}"
+: "${BACKUPER_PASSWORD:?BACKUPER_PASSWORD must be set}"
 
 export PGPASSWORD=$POSTGRES_PASSWORD
 
@@ -21,3 +22,6 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "GRANT USAGE ON SCHEMA public TO webapi;"
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO webapi;"
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO webapi;"
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "CREATE ROLE backuper WITH LOGIN PASSWORD '${BACKUPER_PASSWORD}' BYPASSRLS"
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "GRANT pg_read_all_data TO backuper;"
