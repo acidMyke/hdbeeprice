@@ -63,6 +63,7 @@ module-name = [
 
 [tool.ruff]
 src = ["src"]
+extend-exclude = ["src/mailjet_send_client/**", "src/flyio_machines_client/**"]
 
 [tool.ruff.lint]
 ignore = ["EXE002"]
