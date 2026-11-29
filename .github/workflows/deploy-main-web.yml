@@ -44,6 +44,6 @@ jobs:
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
             docker pull "$WEB_IMAGE"
-            docker compose up -d --no-deps application
+            docker compose up -d alembic webapi
             docker logout ghcr.io
             echo "$WEB_IMAGE" > .current_version
