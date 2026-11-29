@@ -1,13 +1,13 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 
 if TYPE_CHECKING:
     from application.features.auth.models import (
-        UserPasskey,
         UserPassword,
         UserSession,
     )
@@ -17,7 +17,6 @@ class User(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     is_verified: bool = Field(default=False)
     emails: list[UserEmail] = Relationship(back_populates="user")
     passwords: list[UserPassword] = Relationship(back_populates="user")
-    passkeys: list[UserPasskey] = Relationship(back_populates="user")
     sessions: list[UserSession] = Relationship(back_populates="user")
 
 
@@ -31,4 +30,4 @@ class UserEmail(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
 
 
 class CreateUser(SQLModel):
-    email: str = Field()
+    email: EmailStr = Field()

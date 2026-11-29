@@ -3,45 +3,46 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import model_validator
+from sqlalchemy import Column, DateTime
 from sqlmodel import Field, Relationship, SQLModel
 
-from application.core.models import IdMixin, TimestampMixin
+from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 from application.features.admin.models import Admin
-from application.features.auth.models import (
-    AuthOtpBase,
-    AuthPasskeyBase,
-    AuthPasswordBase,
-    AuthSessionBase,
-)
+
+TIMEZONE_AWARE_DATETIME = DateTime(timezone=True)
 
 
-class AdminPassword(AuthPasswordBase, table=True):
+class AdminPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
+    hashed_password: str = Field(nullable=False)
+    last_used_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=True),
+    )
+
     admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
     admin: Admin = Relationship(back_populates="passwords")
 
 
-class AdminPasskey(AuthPasskeyBase, table=True):
-    admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
-    admin: Admin = Relationship(back_populates="passkeys")
+class AdminSession(IdMixin, TimestampMixin, table=True):
+    session_token: str = Field(index=True, unique=True, nullable=False)
+    expires_at: datetime = Field(
+        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=False),
+    )
 
-
-class AdminSession(AuthSessionBase, table=True):
     admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
     admin: Admin = Relationship(back_populates="sessions")
 
 
-class AdminOtp(AuthOtpBase, table=True):
+class AdminOtp(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     email: str = Field(nullable=False, index=True)
-
-
-class AdminTotpSecret(IdMixin, TimestampMixin, table=True):
-    admin_id: UUID = Field(nullable=False, unique=True, foreign_key="admin.id")
-    secret: str = Field(nullable=False)
-    is_enabled: bool = Field(default=False, nullable=False)
-    verified_at: datetime | None = Field(default=None)
-    last_used_at: datetime | None = Field(default=None)
-
-    admin: Admin = Relationship()
+    hashed_code: str = Field(nullable=False)
+    expires_at: datetime = Field(
+        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=False),
+    )
+    used_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=True),
+    )
 
 
 AdminEphemeralTokenPurpose = Literal[
