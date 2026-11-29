@@ -11,7 +11,6 @@ from application.core.settings.database import database_settings as settings
 
 database_engine = create_engine(
     settings.sync_connection_string,
-    connect_args={"sslmode": "require", "channel_binding": "require"},
     echo=settings.SQL_ECHO,
 )
 
