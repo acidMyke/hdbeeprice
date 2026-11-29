@@ -15,10 +15,10 @@ services:
       - "443:443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik/certs:/certs:ro
-      - ./traefik/dynamic:/dynamic:ro
-      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./traefik/letsencrypt:/letsencrypt
+      - ./infra/traefik/certs:/certs:ro
+      - ./infra/traefik/dynamic:/dynamic:ro
+      - ./infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./infra/traefik/letsencrypt:/letsencrypt
     command:
       - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?}"
     labels:
@@ -32,7 +32,7 @@ services:
       - "traefik.http.middlewares.dashboard-auth.basicauth.removeheader=true"
 
   postgis:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:18-3.7
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -42,9 +42,9 @@ services:
       WEBAPI_PASSWORD: ${WEBAPI_PASSWORD:?}
       BACKUPER_PASSWORD: ${BACKUPER_PASSWORD:?}
     volumes:
-      - ./postgres/data:/var/lib/postgresql
-      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
-      - ./postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
+      - ./infra/postgres/postgresql:/var/lib/postgresql
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./infra/postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
     ports:
       - "5432:5432"
     command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
