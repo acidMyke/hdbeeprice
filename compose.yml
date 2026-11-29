@@ -4,7 +4,7 @@ services:
     container_name: traefik
     restart: unless-stopped
     environment:
-      - CF_API_EMAIL=${ACME_EMAIL:?}
+      - CF_API_EMAIL=${CF_API_EMAIL:?}
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:?}
     security_opt:
       - no-new-privileges:true
@@ -19,9 +19,7 @@ services:
       - ./infra/traefik/dynamic:/dynamic:ro
       - ./infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./infra/traefik/letsencrypt:/letsencrypt
-    command:
-      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?}"
-    labels:
+        labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=${TRAEFIK_DASHBOARD_RULE:?}"
       - "traefik.http.routers.dashboard.entrypoints=websecure"
@@ -46,10 +44,15 @@ services:
       - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ./infra/postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
     networks:
       - db
+healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   postgis-backup:
     image: ardakilic/postgres-backup-s3:18
