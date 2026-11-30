@@ -23,7 +23,9 @@ dependencies = [
 
 [project.scripts]
 dev = "application.scripts.dev:main"
-clientgen = "application.scripts.clientgen:main"
+genpyclient = "application.scripts.codegen:generate_python_client"
+genschema = "application.scripts.codegen:generate_schema"
+
 
 [dependency-groups]
 
