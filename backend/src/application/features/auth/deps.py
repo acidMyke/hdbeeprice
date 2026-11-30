@@ -8,53 +8,55 @@ from sqlalchemy.exc import NoResultFound
 
 from application.core.database import DatabaseSession
 from application.core.security import jwt_decode
-from application.features.auth.models import EphemeralTokenData, User
+from application.features.auth.models import User, UserSession
 from application.features.auth.service import (
+    USER_SESSION_COOKIE,
     get_session_data_by_token,
     refresh_session,
     revoke_session,
 )
 
+SESSION_REFRESH_THRESHOLD = timedelta(days=1)
+
 
 def get_optional_current_user(
-    request: Request, response: Response, db: DatabaseSession
-):
-    session_token = request.cookies.get("session_token")
-    user_agent = request.headers.get("user-agent")
-
-    if not session_token or not user_agent:
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+) -> tuple[UserSession | None, User | None]:
+    session_token = request.cookies.get(USER_SESSION_COOKIE)
+    if not session_token:
         return None, None
 
-    ip_address = request.headers.get("x-forwarded-for")
-    if ip_address:
-        ip_address = ip_address.split(",")[0].strip()
-
-    if (not ip_address or ip_address == "") and request.client:
-        ip_address = request.client.host
-
-    now = datetime.now(UTC)
-
     try:
-        session = get_session_data_by_token(db, session_token, user_agent)
+        session = get_session_data_by_token(db, session_token)
     except NoResultFound:
         revoke_session(response=response)
-        return None
+        return None, None
 
-    if now + timedelta(days=1) > session.expires_at:
-        refresh_session(db, session, ip_address=ip_address, response=response)
+    if datetime.now(UTC) + SESSION_REFRESH_THRESHOLD > session.expires_at:
+        session = refresh_session(db, session, response=response)
 
     user = db.get(User, session.user_id)
     if not user or user.deleted_at is not None:
-        return None
+        return None, None
 
-    return None, None
+    return session, user
 
 
-def get_current_user(session_user=Depends(get_optional_current_user)) -> User:
-    session, user = session_user
+def get_current_user(
+    session_user: Annotated[
+        tuple[UserSession | None, User | None],
+        Depends(get_optional_current_user),
+    ],
+) -> User:
+    user = session_user[1]
 
-    if session is None or user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
 
     return user
 

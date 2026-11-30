@@ -5,7 +5,6 @@ from fastapi import Response
 from sqlmodel import Session, desc, func, select
 
 from application.core.security import (
-    generate_otp,
     generate_session_token,
     get_password_hash,
     jwt_encode,
@@ -13,89 +12,72 @@ from application.core.security import (
 )
 from application.core.settings.security import security_settings
 from application.features.auth.models import (
-    AuthMethodType,
-    AuthOtpUsageType,
-    EphemeralTokenData,
     UserOtp,
     UserPassword,
     UserSession,
 )
 from application.features.users.models import User, UserEmail
 
+USER_SESSION_COOKIE = "user_session_token"
+USER_EPHEMERAL_COOKIE = "user_ephemeral_token"
+SESSION_MAX_AGE = timedelta(days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS)
 
-def get_session_data_by_token(
-    db: Session,
-    session_token: str,
-    user_agent: str | None = None,
-):
+
+def get_session_data_by_token(db: Session, session_token: str) -> UserSession:
     stmt = select(UserSession).where(
         UserSession.session_token == session_token,
         UserSession.expires_at > datetime.now(UTC),
     )
-    if user_agent:
-        stmt = stmt.where(UserSession.user_agent == user_agent)
-
     return db.exec(stmt).one()
 
 
-def refresh_session(
-    db: Session,
-    existing_session: UserSession,
-    *,
-    ip_address: str | None = None,
-    response: Response | None = None,
-):
-    revoke_session(db=db, session=existing_session)
-    create_session(
-        db,
-        user_id=existing_session.user_id,
-        user_agent=existing_session.user_agent,
-        login_method_type=existing_session.login_method_type,
-        ip_address=ip_address,
-        parent_session_id=existing_session.id,
-        response=response,
+def revoke_active_sessions(db: Session, user_id: UUID) -> None:
+    now = datetime.now(UTC)
+    stmt = select(UserSession).where(
+        UserSession.user_id == user_id,
+        UserSession.expires_at > now,
     )
+    for active_session in db.exec(stmt).all():
+        active_session.expires_at = now
+        db.add(active_session)
 
 
 def create_session(
     db: Session,
     *,
     user_id: UUID,
-    login_method_type: AuthMethodType,
-    user_agent: str | None = None,
-    ip_address: str | None = None,
-    parent_session_id: UUID | None = None,
     response: Response | None = None,
-):
+) -> UserSession:
     session_token = generate_session_token()
-    expires_at = datetime.now(UTC) + timedelta(
-        days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS
-    )
     session = UserSession(
         user_id=user_id,
         session_token=session_token,
-        expires_at=expires_at,
-        login_method_type=login_method_type,
-        user_agent=user_agent,
-        ip_address=ip_address,
-        parent_session_id=parent_session_id,
+        expires_at=datetime.now(UTC) + SESSION_MAX_AGE,
     )
     db.add(session)
     db.commit()
 
     if response:
         response.set_cookie(
-            key="session_token",
+            key=USER_SESSION_COOKIE,
             value=session_token,
             httponly=True,
             secure=True,
             samesite="lax",
-            max_age=int(
-                timedelta(
-                    days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS
-                ).total_seconds()
-            ),
+            max_age=int(SESSION_MAX_AGE.total_seconds()),
         )
+
+    return session
+
+
+def refresh_session(
+    db: Session,
+    existing_session: UserSession,
+    *,
+    response: Response | None = None,
+) -> UserSession:
+    revoke_session(db=db, session=existing_session)
+    return create_session(db, user_id=existing_session.user_id, response=response)
 
 
 def revoke_session(
@@ -104,7 +86,7 @@ def revoke_session(
     response: Response | None = None,
     session: UserSession | None = None,
     session_token: str | None = None,
-):
+) -> None:
     if db:
         if session_token and not session:
             session = get_session_data_by_token(db, session_token)
@@ -115,7 +97,7 @@ def revoke_session(
             db.commit()
 
     if response:
-        response.delete_cookie("session_token")
+        response.delete_cookie(USER_SESSION_COOKIE)
 
 
 def create_user_otp(db: Session, user_id: UUID, usage_type: AuthOtpUsageType):

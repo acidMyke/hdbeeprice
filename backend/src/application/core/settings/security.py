@@ -8,6 +8,7 @@ class SecuritySettings(BaseAppSettings):
     JWT_SECRET_KEY: str = Field(min_length=64, pattern=r"^[0-9a-fA-F]+$")
     JWT_ALGORITHM: str = "HS256"
     OTP_HMAC_SECRET_KEY: str = Field(min_length=64, pattern=r"^[0-9a-fA-F]+$")
+    OTP_MAX_AGE_MINUTE: int = 5
 
     USER_SESSION_TOKEN_EXPIRE_DAYS: int = 7
     ADMIN_SESSION_TOKEN_EXPIRE_MINUTES: int = 20
