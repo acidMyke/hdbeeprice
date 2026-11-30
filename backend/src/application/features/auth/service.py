@@ -11,11 +11,13 @@ from application.core.security import (
     get_password_hash,
     hash_otp_code,
     jwt_encode,
+    verify_otp_code,
     verify_password,
 )
 from application.core.settings.security import security_settings
 from application.features.auth.emails import build_registration_otp_email
 from application.features.auth.models import (
+    UserEphemeralTokenData,
     UserOtp,
     UserPassword,
     UserSession,
@@ -154,7 +156,7 @@ def send_registration_otp_email(
     )
 
 
-def issue_ephemeral_token(response: Response, data: EphemeralTokenData):
+def issue_ephemeral_token(response: Response, data: UserEphemeralTokenData):
     max_age = timedelta(minutes=8)
     ephemeral_token = jwt_encode(
         data.model_dump(mode="json"),
@@ -170,15 +172,16 @@ def issue_ephemeral_token(response: Response, data: EphemeralTokenData):
     )
 
 
-def verify_user_otp(
-    db: Session, user_id: UUID, otp: str, usage_type: AuthOtpUsageType
-) -> bool:
+def clear_ephemeral_token(response: Response) -> None:
+    response.delete_cookie(USER_EPHEMERAL_COOKIE)
+
+
+def verify_user_otp(db: Session, user_id: UUID, otp_code: str) -> bool:
     now = datetime.now(UTC)
     stmt = (
         select(UserOtp)
         .where(
             UserOtp.user_id == user_id,
-            UserOtp.usage_type == usage_type,
             UserOtp.used_at == None,
             UserOtp.deleted_at == None,
             UserOtp.expires_at > now,
@@ -189,12 +192,13 @@ def verify_user_otp(
     if not user_otp:
         return False
 
-    if not verify_password(otp, user_otp.hashed_password):
+    if not verify_otp_code(otp_code, user_otp.hashed_code):
         return False
 
     user_otp.used_at = now
-    user_otp.last_used_at = now
     db.add(user_otp)
+    db.commit()
+
     return True
 
 

@@ -8,8 +8,14 @@ from sqlalchemy.exc import NoResultFound
 
 from application.core.database import DatabaseSession
 from application.core.security import jwt_decode
-from application.features.auth.models import User, UserSession
+from application.features.auth.models import (
+    User,
+    UserEphemeralTokenData,
+    UserEphemeralTokenPurpose,
+    UserSession,
+)
 from application.features.auth.service import (
+    USER_EPHEMERAL_COOKIE,
     USER_SESSION_COOKIE,
     get_session_data_by_token,
     refresh_session,
@@ -64,17 +70,32 @@ def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def get_ephemeral_token(request: Request):
-    ephemeral_token = request.cookies.get("ephemeral_token")
+def decode_ephemeral_token(
+    request: Request,
+    expected_purpose: UserEphemeralTokenPurpose,
+) -> UserEphemeralTokenData:
+    ephemeral_token = request.cookies.get(USER_EPHEMERAL_COOKIE)
 
     if not ephemeral_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
     try:
         raw_token_data = jwt_decode(ephemeral_token)
-        return EphemeralTokenData.model_validate(raw_token_data)
-    except PyJWTError, ValidationError:
+        token_data = UserEphemeralTokenData.model_validate(raw_token_data)
+    except (PyJWTError, ValidationError) as error:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED) from error
+
+    if token_data.purpose != expected_purpose:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
+    return token_data
 
-EphemeralToken = Annotated[EphemeralTokenData, Depends(get_ephemeral_token)]
+
+def get_registration_token(request: Request) -> UserEphemeralTokenData:
+    return decode_ephemeral_token(request, "registration")
+
+
+RegistrationToken = Annotated[
+    UserEphemeralTokenData,
+    Depends(get_registration_token),
+]

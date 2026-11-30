@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import func
 from sqlmodel import Session, desc, select
 
@@ -22,3 +24,17 @@ def get_user_emails_by_address(db: Session, email: str) -> list[UserEmail]:
         .order_by(desc(UserEmail.created_at))
     )
     return list(db.exec(stmt).all())
+
+
+def get_user_primary_email(db: Session, user_id: UUID) -> str | None:
+    stmt = (
+        select(UserEmail)
+        .where(
+            UserEmail.user_id == user_id,
+            UserEmail.deleted_at == None,
+        )
+        .order_by(desc(UserEmail.created_at))
+    )
+    user_email = db.exec(stmt).first()
+
+    return user_email.email if user_email else None

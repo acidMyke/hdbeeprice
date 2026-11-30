@@ -73,12 +73,13 @@ class RegisterPayload(SQLModel):
         return self
 
 
-class RegisterationVerifyOtpPayload(SQLModel):
-    otp: str = Field()
+class RegisterVerifyOtpPayload(SQLModel):
+    otp: str = Field(min_length=6, max_length=6)
 
 
-class CompleteRegistrationPayload(SQLModel):
-    password: str = Field()
+class RegisterResponse(SQLModel):
+    message: str
+    email: str
 
 
 class LoginPayload(SQLModel):
