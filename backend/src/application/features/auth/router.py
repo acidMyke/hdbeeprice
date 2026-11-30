@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlmodel import desc, select
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlmodel import select
 
 from application.core.database import DatabaseSession
 from application.features.auth.deps import (
@@ -108,14 +108,13 @@ def register_verify_otp_user(
     )
 
 
-@router.post("/login")
+@router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
 def login_user(
-    request: Request,
     db: DatabaseSession,
     payload: LoginPayload,
     response: Response,
-):
-    user = authenticate_user(db, payload.email, payload.password)
+) -> None:
+    user = authenticate_user(db, str(payload.email), payload.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -124,54 +123,25 @@ def login_user(
 
     if not user.is_verified:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is not verified",
         )
 
-    ip_address = request.headers.get("x-forwarded-for")
-    user_agent = request.headers.get("user-agent")
-
-    if ip_address:
-        ip_address = ip_address.split(",")[0].strip()
-
-    if (not ip_address or ip_address == "") and request.client:
-        ip_address = request.client.host
-
-    create_session(
-        db,
-        user_id=user.id,
-        login_method_type=AuthMethodType.PASSWORD,
-        user_agent=user_agent,
-        ip_address=ip_address,
-        response=response,
-    )
-
-    response.delete_cookie("ephemeral_token")
+    create_session(db, user_id=user.id, response=response)
+    clear_ephemeral_token(response)
 
 
 @router.get("/me", response_model=CheckAuthResponse)
 def check_auth(
-    db: DatabaseSession, user=Depends(get_optional_current_user)
+    db: DatabaseSession,
+    session_user=Depends(get_optional_current_user),
 ) -> CheckAuthResponse:
+    user = session_user[1]
+
     if not user or not user.is_verified:
         return CheckAuthResponse(is_authenticated=False, email=None)
 
-    stmt = (
-        select(UserEmail)
-        .where(
-            UserEmail.user_id == user.id,
-            UserEmail.deleted_at == None,
-        )
-        .order_by(
-            desc(UserEmail.is_active),
-            desc(UserEmail.is_verified),
-            desc(UserEmail.created_at),
-        )
-    )
-    user_email = db.exec(stmt).first()
-    email = user_email.email if user_email else None
-
     return CheckAuthResponse(
         is_authenticated=True,
-        email=email,
+        email=get_user_primary_email(db, user.id),
     )
