@@ -1,12 +1,13 @@
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
+from pydantic import EmailStr, field_validator, model_validator
 from sqlalchemy import Column, DateTime
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
-from application.features.users.models import CreateUser, User
+from application.features.users.models import User
 
 TIMEZONE_AWARE_DATETIME = DateTime(timezone=True)
 
@@ -53,8 +54,23 @@ class UserEphemeralTokenData(SQLModel):
     purpose: UserEphemeralTokenPurpose = Field()
 
 
-class RegisterPayload(CreateUser):
-    pass
+class RegisterPayload(SQLModel):
+    email: EmailStr = Field()
+    password: str = Field()
+    confirm_password: str = Field()
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, password: str) -> str:
+        # TODO: @acidmyke add password policy checking
+        return password
+
+    @model_validator(mode="after")
+    def validate_passwords_match(self) -> Self:
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+
+        return self
 
 
 class RegisterationVerifyOtpPayload(SQLModel):

@@ -7,14 +7,12 @@ from application.features.auth.deps import (
     get_optional_current_user,
 )
 from application.features.auth.models import (
-    AuthMethodType,
-    AuthOtpUsageType,
     CheckAuthResponse,
     CompleteRegistrationPayload,
-    EphemeralTokenData,
     LoginPayload,
     RegisterationVerifyOtpPayload,
     RegisterPayload,
+    UserEphemeralTokenData,
 )
 from application.features.auth.service import (
     authenticate_user,
@@ -22,21 +20,43 @@ from application.features.auth.service import (
     create_user_otp,
     create_user_password,
     issue_ephemeral_token,
+    send_registration_otp_email,
     verify_user_otp,
 )
-from application.features.users.models import User, UserEmail
-from application.features.users.service import create_user
+from application.features.users.models import CreateUser, User, UserEmail
+from application.features.users.service import create_user, get_user_emails_by_address
 
 router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
-def register_user(db: DatabaseSession, payload: RegisterPayload, response: Response):
-    user = create_user(db, payload)
-    create_user_otp(db, user.id, AuthOtpUsageType.REGISTRATION)
+def register_user(
+    db: DatabaseSession,
+    payload: RegisterPayload,
+    response: Response,
+) -> None:
+    user_emails = get_user_emails_by_address(db, str(payload.email))
+    if user_emails:
+        user = user_emails[0].user
+        if user.is_verified:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email is already registered",
+            )
+    else:
+        user = create_user(db, CreateUser(email=payload.email))
+
+    create_user_password(db, user.id, payload.password)
+    otp_code = create_user_otp(db, user.id)
     db.commit()
+
     issue_ephemeral_token(
-        response, EphemeralTokenData(user_id=user.id, purpose="registration")
+        response,
+        UserEphemeralTokenData(purpose="registration", user_id=user.id),
+    )
+    send_registration_otp_email(
+        recipient_email=payload.email.strip().lower(),
+        otp_code=otp_code,
     )
 
 

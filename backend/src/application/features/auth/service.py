@@ -4,13 +4,17 @@ from uuid import UUID
 from fastapi import Response
 from sqlmodel import Session, desc, func, select
 
+from application.core.mailer import send_email_sync
 from application.core.security import (
+    generate_otp_code,
     generate_session_token,
     get_password_hash,
+    hash_otp_code,
     jwt_encode,
     verify_password,
 )
 from application.core.settings.security import security_settings
+from application.features.auth.emails import build_registration_otp_email
 from application.features.auth.models import (
     UserOtp,
     UserPassword,
@@ -100,19 +104,54 @@ def revoke_session(
         response.delete_cookie(USER_SESSION_COOKIE)
 
 
-def create_user_otp(db: Session, user_id: UUID, usage_type: AuthOtpUsageType):
-    otp = generate_otp()
-    hashed_password = get_password_hash(otp)
-    expires_at = datetime.now(UTC) + timedelta(minutes=5)
-    # TODO: @acidMyke add email sending here
-    print(f"OTP: {otp}")
+def create_user_password(
+    db: Session,
+    user_id: UUID,
+    password: str,
+) -> UserPassword:
+    stmt = select(UserPassword).where(
+        UserPassword.user_id == user_id,
+        UserPassword.deleted_at == None,
+    )
+    now = datetime.now(UTC)
+    for existing_password in db.exec(stmt).all():
+        existing_password.deleted_at = now
+        db.add(existing_password)
+
+    user_password = UserPassword(
+        user_id=user_id,
+        hashed_password=get_password_hash(password),
+    )
+    db.add(user_password)
+
+    return user_password
+
+
+def create_user_otp(db: Session, user_id: UUID) -> str:
+    otp_code = generate_otp_code()
     user_otp = UserOtp(
         user_id=user_id,
-        usage_type=usage_type,
-        hashed_password=hashed_password,
-        expires_at=expires_at,
+        hashed_code=hash_otp_code(otp_code),
+        expires_at=datetime.now(UTC)
+        + timedelta(minutes=security_settings.OTP_MAX_AGE_MINUTE),
     )
     db.add(user_otp)
+
+    return otp_code
+
+
+def send_registration_otp_email(
+    *,
+    recipient_email: str,
+    otp_code: str,
+) -> None:
+    send_email_sync(
+        build_registration_otp_email(
+            recipient_email=recipient_email,
+            otp_code=otp_code,
+            otp_validity_minutes=security_settings.OTP_MAX_AGE_MINUTE,
+        )
+    )
 
 
 def issue_ephemeral_token(response: Response, data: EphemeralTokenData):
@@ -157,30 +196,6 @@ def verify_user_otp(
     user_otp.last_used_at = now
     db.add(user_otp)
     return True
-
-
-def create_user_password(
-    db: Session,
-    user_id: UUID,
-    password: str,
-) -> UserPassword:
-    stmt = select(UserPassword).where(
-        UserPassword.user_id == user_id,
-        UserPassword.deleted_at == None,
-    )
-    existing_passwords = db.exec(stmt).all()
-    now = datetime.now(UTC)
-    for existing in existing_passwords:
-        existing.deleted_at = now
-        db.add(existing)
-
-    hashed_password = get_password_hash(password)
-    user_password = UserPassword(
-        user_id=user_id,
-        hashed_password=hashed_password,
-    )
-    db.add(user_password)
-    return user_password
 
 
 def authenticate_user(
