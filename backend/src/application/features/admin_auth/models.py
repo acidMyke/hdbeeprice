@@ -1,23 +1,16 @@
-from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import model_validator
-from sqlalchemy import Column, DateTime
+from pydantic import AwareDatetime, model_validator
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 from application.features.admin.models import Admin
 
-TIMEZONE_AWARE_DATETIME = DateTime(timezone=True)
-
 
 class AdminPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     hashed_password: str = Field(nullable=False)
-    last_used_at: datetime | None = Field(
-        default=None,
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=True),
-    )
+    last_used_at: AwareDatetime | None = Field(default=None)
 
     admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
     admin: Admin = Relationship(back_populates="passwords")
@@ -25,9 +18,7 @@ class AdminPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
 
 class AdminSession(IdMixin, TimestampMixin, table=True):
     session_token: str = Field(index=True, unique=True, nullable=False)
-    expires_at: datetime = Field(
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=False),
-    )
+    expires_at: AwareDatetime = Field()
 
     admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
     admin: Admin = Relationship(back_populates="sessions")
@@ -36,13 +27,8 @@ class AdminSession(IdMixin, TimestampMixin, table=True):
 class AdminOtp(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     email: str = Field(nullable=False, index=True)
     hashed_code: str = Field(nullable=False)
-    expires_at: datetime = Field(
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=False),
-    )
-    used_at: datetime | None = Field(
-        default=None,
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=True),
-    )
+    expires_at: AwareDatetime = Field()
+    used_at: AwareDatetime | None = Field(default=None)
 
 
 AdminEphemeralTokenPurpose = Literal[

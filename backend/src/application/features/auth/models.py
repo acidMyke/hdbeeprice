@@ -1,23 +1,16 @@
-from datetime import datetime
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import EmailStr, field_validator, model_validator
-from sqlalchemy import Column, DateTime
+from pydantic import AwareDatetime, EmailStr, field_validator, model_validator
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 from application.features.users.models import User
 
-TIMEZONE_AWARE_DATETIME = DateTime(timezone=True)
-
 
 class UserPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     hashed_password: str = Field(nullable=False)
-    last_used_at: datetime | None = Field(
-        default=None,
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=True),
-    )
+    last_used_at: AwareDatetime | None = Field(default=None)
 
     user_id: UUID = Field(nullable=False, foreign_key="user.id")
     user: User = Relationship(back_populates="passwords")
@@ -25,9 +18,7 @@ class UserPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
 
 class UserSession(IdMixin, TimestampMixin, table=True):
     session_token: str = Field(index=True, unique=True, nullable=False)
-    expires_at: datetime = Field(
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=False),
-    )
+    expires_at: AwareDatetime = Field()
 
     user_id: UUID = Field(nullable=False, foreign_key="user.id")
     user: User = Relationship(back_populates="sessions")
@@ -35,13 +26,8 @@ class UserSession(IdMixin, TimestampMixin, table=True):
 
 class UserOtp(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     hashed_code: str = Field(nullable=False)
-    expires_at: datetime = Field(
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=False),
-    )
-    used_at: datetime | None = Field(
-        default=None,
-        sa_column=Column(TIMEZONE_AWARE_DATETIME, nullable=True),
-    )
+    expires_at: AwareDatetime = Field()
+    used_at: AwareDatetime | None = Field(default=None)
 
     user_id: UUID = Field(nullable=False, foreign_key="user.id")
 
