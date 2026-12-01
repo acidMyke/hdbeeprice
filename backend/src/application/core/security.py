@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
+from re import search
 from typing import Any
 
 from argon2 import PasswordHasher
@@ -69,3 +70,28 @@ def verify_otp_code(otp_code: str, hashed_otp_code: str) -> bool:
         return False
 
     return hmac.compare_digest(hash_otp_code(otp_code), hashed_otp_code)
+
+
+MAX_PASSWORD_LENGTH = 128
+
+
+def enforce_password_policy(password: str, is_admin: bool) -> None:
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise ValueError(f"Maximum length is {MAX_PASSWORD_LENGTH}")
+
+    policy = (
+        settings.ADMIN_PASSWORD_POLICY if is_admin else settings.USER_PASSWORD_POLICY
+    )
+    for rule, val in policy.items():
+        if rule == "min_length" and len(password) < int(val):
+            raise ValueError(f"Minimum length is {val}")
+        elif rule == "letter" and val and not search(r"[A-Za-z]", password):
+            raise ValueError("Letter required")
+        elif rule == "uppercase" and val and not search(r"[A-Z]", password):
+            raise ValueError("Uppercase letter required")
+        elif rule == "lowercase" and val and not search(r"[a-z]", password):
+            raise ValueError("Lowercase letter required")
+        elif rule == "digit" and val and not search(r"\d", password):
+            raise ValueError("Digit required")
+        elif rule == "special" and val and not search(r"[^A-Za-z0-9]", password):
+            raise ValueError("Special character required")

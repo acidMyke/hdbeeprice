@@ -11,6 +11,14 @@ class SecuritySettings(BaseAppSettings):
     OTP_MAX_AGE_MINUTE: int = 5
 
     USER_SESSION_TOKEN_EXPIRE_DAYS: int = 7
+    USER_PASSWORD_POLICY: dict[str, int | bool] = Field(
+        default_factory=lambda: {
+            "min_length": 8,
+            "letter": True,
+            "digit": True,
+        }
+    )
+
     ADMIN_SESSION_TOKEN_EXPIRE_MINUTES: int = 20
     ADMIN_ALLOWED_EMAIL_DOMAINS: list[str] = Field(
         default_factory=lambda: [
@@ -18,6 +26,15 @@ class SecuritySettings(BaseAppSettings):
             "uowmail.edu.au",
             "sim.edu.sg",
         ]
+    )
+    ADMIN_PASSWORD_POLICY: dict[str, int | bool] = Field(
+        default_factory=lambda: {
+            "min_length": 12,
+            "uppercase": True,
+            "lowercase": True,
+            "digit": True,
+            "special": True,
+        }
     )
 
     @field_validator("ADMIN_ALLOWED_EMAIL_DOMAINS", mode="after")
