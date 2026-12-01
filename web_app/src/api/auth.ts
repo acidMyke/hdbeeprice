@@ -134,6 +134,64 @@ export const usePostApiAuthLoginLoginUser = <TError = AxiosError<HTTPValidationE
   return useMutation(getPostApiAuthLoginLoginUserMutationOptions(options), queryClient);
 };
 /**
+ * @summary Logout User
+ */
+export const postApiAuthLogoutLogoutUser = (options?: AxiosRequestConfig): Promise<AxiosResponse<void>> => {
+  return axios.post(`/api/auth/logout`, undefined, options);
+};
+
+export const getPostApiAuthLogoutLogoutUserUrl = () => {
+  return axios
+    .create({
+      baseURL: '',
+      params: null,
+    })
+    .getUri({
+      url: `/api/auth/logout`,
+      baseURL: '',
+    });
+};
+
+export const getPostApiAuthLogoutLogoutUserMutationKey = () => ['postApiAuthLogoutLogoutUser'] as const;
+
+export const getPostApiAuthLogoutLogoutUserMutationOptions = <
+  TError = AxiosError<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext>;
+  axios?: AxiosRequestConfig;
+}): UseMutationOptions<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext> => {
+  const mutationKey = getPostApiAuthLogoutLogoutUserMutationKey();
+  const { mutation: mutationOptions, axios: axiosOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, axios: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, void> = () => {
+    return postApiAuthLogoutLogoutUser(axiosOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAuthLogoutLogoutUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>
+>;
+
+export type PostApiAuthLogoutLogoutUserMutationError = AxiosError<unknown>;
+
+/** @summary Logout User */
+export const usePostApiAuthLogoutLogoutUser = <TError = AxiosError<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext>;
+    axios?: AxiosRequestConfig;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext> => {
+  return useMutation(getPostApiAuthLogoutLogoutUserMutationOptions(options), queryClient);
+};
+/**
  * @summary Check Auth
  */
 export const getApiAuthMeCheckAuth = (options?: AxiosRequestConfig): Promise<AxiosResponse<CheckAuthResponse>> => {
