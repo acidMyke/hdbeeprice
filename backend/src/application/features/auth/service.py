@@ -163,7 +163,7 @@ def issue_ephemeral_token(response: Response, data: UserEphemeralTokenData):
         max_age=max_age,
     )
     response.set_cookie(
-        key="ephemeral_token",
+        key=USER_EPHEMERAL_COOKIE,
         value=ephemeral_token,
         httponly=True,
         secure=True,

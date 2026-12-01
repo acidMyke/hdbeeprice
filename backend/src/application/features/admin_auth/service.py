@@ -4,15 +4,19 @@ from uuid import UUID
 from fastapi import Response
 from sqlmodel import Session, desc, func, select
 
+from application.core.mailer import send_email_sync
 from application.core.security import (
+    generate_otp_code,
     generate_session_token,
     get_password_hash,
+    hash_otp_code,
     jwt_encode,
     verify_password,
 )
 from application.core.settings.security import security_settings
 from application.features.admin.models import Admin
 from application.features.admin.service import get_admin_by_email
+from application.features.admin_auth.emails import build_admin_registration_otp_email
 from application.features.admin_auth.models import (
     AdminEphemeralTokenData,
     AdminOtp,
@@ -104,38 +108,51 @@ def revoke_admin_session(
         response.delete_cookie(ADMIN_SESSION_COOKIE)
 
 
-def normalize_admin_email(email: str) -> str:
-    return email.strip().lower()
+def create_admin_otp(db: Session, email: str) -> str:
+    normalized_email = email.strip().lower()
+    otp_code = generate_otp_code()
 
-
-def is_admin_email_domain_allowed(email: str) -> bool:
-    normalized = normalize_admin_email(email)
-    if "@" not in normalized:
-        return False
-
-    domain = normalized.rsplit("@", 1)[1].strip().rstrip(".")
-    if not domain:
-        return False
-
-    return any(
-        domain == allowed_domain or domain.endswith(f".{allowed_domain}")
-        for allowed_domain in security_settings.ADMIN_ALLOWED_EMAIL_DOMAINS
-    )
-
-
-def create_admin_registration_otp(db: Session, email: str) -> AdminOtp:
-    otp = generate_otp()
-    expires_at = datetime.now(UTC) + ADMIN_OTP_MAX_AGE
-    # TODO: @acidMyke add email sending here
-    print(f"OTP: {otp}")
     admin_otp = AdminOtp(
-        email=normalize_admin_email(email),
-        usage_type=AuthOtpUsageType.REGISTRATION,
-        hashed_password=get_password_hash(otp),
-        expires_at=expires_at,
+        email=normalized_email,
+        hashed_code=hash_otp_code(otp_code),
+        expires_at=datetime.now(UTC)
+        + timedelta(minutes=security_settings.OTP_MAX_AGE_MINUTE),
     )
     db.add(admin_otp)
-    return admin_otp
+
+    return otp_code
+
+
+def send_admin_registration_otp_email(
+    *,
+    recipient_email: str,
+    otp_code: str,
+) -> None:
+    send_email_sync(
+        build_admin_registration_otp_email(
+            recipient_email=recipient_email,
+            otp_code=otp_code,
+            otp_validity_minutes=security_settings.OTP_MAX_AGE_MINUTE,
+        )
+    )
+
+
+def issue_admin_ephemeral_token(
+    response: Response, data: AdminEphemeralTokenData
+) -> None:
+    max_age = timedelta(minutes=8)
+    ephemeral_token = jwt_encode(
+        data.model_dump(mode="json"),
+        max_age=max_age,
+    )
+    response.set_cookie(
+        key=ADMIN_EPHEMERAL_COOKIE,
+        value=ephemeral_token,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=int(max_age.total_seconds()),
+    )
 
 
 def verify_admin_registration_otp(db: Session, email: str, otp: str) -> bool:
@@ -207,24 +224,6 @@ def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
     db.commit()
 
     return admin
-
-
-def issue_admin_ephemeral_token(
-    response: Response, data: AdminEphemeralTokenData
-) -> None:
-    max_age = ADMIN_EPHEMERAL_TOKEN_MAX_AGES[data.purpose]
-    ephemeral_token = jwt_encode(
-        data.model_dump(mode="json"),
-        max_age=max_age,
-    )
-    response.set_cookie(
-        key=ADMIN_EPHEMERAL_COOKIE,
-        value=ephemeral_token,
-        httponly=True,
-        secure=True,
-        samesite="lax",
-        max_age=int(max_age.total_seconds()),
-    )
 
 
 def get_admin_totp_secret(db: Session, admin_id: UUID) -> AdminTotpSecret | None:

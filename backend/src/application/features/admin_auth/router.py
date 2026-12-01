@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from application.core.database import DatabaseSession
-from application.core.security import build_otpauth_uri
 from application.features.admin.models import Admin
 from application.features.admin.service import create_admin, get_admin_by_email
 from application.features.admin_auth.deps import (
@@ -25,51 +24,49 @@ from application.features.admin_auth.models import (
 from application.features.admin_auth.service import (
     ADMIN_EPHEMERAL_COOKIE,
     authenticate_admin,
+    create_admin_otp,
     create_admin_password,
-    create_admin_registration_otp,
     create_admin_session,
     create_or_reset_admin_totp_secret,
     get_admin_totp_secret,
-    is_admin_email_domain_allowed,
     is_admin_totp_enabled,
     issue_admin_ephemeral_token,
-    normalize_admin_email,
     revoke_admin_session,
+    send_admin_registration_otp_email,
     verify_admin_registration_otp,
     verify_admin_totp,
     verify_and_enable_admin_totp,
 )
-from application.features.auth.models import AuthMethodType
 
 router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
 def register_admin(
-    db: DatabaseSession, payload: AdminRegisterPayload, response: Response
-):
-    if not is_admin_email_domain_allowed(payload.email):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email domain is not allowed for admin registration",
-        )
-
+    db: DatabaseSession,
+    payload: AdminRegisterPayload,
+    response: Response,
+) -> None:
     if get_admin_by_email(db, payload.email):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An admin with this email already exists",
         )
 
-    create_admin_registration_otp(db, payload.email)
+    otp_code = create_admin_otp(db, payload.email)
     db.commit()
 
     issue_admin_ephemeral_token(
         response,
         AdminEphemeralTokenData(
-            email=normalize_admin_email(payload.email),
-            name=payload.name.strip(),
             purpose="admin_registration",
+            email=payload.email.lower().strip(),
+            name=payload.name.strip(),
         ),
+    )
+    send_admin_registration_otp_email(
+        recipient_email=payload.email.lower().strip(),
+        otp_code=otp_code,
     )
 
 

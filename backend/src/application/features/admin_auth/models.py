@@ -1,10 +1,11 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, model_validator
+from pydantic import AwareDatetime, EmailStr, field_validator, model_validator
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
+from application.core.settings.security import security_settings as settings
 from application.features.admin.models import Admin
 
 
@@ -53,8 +54,16 @@ class AdminEphemeralTokenData(SQLModel):
 
 
 class AdminRegisterPayload(SQLModel):
-    email: str = Field()
+    email: EmailStr = Field()
     name: str = Field()
+
+    @field_validator("email")
+    @classmethod
+    def check_allowed_domain(cls, value: str) -> str:
+        domain = value.split("@")[1].lower()
+        if domain not in settings.ADMIN_ALLOWED_EMAIL_DOMAINS:
+            raise ValueError("Email domain is not allowed for admin registration")
+        return value
 
 
 class AdminRegisterVerifyOtpPayload(SQLModel):
