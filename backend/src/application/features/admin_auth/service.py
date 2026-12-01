@@ -5,13 +5,10 @@ from fastapi import Response
 from sqlmodel import Session, desc, func, select
 
 from application.core.security import (
-    generate_otp,
     generate_session_token,
-    generate_totp_secret,
     get_password_hash,
     jwt_encode,
     verify_password,
-    verify_totp,
 )
 from application.core.settings.security import security_settings
 from application.features.admin.models import Admin
@@ -21,19 +18,90 @@ from application.features.admin_auth.models import (
     AdminOtp,
     AdminPassword,
     AdminSession,
-    AdminTotpSecret,
 )
-from application.features.auth.models import AuthMethodType, AuthOtpUsageType
 
 ADMIN_SESSION_COOKIE = "admin_session_token"
 ADMIN_EPHEMERAL_COOKIE = "admin_ephemeral_token"
+ADMIN_SESSION_MAX_AGE = timedelta(days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS)
 
-ADMIN_EPHEMERAL_TOKEN_MAX_AGES = {
-    "admin_registration": timedelta(minutes=8),
-    "admin_complete_registration": timedelta(minutes=8),
-    "admin_mfa": timedelta(minutes=5),
-}
-ADMIN_OTP_MAX_AGE = timedelta(minutes=5)
+
+def get_admin_session_data_by_token(db: Session, session_token: str) -> AdminSession:
+    stmt = select(AdminSession).where(
+        AdminSession.session_token == session_token,
+        AdminSession.expires_at > datetime.now(UTC),
+    )
+    return db.exec(stmt).one()
+
+
+def revoke_active_admin_sessions(db: Session, admin_id: UUID) -> None:
+    now = datetime.now(UTC)
+    stmt = select(AdminSession).where(
+        AdminSession.admin_id == admin_id,
+        AdminSession.expires_at > now,
+    )
+    for active_session in db.exec(stmt).all():
+        active_session.expires_at = now
+        db.add(active_session)
+
+
+def create_admin_session(
+    db: Session,
+    *,
+    admin_id: UUID,
+    response: Response | None = None,
+) -> AdminSession:
+    session_token = generate_session_token()
+    session = AdminSession(
+        admin_id=admin_id,
+        session_token=session_token,
+        expires_at=datetime.now(UTC) + ADMIN_SESSION_MAX_AGE,
+    )
+    db.add(session)
+    db.commit()
+
+    if response:
+        response.set_cookie(
+            key=ADMIN_SESSION_COOKIE,
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            max_age=int(ADMIN_SESSION_MAX_AGE.total_seconds()),
+        )
+
+    return session
+
+
+def refresh_admin_session(
+    db: Session,
+    existing_session: AdminSession,
+    *,
+    response: Response | None = None,
+) -> AdminSession:
+    revoke_admin_session(db=db, session=existing_session)
+    return create_admin_session(
+        db, admin_id=existing_session.admin_id, response=response
+    )
+
+
+def revoke_admin_session(
+    *,
+    db: Session | None = None,
+    response: Response | None = None,
+    session: AdminSession | None = None,
+    session_token: str | None = None,
+) -> None:
+    if db:
+        if session_token and not session:
+            session = get_admin_session_data_by_token(db, session_token)
+
+        if session:
+            session.expires_at = datetime.now(UTC)
+            db.add(session)
+            db.commit()
+
+    if response:
+        response.delete_cookie(ADMIN_SESSION_COOKIE)
 
 
 def normalize_admin_email(email: str) -> str:
@@ -139,101 +207,6 @@ def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
     db.commit()
 
     return admin
-
-
-def get_admin_session_data_by_token(db: Session, session_token: str) -> AdminSession:
-    stmt = select(AdminSession).where(
-        AdminSession.session_token == session_token,
-        AdminSession.expires_at > datetime.now(UTC),
-    )
-    return db.exec(stmt).one()
-
-
-def revoke_active_admin_sessions(db: Session, admin_id: UUID) -> None:
-    now = datetime.now(UTC)
-    stmt = select(AdminSession).where(
-        AdminSession.admin_id == admin_id,
-        AdminSession.expires_at > now,
-    )
-    for active_session in db.exec(stmt).all():
-        active_session.expires_at = now
-        db.add(active_session)
-
-
-def create_admin_session(
-    db: Session,
-    *,
-    admin_id: UUID,
-    login_method_type: AuthMethodType,
-    parent_session_id: UUID | None = None,
-    response: Response | None = None,
-) -> AdminSession:
-    revoke_active_admin_sessions(db, admin_id)
-
-    session_token = generate_session_token()
-    expires_at = datetime.now(UTC) + timedelta(
-        minutes=security_settings.ADMIN_SESSION_TOKEN_EXPIRE_MINUTES
-    )
-    session = AdminSession(
-        admin_id=admin_id,
-        session_token=session_token,
-        expires_at=expires_at,
-        login_method_type=login_method_type,
-        parent_session_id=parent_session_id,
-    )
-    db.add(session)
-    db.commit()
-
-    if response:
-        response.set_cookie(
-            key=ADMIN_SESSION_COOKIE,
-            value=session_token,
-            httponly=True,
-            secure=True,
-            samesite="lax",
-            max_age=int(
-                timedelta(
-                    minutes=security_settings.ADMIN_SESSION_TOKEN_EXPIRE_MINUTES
-                ).total_seconds()
-            ),
-        )
-
-    return session
-
-
-def refresh_admin_session(
-    db: Session,
-    existing_session: AdminSession,
-    *,
-    response: Response | None = None,
-) -> AdminSession:
-    return create_admin_session(
-        db,
-        admin_id=existing_session.admin_id,
-        login_method_type=existing_session.login_method_type,
-        parent_session_id=existing_session.id,
-        response=response,
-    )
-
-
-def revoke_admin_session(
-    *,
-    db: Session | None = None,
-    response: Response | None = None,
-    session: AdminSession | None = None,
-    session_token: str | None = None,
-) -> None:
-    if db:
-        if session_token and not session:
-            session = get_admin_session_data_by_token(db, session_token)
-
-        if session:
-            session.expires_at = datetime.now(UTC)
-            db.add(session)
-            db.commit()
-
-    if response:
-        response.delete_cookie(ADMIN_SESSION_COOKIE)
 
 
 def issue_admin_ephemeral_token(
