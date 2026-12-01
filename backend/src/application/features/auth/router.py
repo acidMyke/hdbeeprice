@@ -21,6 +21,7 @@ from application.features.auth.service import (
     create_user_otp,
     create_user_password,
     issue_ephemeral_token,
+    revoke_session,
     send_registration_otp_email,
     verify_user_otp,
 )
@@ -145,3 +146,15 @@ def check_auth(
         is_authenticated=True,
         email=get_user_primary_email(db, user.id),
     )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout_user(
+    db: DatabaseSession,
+    response: Response,
+    session_user=Depends(get_optional_current_user),
+) -> None:
+    session = session_user[0]
+
+    revoke_session(db=db, response=response, session=session)
+    clear_ephemeral_token(response)
