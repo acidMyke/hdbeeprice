@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import Response
-from sqlmodel import Session, desc, func, select
+from sqlmodel import Session, desc, select
 
 from application.core.mailer import send_email_sync
 from application.core.security import (
@@ -11,6 +11,7 @@ from application.core.security import (
     get_password_hash,
     hash_otp_code,
     jwt_encode,
+    verify_otp_code,
     verify_password,
 )
 from application.core.settings.security import security_settings
@@ -54,6 +55,8 @@ def create_admin_session(
     admin_id: UUID,
     response: Response | None = None,
 ) -> AdminSession:
+    revoke_active_admin_sessions(db, admin_id)
+
     session_token = generate_session_token()
     session = AdminSession(
         admin_id=admin_id,
@@ -155,13 +158,16 @@ def issue_admin_ephemeral_token(
     )
 
 
-def verify_admin_registration_otp(db: Session, email: str, otp: str) -> bool:
+def clear_admin_ephemeral_token(response: Response) -> None:
+    response.delete_cookie(ADMIN_EPHEMERAL_COOKIE)
+
+
+def verify_admin_otp(db: Session, email: str, otp_code: str) -> bool:
     now = datetime.now(UTC)
     stmt = (
         select(AdminOtp)
         .where(
-            func.lower(AdminOtp.email) == normalize_admin_email(email),
-            AdminOtp.usage_type == AuthOtpUsageType.REGISTRATION,
+            AdminOtp.email == email.strip().lower(),
             AdminOtp.used_at == None,
             AdminOtp.deleted_at == None,
             AdminOtp.expires_at > now,
@@ -172,12 +178,12 @@ def verify_admin_registration_otp(db: Session, email: str, otp: str) -> bool:
     if not admin_otp:
         return False
 
-    if not verify_password(otp, admin_otp.hashed_password):
+    if not verify_otp_code(otp_code, admin_otp.hashed_code):
         return False
 
     admin_otp.used_at = now
-    admin_otp.last_used_at = now
     db.add(admin_otp)
+    db.commit()
     return True
 
 
@@ -206,10 +212,7 @@ def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
 
     stmt = (
         select(AdminPassword)
-        .where(
-            AdminPassword.admin_id == admin.id,
-            AdminPassword.deleted_at == None,
-        )
+        .where(AdminPassword.admin_id == admin.id, AdminPassword.deleted_at == None)
         .order_by(desc(AdminPassword.created_at))
     )
     admin_password = db.exec(stmt).first()
@@ -224,60 +227,3 @@ def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
     db.commit()
 
     return admin
-
-
-def get_admin_totp_secret(db: Session, admin_id: UUID) -> AdminTotpSecret | None:
-    stmt = select(AdminTotpSecret).where(AdminTotpSecret.admin_id == admin_id)
-    return db.exec(stmt).first()
-
-
-def is_admin_totp_enabled(db: Session, admin_id: UUID) -> bool:
-    admin_totp_secret = get_admin_totp_secret(db, admin_id)
-    return bool(admin_totp_secret and admin_totp_secret.is_enabled)
-
-
-def create_or_reset_admin_totp_secret(db: Session, admin_id: UUID) -> AdminTotpSecret:
-    secret = generate_totp_secret()
-    admin_totp_secret = get_admin_totp_secret(db, admin_id)
-    if admin_totp_secret:
-        admin_totp_secret.secret = secret
-        admin_totp_secret.is_enabled = False
-        admin_totp_secret.verified_at = None
-        admin_totp_secret.last_used_at = None
-    else:
-        admin_totp_secret = AdminTotpSecret(admin_id=admin_id, secret=secret)
-
-    db.add(admin_totp_secret)
-    db.commit()
-    return admin_totp_secret
-
-
-def verify_and_enable_admin_totp(db: Session, admin_id: UUID, code: str) -> bool:
-    admin_totp_secret = get_admin_totp_secret(db, admin_id)
-    if not admin_totp_secret:
-        return False
-
-    if not verify_totp(admin_totp_secret.secret, code):
-        return False
-
-    now = datetime.now(UTC)
-    admin_totp_secret.is_enabled = True
-    admin_totp_secret.verified_at = now
-    admin_totp_secret.last_used_at = now
-    db.add(admin_totp_secret)
-    db.commit()
-    return True
-
-
-def verify_admin_totp(db: Session, admin_id: UUID, code: str) -> bool:
-    admin_totp_secret = get_admin_totp_secret(db, admin_id)
-    if not admin_totp_secret or not admin_totp_secret.is_enabled:
-        return False
-
-    if not verify_totp(admin_totp_secret.secret, code):
-        return False
-
-    admin_totp_secret.last_used_at = datetime.now(UTC)
-    db.add(admin_totp_secret)
-    db.commit()
-    return True

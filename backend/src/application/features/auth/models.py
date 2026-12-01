@@ -5,6 +5,7 @@ from pydantic import AwareDatetime, EmailStr, field_validator, model_validator
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
+from application.core.security import enforce_password_policy
 from application.features.users.models import User
 
 
@@ -48,7 +49,7 @@ class RegisterPayload(SQLModel):
     @field_validator("password")
     @classmethod
     def validate_password_strength(cls, password: str) -> str:
-        # TODO: @acidmyke add password policy checking
+        enforce_password_policy(password, is_admin=False)
         return password
 
     @model_validator(mode="after")

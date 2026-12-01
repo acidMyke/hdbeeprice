@@ -1,10 +1,11 @@
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, EmailStr, field_validator, model_validator
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
+from application.core.security import enforce_password_policy
 from application.core.settings.security import security_settings as settings
 from application.features.admin.models import Admin
 
@@ -35,13 +36,12 @@ class AdminOtp(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
 AdminEphemeralTokenPurpose = Literal[
     "admin_registration",
     "admin_complete_registration",
-    "admin_mfa",
 ]
 
 
 class AdminEphemeralTokenData(SQLModel):
     purpose: AdminEphemeralTokenPurpose = Field()
-    email: str = Field()
+    email: EmailStr = Field()
     name: str = Field()
     admin_id: UUID | None = Field(default=None)
 
@@ -67,29 +67,30 @@ class AdminRegisterPayload(SQLModel):
 
 
 class AdminRegisterVerifyOtpPayload(SQLModel):
-    otp: str = Field()
+    otp: str = Field(min_length=6, max_length=6)
 
 
 class AdminCompleteRegistrationPayload(SQLModel):
     password: str = Field()
+    confirm_password: str = Field()
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, password: str) -> str:
+        enforce_password_policy(password, is_admin=True)
+        return password
+
+    @model_validator(mode="after")
+    def validate_passwords_match(self) -> Self:
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+
+        return self
 
 
 class AdminLoginPayload(SQLModel):
-    email: str = Field()
-    password: str = Field()
-
-
-class AdminLoginResponse(SQLModel):
-    mfa_required: bool
-
-
-class AdminTotpCodePayload(SQLModel):
-    code: str = Field()
-
-
-class AdminTotpSetupResponse(SQLModel):
-    secret: str
-    otpauth_uri: str
+    email: EmailStr = Field()
+    password: str = Field(min_length=1)
 
 
 class AdminCheckAuthResponse(SQLModel):
