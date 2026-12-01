@@ -2,10 +2,20 @@ from application.core.settings.base import BaseAppSettings
 
 
 class DatasourceSettings(BaseAppSettings):
-    # TODO: add OneMap token
-    # TODO: add data.gov.sg token
-    # TODO: add URA token
-    pass
+    HTTP_TIMEOUT_SECONDS: int = 180
+    POLL_INTERVAL_SECONDS: int = 3
+    POLL_MAX_ATTEMPTS: int = 20
+    HTTP_MAX_ATTEMPTS: int = 5
+    HTTP_RETRY_DELAY_SECONDS: int = 5
+
+    # data.gov.sg
+    DATA_GOV_API_BASE: str = "https://api-open.data.gov.sg"
+    DATA_GOV_API_KEY: str = ""
+
+    # OneMap
+    ONEMAP_API_BASE: str = "https://www.onemap.gov.sg"
+    ONEMAP_API_EMAIL: str
+    ONEMAP_API_PASSWORD: str
 
 
 datasource_settings = DatasourceSettings()  # pyright: ignore[reportCallIssue]
