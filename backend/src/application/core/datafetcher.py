@@ -21,7 +21,8 @@ ONEMAP_AUTH_PATH: str = "/api/auth/post/getToken"
 RETRYABLE_STATUS_CODES = {408, 429, 500, 502, 503, 504}
 
 
-from asyncio import sleep
+from asyncio import Lock, sleep
+from time import monotonic
 from typing import Any, Self
 
 from httpx2 import (
@@ -149,3 +150,50 @@ class DataGovClient(BaseHTTPClient):
 
         response = await self.get(download_url)
         return response.content
+
+
+class OneMapClient(BaseHTTPClient):
+    def __init__(self, client: AsyncClient | None = None) -> None:
+        super().__init__(
+            base_url=datasource_settings.ONEMAP_API_BASE,
+            client=client,
+        )
+
+        self.email = datasource_settings.ONEMAP_API_EMAIL
+        self.password = datasource_settings.ONEMAP_API_PASSWORD
+
+        self._access_token: str | None = None
+        self._token_expires_at: float = 0
+        self._token_lock = Lock()
+
+    async def authenticate(self) -> None:
+        async with self._token_lock:
+            if self._access_token and monotonic() < self._token_expires_at:
+                return
+
+            payload = {"email": self.email, "password": self.password}
+            response = await super().post(ONEMAP_AUTH_PATH, data=payload)
+
+            result = response.json()
+            token = result.get("access_token")
+
+            if not token:
+                raise Exception(f"OneMap authentication failed: {result}")
+
+            self._access_token = token
+            self._token_expires_at = monotonic() + ONEMAP_TOKEN_TTL_SECONDS - 60
+            return
+
+    async def request(self, method: str, path: str, **kwargs: Any) -> Response:
+        token = await self.authenticate()
+
+        headers = kwargs.pop("headers", {})
+        headers["Authorization"] = token
+
+        return await super().request(method, path, headers=headers, **kwargs)
+
+    async def get(self, path: str, **kwargs: Any) -> Response:
+        return await self.request("GET", path, **kwargs)
+
+    async def post(self, path: str, **kwargs: Any) -> Response:
+        return await self.request("POST", path, **kwargs)
