@@ -22,7 +22,7 @@ RETRYABLE_STATUS_CODES = {408, 429, 500, 502, 503, 504}
 
 
 from asyncio import sleep
-from typing import Self
+from typing import Any, Self
 
 from httpx2 import (
     AsyncClient,
@@ -101,3 +101,51 @@ class BaseHTTPClient:
 
     async def post(self, path: str, **kwargs: object) -> Response:
         return await self.request("POST", path, **kwargs)  # type: ignore
+
+
+class DataGovClient(BaseHTTPClient):
+    def __init__(self, client: AsyncClient | None = None) -> None:
+        super().__init__(
+            base_url=datasource_settings.DATA_GOV_API_BASE,
+            client=client,
+            headers={DATA_GOV_API_KEY_HEADER: datasource_settings.DATA_GOV_API_KEY},
+        )
+
+    async def initiate_download(self, dataset_id: str) -> Any:
+        path = DATA_GOV_INIT_DOWNLOAD_PATH.format(dataset_id=dataset_id)
+
+        response = await self.get(path)
+        return response.json()
+
+    async def poll_download(self, dataset_id: str) -> Any:
+        path = DATA_GOV_POLL_DOWNLOAD_PATH.format(dataset_id=dataset_id)
+        max_attempts = datasource_settings.DATA_GOV_POLL_MAX_ATTEMPTS
+        for attempt in range(1, max_attempts + 1):
+            response = await self.get(path)
+            result = response.json()
+
+            data = result.get("data", {})
+            status = data.get("status")
+
+            if status in {"FAILED", "ERROR"}:
+                raise Exception(f"Dataset download failed: {dataset_id}")
+
+            if status == "READY":
+                return result
+
+            if attempt < max_attempts:
+                await sleep(datasource_settings.DATA_GOV_POLL_INTERVAL_SECONDS)
+
+        raise Exception(f"Max poll attempt: {dataset_id}")
+
+    async def download_dataset(self, dataset_id: str) -> bytes:
+        await self.initiate_download(dataset_id)
+        result = await self.poll_download(dataset_id)
+
+        download_url = result.get("data", {}).get("url")
+
+        if not download_url:
+            raise Exception(f"Missing download URL for dataset: {dataset_id}")
+
+        response = await self.get(download_url)
+        return response.content
