@@ -11,8 +11,9 @@ import type { CheckAuthResponse, RegisterResponse } from '../../zod';
 export const getGetAuthApiAuthMeResponseMock = (
   overrideResponse: Partial<Extract<CheckAuthResponse, object>> = {},
 ): CheckAuthResponse => ({
-  email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  email: faker.helpers.arrayElement([faker.internet.email(), null]),
   is_authenticated: faker.datatype.boolean(),
+  username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
 

@@ -54,7 +54,7 @@ function AuthNavSkeleton() {
 
 function AuthNav() {
   const { data } = useGetAuthApiAuthMeSuspense();
-  const { is_authenticated, email } = data;
+  const { is_authenticated, email, username } = data;
   if (!is_authenticated) {
     return (
       <>
@@ -68,7 +68,7 @@ function AuthNav() {
   return (
     <div className='flex items-center gap-4'>
       <div className='flex flex-col items-end leading-tight'>
-        <span className='text-sm font-medium'>Fake name</span>
+        <span className='text-sm font-medium'>{username}</span>
         <span className='text-xs text-muted-foreground'>{email}</span>
       </div>
     </div>

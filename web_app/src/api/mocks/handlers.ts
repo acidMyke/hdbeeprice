@@ -1,12 +1,18 @@
-import { type HttpHandler } from 'msw';
+import { http, passthrough, type HttpHandler } from 'msw';
 
+import { getGetAuthApiAuthMeMockHandler } from '@/api/generated/msw/auth/auth.msw';
 import * as generatedHandlersModules from '@/api/generated/msw/index.msw';
-
-import { getGetAuthApiAuthMeMockHandler } from '../generated/msw/auth/auth.msw';
 
 const generatedHandlers = Object.values(generatedHandlersModules).flatMap(getMock => getMock());
 
+function toPassthrough(handlerFactory: () => HttpHandler) {
+  const handler = handlerFactory();
+  const method = (handler.info.method as string).toLowerCase() as keyof typeof http;
+  return http[method](handler.info.path, () => passthrough());
+}
+
 export default [
-  getGetAuthApiAuthMeMockHandler(() => ({ is_authenticated: false, email: 'test@email.com' })),
+  toPassthrough(getGetAuthApiAuthMeMockHandler),
+  /* keep generated handler to the end of this array */
   ...generatedHandlers,
 ] satisfies HttpHandler[];

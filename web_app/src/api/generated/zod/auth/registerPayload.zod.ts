@@ -6,9 +6,12 @@
  */
 import * as zod from 'zod/mini';
 
+export const registerPayloadNameMin = 3;
+
 export const RegisterPayload = /*#__PURE__*/ zod.object({
   confirm_password: /*#__PURE__*/ zod.string(),
   email: /*#__PURE__*/ zod.email(),
+  name: /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.minLength(registerPayloadNameMin)),
   password: /*#__PURE__*/ zod.string(),
 });
 

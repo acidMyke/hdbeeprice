@@ -85,14 +85,16 @@ export const getLoginPayloadMock = (overrideResponse: Partial<LoginPayload> = {}
 });
 
 export const getCheckAuthResponseMock = (overrideResponse: Partial<CheckAuthResponse> = {}): CheckAuthResponse => ({
-  email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  email: faker.helpers.arrayElement([faker.internet.email(), null]),
   is_authenticated: faker.datatype.boolean(),
+  username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
 
 export const getRegisterPayloadMock = (overrideResponse: Partial<RegisterPayload> = {}): RegisterPayload => ({
   confirm_password: faker.string.alpha({ length: { min: 10, max: 20 } }),
   email: faker.internet.email(),
+  name: faker.string.alpha({ length: { min: 3, max: 20 } }),
   password: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });

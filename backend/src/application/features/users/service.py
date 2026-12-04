@@ -3,14 +3,16 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlmodel import Session, desc, select
 
-from application.features.users.models import CreateUser, User, UserEmail
+from application.features.users.models import CreateUser, User, UserEmail, UserName
 
 
 def create_user(db: Session, payload: CreateUser):
     user = User(is_verified=False)
     db.add(user)
     user_email = UserEmail(user_id=user.id, email=payload.email.strip().lower())
+    user_name = UserName(user_id=user.id, name=payload.name.strip())
     db.add(user_email)
+    db.add(user_name)
     return user
 
 

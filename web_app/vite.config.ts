@@ -17,6 +17,12 @@ export default defineConfig({
         secure: false,
       },
     },
+    watch: {
+      awaitWriteFinish: {
+        stabilityThreshold: 200,
+        pollInterval: 50,
+      },
+    },
   },
   resolve: { tsconfigPaths: true },
   plugins: [

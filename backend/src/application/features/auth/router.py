@@ -25,7 +25,7 @@ from application.features.auth.service import (
     send_registration_otp_email,
     verify_user_otp,
 )
-from application.features.users.models import CreateUser, User, UserEmail
+from application.features.users.models import User, UserEmail
 from application.features.users.service import (
     create_user,
     get_user_emails_by_address,
@@ -50,7 +50,7 @@ def register_user(
                 detail="Email is already registered",
             )
     else:
-        user = create_user(db, CreateUser(email=payload.email))
+        user = create_user(db, payload)
 
     create_user_password(db, user.id, payload.password)
     otp_code = create_user_otp(db, user.id)

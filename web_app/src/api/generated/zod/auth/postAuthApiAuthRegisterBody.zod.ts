@@ -6,9 +6,12 @@
  */
 import * as zod from 'zod/mini';
 
+export const postAuthApiAuthRegisterBodyNameMin = 3;
+
 export const PostAuthApiAuthRegisterBody = /*#__PURE__*/ zod.object({
   confirm_password: /*#__PURE__*/ zod.string(),
   email: /*#__PURE__*/ zod.email(),
+  name: /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.minLength(postAuthApiAuthRegisterBodyNameMin)),
   password: /*#__PURE__*/ zod.string(),
 });
 
