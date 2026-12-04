@@ -23,6 +23,7 @@ dependencies = [
     "geopandas>=1.2.1",
     "geoalchemy2>=0.21.0",
     "scipy>=1.18.1",
+    "polars>=2.2.0",
 ]
 
 [project.scripts]
