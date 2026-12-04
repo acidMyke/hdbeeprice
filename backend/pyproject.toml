@@ -19,12 +19,18 @@ dependencies = [
     "scikit-learn>=1.9.1",
     "lightgbm>=4.7.0",
     "xgboost>=3.4.1",
+    "boto3>=1.44.18",
+    "geopandas>=1.2.1",
+    "geoalchemy2>=0.21.0",
+    "scipy>=1.18.1",
 ]
 
 [project.scripts]
 dev = "application.scripts.dev:main"
 genpyclient = "application.scripts.codegen:generate_python_client"
 genschema = "application.scripts.codegen:generate_schema"
+worker = "ml.main:main"
+migrate-ml = "ml.scripts.dbmigrator:main"
 
 
 [dependency-groups]

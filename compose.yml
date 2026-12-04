@@ -101,6 +101,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_HOST: postgis
       POSTGRES_PORT: 5432
+    volumes:
+      - ./data:/app/data
     depends_on:
       postgis:
         condition: service_healthy

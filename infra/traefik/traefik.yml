@@ -15,6 +15,10 @@ entryPoints:
     http:
       tls:
         certResolver: acidmyke
+    transport:
+      respondingTimeouts:
+        readTimeout: 300s
+        writeTimeout: 300s
 
 certificatesResolvers:
   acidmyke:
