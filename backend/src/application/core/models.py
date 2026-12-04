@@ -40,3 +40,18 @@ class SystemFiles(IdMixin, TimestampMixin, table=True):
     kind: str | None = Field(default=None)
     source: str | None = Field(default=None)
     sourceId: UUID | None = Field(default=None)
+
+
+class MlTimestampMixin(MLSQLModel):
+    created_at: AwareDatetime = Field(
+        nullable=False, default_factory=lambda: datetime.now(UTC)
+    )
+    updated_at: AwareDatetime = Field(
+        nullable=False,
+        default_factory=lambda: datetime.now(UTC),
+        sa_column_kwargs={"onupdate": lambda: datetime.now(UTC)},
+    )
+
+
+class MlSoftDeleteMixin(MLSQLModel):
+    deleted_at: AwareDatetime | None = Field(default=None, nullable=True, index=True)
