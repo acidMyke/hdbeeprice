@@ -22,3 +22,12 @@ class TimestampMixin(SQLModel):
 
 class SoftDeleteMixin(SQLModel):
     deleted_at: AwareDatetime | None = Field(default=None, nullable=True, index=True)
+
+
+class SystemFiles(IdMixin, TimestampMixin, table=True):
+    # relative to "DATA_SYSTEM_FILES"
+    path: str = Field()
+    content_type: str | None = Field(default=None)
+    kind: str | None = Field(default=None)
+    source: str | None = Field(default=None)
+    sourceId: UUID | None = Field(default=None)
