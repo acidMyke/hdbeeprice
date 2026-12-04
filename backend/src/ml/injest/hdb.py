@@ -1,3 +1,5 @@
+from uuid import NAMESPACE_URL, uuid5
+
 import polars as pl
 
 from ml.injest.core import IngestParameters, IngestReturn
@@ -102,5 +104,49 @@ async def ingest_hdb(
 
     # There is still more by the way
     # FUCK MY LIFE, I WANNA SLEEP, its 3am already
-    # TODO: Map it with
-    return [resale_res, info_res]
+    # Note to future self:
+    # street_map_df serves as a junction table to related those part of
+    # normed_steet_blocks to existingBuilding.geojson with the lat lng
+
+    verified_street_map_df = street_map_df.filter(
+        pl.col("is_verified") & pl.col("st_cod").is_not_null()
+    ).select(pl.col("street_name").alias("street_norm"), pl.col("st_cod"))
+
+    hdb_with_coord_df = (
+        normed_steet_blocks.join(
+            info_res.dataframe, on=["block_norm", "street_norm"], how="left"
+        )
+        .join(verified_street_map_df, on="street_norm", how="left")
+        .join(building_res.dataframe, on=["block_norm", "st_cod"], how="left")
+        .with_columns(pl.lit("hdb_existing_building").alias("geocode_source"))
+    )
+
+    # Create a stable ID
+    hdb = hdb_with_coord_df.with_columns(
+        pl.concat_str(
+            [
+                pl.lit("hdb-building:"),
+                pl.col("block_norm"),
+                pl.lit(":"),
+                pl.col("street_norm"),
+            ]
+        )
+        .map_batches(
+            lambda s: pl.Series(
+                [str(uuid5(NAMESPACE_URL, value)) for value in s],
+                dtype=pl.String,
+            ),
+            return_dtype=pl.String,
+        )
+        .alias("id")
+    )
+
+    # TODO: Stream these hdb data to Main app server
+    # TODO: Save data as paraquet
+
+    return [
+        resale_res,
+        info_res,
+        building_res,
+        IngestReturn(source="hdb", is_success=True, dataframe=hdb),
+    ]

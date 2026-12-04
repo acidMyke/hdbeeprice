@@ -68,7 +68,7 @@ async def ingest_hdb_existing_building(param: IngestParameters) -> IngestReturn:
     # TODO: Save data as paraquet
 
     return IngestReturn(
-        source="hdb_info",
+        source="hdb_building",
         is_success=True,
         dataframe=bldg_df,
     )
