@@ -151,7 +151,7 @@ class DataGovClient(BaseHTTPClient):
 
         raise Exception(f"Max poll attempt: {dataset_id}")
 
-    async def download_dataset(self, dataset_id: str) -> bytes:
+    async def get_download_url(self, dataset_id: str) -> str:
         await self.initiate_download(dataset_id)
         result = await self.poll_download(dataset_id)
 
@@ -160,6 +160,10 @@ class DataGovClient(BaseHTTPClient):
         if not download_url:
             raise Exception(f"Missing download URL for dataset: {dataset_id}")
 
+        return download_url
+
+    async def download_dataset(self, dataset_id: str) -> bytes:
+        download_url = await self.get_download_url(dataset_id)
         response = await self.get(download_url)
         return response.content
 
