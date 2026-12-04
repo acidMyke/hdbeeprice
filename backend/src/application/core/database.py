@@ -15,7 +15,7 @@ async_database_engine = create_async_engine(
     echo=settings.SQL_ECHO,
 )
 
-async_session_factory = async_sessionmaker(
+ml_async_session_factory = async_sessionmaker(
     async_database_engine,
     class_=AsyncSession,
     expire_on_commit=False,
@@ -23,8 +23,28 @@ async_session_factory = async_sessionmaker(
 
 
 async def get_session() -> AsyncGenerator[AsyncSession]:
-    async with async_session_factory() as session:
+    async with ml_async_session_factory() as session:
         yield session
 
 
 AsyncSessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+ml_async_database_engine = create_async_engine(
+    settings.async_ml_connection_string,
+    echo=settings.SQL_ECHO,
+)
+
+
+ml_async_session_factory = async_sessionmaker(
+    ml_async_database_engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+)
+
+
+async def get_ml_session() -> AsyncGenerator[AsyncSession]:
+    async with ml_async_session_factory() as session:
+        yield session
+
+
+AsyncMLSessionDep = Annotated[AsyncSession, Depends(get_ml_session)]
