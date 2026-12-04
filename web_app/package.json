@@ -41,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/devtools-vite": "0.8.5",
     "@tanstack/react-query-devtools": "^5.104.3",
@@ -51,6 +52,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "msw": "^3.0.9",
     "orval": "^8.44.0",
     "oxfmt": "^0.73.0",
     "oxlint": "^1.88.0",
@@ -60,5 +62,10 @@
     "vite": "^8.3.6",
     "vitest": "^5.1.1"
   },
-  "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0"
+  "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0",
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
 }
