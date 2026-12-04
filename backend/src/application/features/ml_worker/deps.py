@@ -1,23 +1,23 @@
-import uuid
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import HTTPException
-from sqlmodel import Session, select
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlmodel import select
 
+from application.core.database import DatabaseSession
 from application.core.security import (
-    generate_session_token,
-    get_password_hash,
     verify_password,
 )
 from application.features.ml_worker.models import WorkerJob, WorkerJobStatus
 
 
-def generate_worker_token():
-    token = generate_session_token()
-    hashed_token = get_password_hash(token)
-    return token, hashed_token
-
-
-def authenticate_worker(session: Session, job_id: uuid.UUID, token: str) -> WorkerJob:
+def get_worker_job(
+    session: DatabaseSession,
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
+    job_id: UUID,
+) -> WorkerJob:
+    token = credentials.credentials
     result = session.exec(select(WorkerJob).where(WorkerJob.id == job_id))
 
     job = result.first()
@@ -32,3 +32,6 @@ def authenticate_worker(session: Session, job_id: uuid.UUID, token: str) -> Work
         raise HTTPException(status_code=409, detail="Job is not processing")
 
     return job
+
+
+WorkerJobDep = Annotated[WorkerJob, Depends(get_worker_job)]
