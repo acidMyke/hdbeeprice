@@ -1,35 +1,77 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlmodel import select
 
 from application.core.database import DatabaseSession
 from application.core.security import (
     verify_password,
 )
-from application.features.ml_worker.models import WorkerJob, WorkerJobStatus
+from application.features.ml_worker.models import (
+    WorkerJob,
+    WorkerMachine,
+)
+
+
+def _get_optional_worker_job_unsafe(request: Request, session: DatabaseSession):
+    job_id = request.path_params.get("job_id")
+
+    if job_id is not None:
+        job_id = UUID(job_id)
+        job = session.get(WorkerJob, job_id)
+
+        if not job:
+            raise HTTPException(status_code=404, detail=f"Job ({job_id}) not found")
+        return job
+
+
+def _get_worker_machine_unsafe(
+    request: Request,
+    session: DatabaseSession,
+    job: Annotated[WorkerJob | None, Depends(_get_optional_worker_job_unsafe)],
+) -> WorkerMachine:
+    machine_id = request.path_params.get("machine_id")
+
+    if machine_id is not None:
+        machine_id = UUID(machine_id)
+
+    if job is not None:
+        if not job.claimed_by_machine_id:
+            raise HTTPException(status_code=401, detail=f"Job ({job.id}) not claimed")
+        machine_id = job.claimed_by_machine_id
+
+    if not isinstance(machine_id, UUID):
+        raise HTTPException(status_code=401, detail="Who are you")
+
+    machine = session.get(WorkerMachine, machine_id)
+    if not machine:
+        raise HTTPException(status_code=404, detail=f"Machine ({machine_id}) not found")
+
+    return machine
+
+
+def get_worker_machine(
+    session: DatabaseSession,
+    machine: Annotated[WorkerMachine, Depends(_get_worker_machine_unsafe)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
+) -> WorkerMachine:
+    token = credentials.credentials
+    if not verify_password(token, machine.hashed_token):
+        raise HTTPException(status_code=401, detail="Invalid worker credentials")
+
+    return machine
+
+
+WorkerMachineDep = Annotated[WorkerMachine, Depends(get_worker_machine)]
 
 
 def get_worker_job(
-    session: DatabaseSession,
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
-    job_id: UUID,
+    machine: WorkerMachineDep,
+    job: Annotated[WorkerJob | None, Depends(_get_optional_worker_job_unsafe)],
 ) -> WorkerJob:
-    token = credentials.credentials
-    result = session.exec(select(WorkerJob).where(WorkerJob.id == job_id))
-
-    job = result.first()
-
-    if job is None:
-        raise HTTPException(status_code=404, detail="Job not found")
-
-    if not verify_password(token, job.hashed_token):
-        raise HTTPException(status_code=401, detail="Invalid worker credentials")
-
-    if job.status != WorkerJobStatus.PROCESSING:
-        raise HTTPException(status_code=409, detail="Job is not processing")
+    if not machine or not job:
+        raise HTTPException(status_code=401, detail="Who are you")
 
     return job
 

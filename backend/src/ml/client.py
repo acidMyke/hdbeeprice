@@ -6,6 +6,8 @@ from application.core.settings.worker import worker_settings
 from application.features.ml_worker.models import WorkerJobStatus
 from application.features.ml_worker.paths import (
     WORKER_CALLBACK_BASE_PATH,
+    WORKER_CALLBACK_CLAIMJOB_PATH,
+    WORKER_CALLBACK_HEARTBEAT_PATH,
     WORKER_CALLBACK_STATUS_PATH,
 )
 
@@ -18,10 +20,21 @@ class AppServerCallbackClient(BaseHTTPClient):
             headers={"Authorization": worker_settings.TOKEN},
         )
 
-    async def post_status(self, status: WorkerJobStatus):
-        path = WORKER_CALLBACK_STATUS_PATH.format(
-            job_id=worker_settings.JOB_ID, status=status
+    async def post_heartbeat(self):
+        path = WORKER_CALLBACK_HEARTBEAT_PATH.format(
+            machine_id=worker_settings.MACHINE_ID
         )
+        await self.post(path)
+
+    async def claim_job(self):
+        path = WORKER_CALLBACK_CLAIMJOB_PATH.format(
+            machine_id=worker_settings.MACHINE_ID
+        )
+        await self.post(path)
+        raise NotImplementedError()
+
+    async def post_status(self, job_id: str, status: WorkerJobStatus):
+        path = WORKER_CALLBACK_STATUS_PATH.format(job_id=job_id, status=status)
         await self.post(path)
 
     async def post_progress(self, progress: str):

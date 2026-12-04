@@ -12,7 +12,7 @@ class WorkerSettings(BaseAppSettings):
         cli_implicit_flags=True,
         cli_kebab_case=True,
     )
-    JOB_ID: CliPositionalArg[UUID]
+    MACHINE_ID: CliPositionalArg[UUID]
     TOKEN: CliPositionalArg[str] = Field(min_length=32, max_length=32)
 
 
