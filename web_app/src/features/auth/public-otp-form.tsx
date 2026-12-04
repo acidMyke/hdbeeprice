@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 
-import { usePostAuthApiAuthRegisterVerifyOtp } from '@/api/generated/client';
+import { usePostAuthApiAuthRegisterVerifyOtp, useSetGetAuthApiAuthMeQueryData } from '@/api/generated/client';
 import { RegisterVerifyOtpPayload } from '@/api/generated/zod';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
@@ -11,10 +11,12 @@ export type PublicOtpFormProps = {
 };
 
 export function PublicOtpForm({ email }: PublicOtpFormProps) {
+  const setCheckAuthData = useSetGetAuthApiAuthMeQueryData();
   const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp({
     mutation: {
       onSuccess: res => {
-        toast.success(res.message, { description: `Welcome ${res.email}` });
+        toast.success(res.message, { description: `Welcome to HDBee Price, ${res.username}` });
+        setCheckAuthData({ is_authenticated: res.is_success, email: res.email, username: res.username });
       },
       onError: async error => {
         console.error(error);

@@ -228,14 +228,24 @@
             "title": "Email",
             "type": "string"
           },
+          "is_success": {
+            "title": "Is Success",
+            "type": "boolean"
+          },
           "message": {
             "title": "Message",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
             "type": "string"
           }
         },
         "required": [
           "message",
-          "email"
+          "email",
+          "username",
+          "is_success"
         ],
         "title": "RegisterResponse",
         "type": "object"

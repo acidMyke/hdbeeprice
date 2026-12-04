@@ -8,7 +8,9 @@ import * as zod from 'zod/mini';
 
 export const RegisterResponse = /*#__PURE__*/ zod.object({
   email: /*#__PURE__*/ zod.string(),
+  is_success: /*#__PURE__*/ zod.boolean(),
   message: /*#__PURE__*/ zod.string(),
+  username: /*#__PURE__*/ zod.string(),
 });
 
 export type RegisterResponse = zod.input<typeof RegisterResponse>;

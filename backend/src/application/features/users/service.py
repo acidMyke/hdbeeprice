@@ -40,3 +40,14 @@ def get_user_primary_email(db: Session, user_id: UUID) -> str | None:
     user_email = db.exec(stmt).first()
 
     return user_email.email if user_email else None
+
+
+def get_user_active_name(db: Session, user_id: UUID) -> str | None:
+    stmt = (
+        select(UserName)
+        .where(UserName.user_id == user_id, UserName.is_active == True)
+        .order_by(desc(UserName.created_at))
+    )
+    user_name = db.exec(stmt).first()
+
+    return user_name.name if user_name else None

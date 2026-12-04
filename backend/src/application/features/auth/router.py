@@ -29,6 +29,7 @@ from application.features.auth.service import (
 from application.features.users.models import User, UserEmail
 from application.features.users.service import (
     create_user,
+    get_user_active_name,
     get_user_emails_by_address,
     get_user_primary_email,
 )
@@ -107,8 +108,10 @@ def register_verify_otp_user(
     clear_ephemeral_token(response)
 
     return RegisterResponse(
+        is_success=True,
         message="Registration completed",
         email=get_user_primary_email(db, user.id) or "",
+        username=get_user_active_name(db, user.id) or "",
     )
 
 
@@ -161,6 +164,7 @@ def check_auth(
     return CheckAuthResponse(
         is_authenticated=True,
         email=get_user_primary_email(db, user.id),
+        username=get_user_active_name(db, user.id),
     )
 
 

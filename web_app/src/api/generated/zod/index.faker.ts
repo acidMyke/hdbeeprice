@@ -115,6 +115,8 @@ export const getRegisterVerifyOtpPayloadMock = (
 
 export const getRegisterResponseMock = (overrideResponse: Partial<RegisterResponse> = {}): RegisterResponse => ({
   email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  is_success: faker.datatype.boolean(),
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  username: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });

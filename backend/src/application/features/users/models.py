@@ -32,7 +32,6 @@ class UserEmail(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
 
 class UserName(IdMixin, TimestampMixin, table=True):
     name: str = Field(nullable=False)
-    is_verified: bool = Field(default=False, nullable=False)
     is_active: bool = Field(default=False, nullable=False)
 
     user_id: UUID = Field(nullable=False, foreign_key="user.id")

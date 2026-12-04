@@ -67,6 +67,8 @@ class RegisterVerifyOtpPayload(SQLModel):
 class RegisterResponse(SQLModel):
     message: str
     email: str
+    username: str
+    is_success: bool
 
 
 class LoginPayload(SQLModel):
