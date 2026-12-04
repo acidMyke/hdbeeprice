@@ -4,7 +4,7 @@ services:
     container_name: traefik
     restart: unless-stopped
     environment:
-      - CF_API_EMAIL=${ACME_EMAIL:?}
+      - CF_API_EMAIL=${CF_API_EMAIL:?}
       - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:?}
     security_opt:
       - no-new-privileges:true
@@ -15,12 +15,10 @@ services:
       - "443:443"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik/certs:/certs:ro
-      - ./traefik/dynamic:/dynamic:ro
-      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./traefik/letsencrypt:/letsencrypt
-    command:
-      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?}"
+      - ./infra/traefik/certs:/certs:ro
+      - ./infra/traefik/dynamic:/dynamic:ro
+      - ./infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./infra/traefik/letsencrypt:/letsencrypt
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=${TRAEFIK_DASHBOARD_RULE:?}"
@@ -32,7 +30,7 @@ services:
       - "traefik.http.middlewares.dashboard-auth.basicauth.removeheader=true"
 
   postgis:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:18-3.7
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -42,14 +40,19 @@ services:
       WEBAPI_PASSWORD: ${WEBAPI_PASSWORD:?}
       BACKUPER_PASSWORD: ${BACKUPER_PASSWORD:?}
     volumes:
-      - ./postgres/data:/var/lib/postgresql
-      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
-      - ./postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
+      - ./infra/postgres/postgresql:/var/lib/postgresql
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./infra/postgres/create-roles.sh:/docker-entrypoint-initdb.d/create-roles.sh:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
     networks:
       - db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   postgis-backup:
     image: ardakilic/postgres-backup-s3:18
@@ -71,9 +74,51 @@ services:
     networks:
       - db
 
+  alembic:
+    image: ghcr.io/acidmyke/hdbeeprice/web@${IMAGE_DIGEST:?}
+    command: alembic upgrade head
+    restart: no
+    environment:
+      POSTGRES_USER: alembic
+      POSTGRES_PASSWORD: ${ALEMBIC_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_HOST: postgis
+      POSTGRES_PORT: 5432
+    depends_on:
+      postgis:
+        condition: service_healthy
+    networks:
+      - db
+
+  webapi:
+    image: ghcr.io/acidmyke/hdbeeprice/web@${IMAGE_DIGEST:?}
+    restart: unless-stopped
+    env_file:
+      - app.secrets.env
+    environment:
+      POSTGRES_USER: webapi
+      POSTGRES_PASSWORD: ${WEBAPI_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_HOST: postgis
+      POSTGRES_PORT: 5432
+    depends_on:
+      postgis:
+        condition: service_healthy
+      alembic:
+        condition: service_completed_successfully
+    networks:
+      - db
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.webapi.rule=${WEBAPI_RULE:?}"
+      - "traefik.http.routers.webapi.entrypoints=websecure"
+      - "traefik.http.routers.webapi.tls.certresolver=acidmyke"
+      - "traefik.http.services.webapi.loadbalancer.server.port=8080"
+
 networks:
   proxy:
     name: proxy
   db:
     name: db
-

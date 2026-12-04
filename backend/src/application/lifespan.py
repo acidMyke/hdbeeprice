@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from application.core.pathings import (
     FRONTEND_CLIENT_PATH,
-    FRONTEND_DIR,
+    FRONTEND_ROOT,
     OPENAPI_HASH_PATH,
     OPENAPI_SPEC_PATH,
 )
@@ -50,7 +50,7 @@ def generate_orval_client():
         subprocess.run(
             ["pnpm", "orval"],
             check=True,
-            cwd=FRONTEND_DIR,
+            cwd=FRONTEND_ROOT,
             text=True,
             encoding="utf-8",
             errors="replace",
