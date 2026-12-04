@@ -10,13 +10,34 @@ export default defineConfig({
       },
     },
     output: {
-      mode: 'tags',
       clean: true,
+      indexFiles: true,
+      mode: 'tags-split',
       client: 'react-query',
-      target: './src/api/',
+      target: './src/api/generated/client',
       formatter: 'oxfmt',
       httpClient: 'axios',
-      schemas: { type: 'zod', path: './src/api/', mode: 'single' },
+      schemas: {
+        type: 'zod',
+        path: './src/api/generated/zod',
+        splitByTags: true,
+      },
+      mock: {
+        indexMockFiles: true,
+        generators: [
+          {
+            type: 'msw',
+            path: './src/api/generated/msw',
+            baseUrl: '/api',
+          },
+          {
+            type: 'faker',
+            path: './src/api/generated/faker',
+            schemas: true,
+            operationResponses: true,
+          },
+        ],
+      },
       override: {
         query: {
           useSkipToken: true,
@@ -26,19 +47,24 @@ export default defineConfig({
           version: 4,
         },
         operationName(operation, route, verb) {
-          const pathSegments = route
+          const tag = operation.tags?.[0] ?? '';
+
+          const segments = route
             .replace(/[{}]/g, '')
             .split(/[/_.-]/)
             .filter(Boolean);
 
-          const formattedPath = pascal(pathSegments.join('-'));
-          const firstTag = pascal(operation.tags?.[0] ?? '');
-          const operationId = pascal(operation.summary ?? '');
+          const tagSegments = tag.split(/[/_. -]/).filter(Boolean);
 
-          if (formattedPath.includes(firstTag)) {
-            return `${verb}${formattedPath}${operationId}`;
-          }
-          return `${verb}${firstTag}${formattedPath}${operationId}`;
+          const normalizedSegments = segments.map(pascal);
+          const normalizedTag = tagSegments.map(pascal);
+
+          const routeName = normalizedSegments.join('');
+          const tagName = normalizedTag.join('');
+
+          const resourceName = routeName.startsWith(tagName) ? routeName : `${tagName}${routeName}`;
+
+          return `${verb.toLowerCase()}${resourceName}`;
         },
       },
     },
