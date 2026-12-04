@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
+from geoalchemy2 import Geography, Raster, RasterElement, WKBElement, WKTElement
 from pydantic import AwareDatetime
 from sqlalchemy import MetaData
 from sqlalchemy.dialects.postgresql import JSONB
@@ -66,4 +67,38 @@ class MlSoftDeleteMixin(MLSQLModel):
 type JsonDict = Annotated[dict[str, Any], Field(sa_type=JSONB, nullable=False)]
 type NullableJsonAnyDict = Annotated[
     dict[str, Any] | None, Field(sa_type=JSONB, nullable=True)
+]
+
+type SpatialElement = WKBElement | WKTElement
+
+type RasterType = Annotated[
+    RasterElement | Any,
+    Field(sa_type=Raster()),
+]
+
+type PointGeog = Annotated[
+    SpatialElement,
+    Field(sa_type=Geography(geometry_type="POINT", srid=4326)),
+]
+type PointGeogNoIndex = Annotated[
+    SpatialElement,
+    Field(sa_type=Geography(geometry_type="POINT", srid=4326, spatial_index=False)),
+]
+type LineStringGeog = Annotated[
+    SpatialElement,
+    Field(sa_type=Geography(geometry_type="LINESTRING", srid=4326)),
+]
+type LineStringGeogNoIndex = Annotated[
+    SpatialElement,
+    Field(
+        sa_type=Geography(geometry_type="LINESTRING", srid=4326, spatial_index=False)
+    ),
+]
+type PolygonGeog = Annotated[
+    SpatialElement,
+    Field(sa_type=Geography(geometry_type="POLYGON", srid=4326)),
+]
+type MultiPolygonGeog = Annotated[
+    SpatialElement,
+    Field(sa_type=Geography(geometry_type="MULTIPOLYGON", srid=4326)),
 ]
