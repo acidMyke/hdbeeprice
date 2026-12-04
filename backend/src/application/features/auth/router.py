@@ -2,10 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import select
 
 from application.core.database import AsyncSessionDep
-from application.features.auth.deps import (
-    RegistrationToken,
-    get_optional_current_user,
-)
+from application.features.auth.deps import RegistrationToken, get_optional_current_user
 from application.features.auth.models import (
     CheckAuthResponse,
     LoginPayload,

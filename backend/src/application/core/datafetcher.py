@@ -27,13 +27,7 @@ from asyncio import Lock, sleep
 from time import monotonic
 from typing import Any, Self
 
-from httpx2 import (
-    AsyncClient,
-    HTTPStatusError,
-    Response,
-    Timeout,
-    TransportError,
-)
+from httpx2 import AsyncClient, HTTPStatusError, Response, Timeout, TransportError
 
 from application.core.settings.datasource import datasource_settings
 

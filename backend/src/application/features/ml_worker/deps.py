@@ -6,9 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import select
 
 from application.core.database import DatabaseSession
-from application.core.security import (
-    verify_password,
-)
+from application.core.security import verify_password
 from application.features.ml_worker.models import WorkerJob, WorkerJobStatus
 
 

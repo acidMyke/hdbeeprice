@@ -7,9 +7,7 @@ from typing import cast
 
 from application.core.settings.email import email_settings as settings
 from mailjet_send_client.api.send_emails import post_send_v31
-from mailjet_send_client.client import (
-    AuthenticatedClient as MailjetClient,
-)
+from mailjet_send_client.client import AuthenticatedClient as MailjetClient
 from mailjet_send_client.models.post_send_v31_body import PostSendV31Body
 from mailjet_send_client.models.post_send_v31_body_messages_item import (
     PostSendV31BodyMessagesItem,

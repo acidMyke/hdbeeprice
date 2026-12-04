@@ -6,8 +6,7 @@ from typing import Annotated, Any, Literal, cast
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.orm import QueryableAttribute
-from sqlalchemy.orm import selectinload as _sa_selectinload
+from sqlalchemy.orm import QueryableAttribute, selectinload as _sa_selectinload
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 

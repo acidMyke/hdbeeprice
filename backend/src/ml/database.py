@@ -57,11 +57,7 @@ def migrate_ml_database(*, dry_run: bool = False) -> None:
     try:
         from alembic.autogenerate import produce_migrations
         from alembic.migration import MigrationContext
-        from alembic.operations.ops import (
-            CreateTableOp,
-            DropTableOp,
-            ModifyTableOps,
-        )
+        from alembic.operations.ops import CreateTableOp, DropTableOp, ModifyTableOps
     except ImportError:
         print("Alembic is not installed; skipping ML schema migration.")
         return

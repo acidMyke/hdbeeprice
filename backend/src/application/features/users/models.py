@@ -7,10 +7,7 @@ from sqlmodel import Field, Relationship, SQLModel
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 
 if TYPE_CHECKING:
-    from application.features.auth.models import (
-        UserPassword,
-        UserSession,
-    )
+    from application.features.auth.models import UserPassword, UserSession
 
 
 class User(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
