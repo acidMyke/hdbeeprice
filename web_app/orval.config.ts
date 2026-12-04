@@ -16,7 +16,7 @@ export default defineConfig({
       client: 'react-query',
       target: './src/api/generated/client',
       formatter: 'oxfmt',
-      httpClient: 'axios',
+      httpClient: 'fetch',
       schemas: {
         type: 'zod',
         path: './src/api/generated/zod',
@@ -41,10 +41,15 @@ export default defineConfig({
       override: {
         query: {
           useSkipToken: true,
+          useSuspenseQuery: true,
         },
         zod: {
           variant: 'mini',
           version: 4,
+        },
+        fetch: {
+          includeHttpResponseReturnType: false,
+          forceSuccessResponse: true,
         },
         operationName(operation, route, verb) {
           const tag = operation.tags?.[0] ?? '';

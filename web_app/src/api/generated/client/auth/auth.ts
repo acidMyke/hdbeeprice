@@ -4,7 +4,7 @@
  * HDBeePrice Service
  * OpenAPI spec version: 0.1.0
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions as queryOptionsBuilder, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -18,9 +18,9 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import axios from 'axios';
-import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import type {
   CheckAuthResponse,
@@ -30,6 +30,27 @@ import type {
   RegisterResponse,
   RegisterVerifyOtpPayload,
 } from '../../zod';
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(source as Iterable<Iterable<string>>, entry => Array.from(entry) as [string, string])
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -46,32 +67,37 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getPostAuthApiAuthLoginUrl = () => {
+  return `/api/auth/login`;
+};
+
 /**
  * @summary Login User
  */
-export const postAuthApiAuthLogin = (
-  loginPayload: LoginPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/auth/login`, loginPayload, options);
-};
+export const postAuthApiAuthLogin = async (loginPayload: LoginPayload, options?: RequestInit): Promise<void> => {
+  const res = await fetch(getPostAuthApiAuthLoginUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(loginPayload),
+  });
 
-export const getPostAuthApiAuthLoginUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/auth/login`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAuthApiAuthLoginMutationKey = () => ['postAuthApiAuthLogin'] as const;
 
 export const getPostAuthApiAuthLoginMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -80,7 +106,7 @@ export const getPostAuthApiAuthLoginMutationOptions = <
     PostAuthApiAuthLoginMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAuthApiAuthLogin>>,
   TError,
@@ -88,11 +114,11 @@ export const getPostAuthApiAuthLoginMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAuthApiAuthLoginMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAuthApiAuthLogin>>,
@@ -100,7 +126,7 @@ export const getPostAuthApiAuthLoginMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAuthApiAuthLogin(data, axiosOptions);
+    return postAuthApiAuthLogin(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -108,11 +134,14 @@ export const getPostAuthApiAuthLoginMutationOptions = <
 
 export type PostAuthApiAuthLoginMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthApiAuthLogin>>>;
 export type PostAuthApiAuthLoginMutationBody = LoginPayload;
-export type PostAuthApiAuthLoginMutationError = AxiosError<HTTPValidationError>;
+export type PostAuthApiAuthLoginMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
 export type PostAuthApiAuthLoginMutationVariables = { data: LoginPayload };
 
 /** @summary Login User */
-export const usePostAuthApiAuthLogin = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(
+export const usePostAuthApiAuthLogin = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postAuthApiAuthLogin>>,
@@ -120,7 +149,7 @@ export const usePostAuthApiAuthLogin = <TError = AxiosError<HTTPValidationError>
       PostAuthApiAuthLoginMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
@@ -131,40 +160,49 @@ export const usePostAuthApiAuthLogin = <TError = AxiosError<HTTPValidationError>
 > => {
   return useMutation(getPostAuthApiAuthLoginMutationOptions(options), queryClient);
 };
+export const getPostAuthApiAuthLogoutUrl = () => {
+  return `/api/auth/logout`;
+};
+
 /**
  * @summary Logout User
  */
-export const postAuthApiAuthLogout = (options?: AxiosRequestConfig): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/auth/logout`, undefined, options);
-};
+export const postAuthApiAuthLogout = async (options?: RequestInit): Promise<void> => {
+  const res = await fetch(getPostAuthApiAuthLogoutUrl(), {
+    ...options,
+    method: 'POST',
+  });
 
-export const getPostAuthApiAuthLogoutUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/auth/logout`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: any; status?: number } = new globalThis.Error();
+    const data = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAuthApiAuthLogoutMutationKey = () => ['postAuthApiAuthLogout'] as const;
 
-export const getPostAuthApiAuthLogoutMutationOptions = <TError = AxiosError<unknown>, TContext = unknown>(options?: {
+export const getPostAuthApiAuthLogoutMutationOptions = <
+  TError = globalThis.Error & { info?: unknown; status?: number },
+  TContext = unknown,
+>(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof postAuthApiAuthLogout>>, TError, void, TContext>;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<Awaited<ReturnType<typeof postAuthApiAuthLogout>>, TError, void, TContext> => {
   const mutationKey = getPostAuthApiAuthLogoutMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthApiAuthLogout>>, void> = () => {
-    return postAuthApiAuthLogout(axiosOptions);
+    return postAuthApiAuthLogout(fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -172,35 +210,44 @@ export const getPostAuthApiAuthLogoutMutationOptions = <TError = AxiosError<unkn
 
 export type PostAuthApiAuthLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthApiAuthLogout>>>;
 
-export type PostAuthApiAuthLogoutMutationError = AxiosError<unknown>;
+export type PostAuthApiAuthLogoutMutationError = globalThis.Error & { info?: unknown; status?: number };
 
 /** @summary Logout User */
-export const usePostAuthApiAuthLogout = <TError = AxiosError<unknown>, TContext = unknown>(
+export const usePostAuthApiAuthLogout = <
+  TError = globalThis.Error & { info?: unknown; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof postAuthApiAuthLogout>>, TError, void, TContext>;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<Awaited<ReturnType<typeof postAuthApiAuthLogout>>, TError, void, TContext> => {
   return useMutation(getPostAuthApiAuthLogoutMutationOptions(options), queryClient);
 };
+export const getGetAuthApiAuthMeUrl = () => {
+  return `/api/auth/me`;
+};
+
 /**
  * @summary Check Auth
  */
-export const getAuthApiAuthMe = (options?: AxiosRequestConfig): Promise<AxiosResponse<CheckAuthResponse>> => {
-  return axios.get(`/api/auth/me`, options);
-};
+export const getAuthApiAuthMe = async (options?: RequestInit): Promise<CheckAuthResponse> => {
+  const res = await fetch(getGetAuthApiAuthMeUrl(), {
+    ...options,
+    method: 'GET',
+  });
 
-export const getGetAuthApiAuthMeUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/auth/me`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: any; status?: number } = new globalThis.Error();
+    const data = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: CheckAuthResponse = body ? JSON.parse(body) : {};
+  return data;
 };
 
 export const getGetAuthApiAuthMeQueryKey = () => {
@@ -209,17 +256,17 @@ export const getGetAuthApiAuthMeQueryKey = () => {
 
 export const getGetAuthApiAuthMeQueryOptions = <
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }) => {
-  const { query: queryOptions, axios: axiosOptions } = options ?? {};
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
 
   const queryKey = queryOptions?.queryKey ?? getGetAuthApiAuthMeQueryKey();
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthApiAuthMe>>> = ({ signal }) =>
-    getAuthApiAuthMe({ signal, ...axiosOptions });
+    getAuthApiAuthMe({ signal, ...fetchOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getAuthApiAuthMe>>,
@@ -229,10 +276,13 @@ export const getGetAuthApiAuthMeQueryOptions = <
 };
 
 export type GetAuthApiAuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthApiAuthMe>>>;
-export type GetAuthApiAuthMeQueryError = AxiosError<unknown>;
+export type GetAuthApiAuthMeQueryError = globalThis.Error & { info?: unknown; status?: number };
 
 /** @summary Check Auth */
-export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError = AxiosError<unknown>>(
+export function useGetAuthApiAuthMe<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>> &
       Pick<
@@ -243,12 +293,15 @@ export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApi
         >,
         'initialData'
       >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /** @summary Check Auth */
-export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError = AxiosError<unknown>>(
+export function useGetAuthApiAuthMe<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>> &
       Pick<
@@ -259,23 +312,29 @@ export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApi
         >,
         'initialData'
       >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /** @summary Check Auth */
-export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError = AxiosError<unknown>>(
+export function useGetAuthApiAuthMe<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /** @summary Check Auth */
-export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError = AxiosError<unknown>>(
+export function useGetAuthApiAuthMe<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -288,32 +347,119 @@ export function useGetAuthApiAuthMe<TData = Awaited<ReturnType<typeof getAuthApi
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetAuthApiAuthMeSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(options?: {
+  query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAuthApiAuthMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthApiAuthMe>>> = ({ signal }) =>
+    getAuthApiAuthMe({ signal, ...fetchOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } };
+};
+
+export type GetAuthApiAuthMeSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthApiAuthMe>>>;
+export type GetAuthApiAuthMeSuspenseQueryError = globalThis.Error & { info?: unknown; status?: number };
+
+/** @summary Check Auth */
+export function useGetAuthApiAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options: {
+    query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check Auth */
+export function useGetAuthApiAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check Auth */
+export function useGetAuthApiAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check Auth */
+export function useGetAuthApiAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAuthApiAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetAuthApiAuthMeSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPostAuthApiAuthRegisterUrl = () => {
+  return `/api/auth/register`;
+};
+
 /**
  * @summary Register User
  */
-export const postAuthApiAuthRegister = (
+export const postAuthApiAuthRegister = async (
   registerPayload: RegisterPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/auth/register`, registerPayload, options);
-};
+  options?: RequestInit,
+): Promise<void> => {
+  const res = await fetch(getPostAuthApiAuthRegisterUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerPayload),
+  });
 
-export const getPostAuthApiAuthRegisterUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/auth/register`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAuthApiAuthRegisterMutationKey = () => ['postAuthApiAuthRegister'] as const;
 
 export const getPostAuthApiAuthRegisterMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -322,7 +468,7 @@ export const getPostAuthApiAuthRegisterMutationOptions = <
     PostAuthApiAuthRegisterMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAuthApiAuthRegister>>,
   TError,
@@ -330,11 +476,11 @@ export const getPostAuthApiAuthRegisterMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAuthApiAuthRegisterMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAuthApiAuthRegister>>,
@@ -342,7 +488,7 @@ export const getPostAuthApiAuthRegisterMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAuthApiAuthRegister(data, axiosOptions);
+    return postAuthApiAuthRegister(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -350,11 +496,14 @@ export const getPostAuthApiAuthRegisterMutationOptions = <
 
 export type PostAuthApiAuthRegisterMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthApiAuthRegister>>>;
 export type PostAuthApiAuthRegisterMutationBody = RegisterPayload;
-export type PostAuthApiAuthRegisterMutationError = AxiosError<HTTPValidationError>;
+export type PostAuthApiAuthRegisterMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
 export type PostAuthApiAuthRegisterMutationVariables = { data: RegisterPayload };
 
 /** @summary Register User */
-export const usePostAuthApiAuthRegister = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(
+export const usePostAuthApiAuthRegister = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postAuthApiAuthRegister>>,
@@ -362,7 +511,7 @@ export const usePostAuthApiAuthRegister = <TError = AxiosError<HTTPValidationErr
       PostAuthApiAuthRegisterMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
@@ -373,32 +522,40 @@ export const usePostAuthApiAuthRegister = <TError = AxiosError<HTTPValidationErr
 > => {
   return useMutation(getPostAuthApiAuthRegisterMutationOptions(options), queryClient);
 };
+export const getPostAuthApiAuthRegisterVerifyOtpUrl = () => {
+  return `/api/auth/register/verify-otp`;
+};
+
 /**
  * @summary Register Verify Otp User
  */
-export const postAuthApiAuthRegisterVerifyOtp = (
+export const postAuthApiAuthRegisterVerifyOtp = async (
   registerVerifyOtpPayload: RegisterVerifyOtpPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<RegisterResponse>> => {
-  return axios.post(`/api/auth/register/verify-otp`, registerVerifyOtpPayload, options);
-};
+  options?: RequestInit,
+): Promise<RegisterResponse> => {
+  const res = await fetch(getPostAuthApiAuthRegisterVerifyOtpUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerVerifyOtpPayload),
+  });
 
-export const getPostAuthApiAuthRegisterVerifyOtpUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/auth/register/verify-otp`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: RegisterResponse; status?: number } = new globalThis.Error();
+    const data: RegisterResponse = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: RegisterResponse = body ? JSON.parse(body) : {};
+  return data;
 };
 
 export const getPostAuthApiAuthRegisterVerifyOtpMutationKey = () => ['postAuthApiAuthRegisterVerifyOtp'] as const;
 
 export const getPostAuthApiAuthRegisterVerifyOtpMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -407,7 +564,7 @@ export const getPostAuthApiAuthRegisterVerifyOtpMutationOptions = <
     PostAuthApiAuthRegisterVerifyOtpMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAuthApiAuthRegisterVerifyOtp>>,
   TError,
@@ -415,11 +572,11 @@ export const getPostAuthApiAuthRegisterVerifyOtpMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAuthApiAuthRegisterVerifyOtpMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAuthApiAuthRegisterVerifyOtp>>,
@@ -427,7 +584,7 @@ export const getPostAuthApiAuthRegisterVerifyOtpMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAuthApiAuthRegisterVerifyOtp(data, axiosOptions);
+    return postAuthApiAuthRegisterVerifyOtp(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -437,11 +594,17 @@ export type PostAuthApiAuthRegisterVerifyOtpMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAuthApiAuthRegisterVerifyOtp>>
 >;
 export type PostAuthApiAuthRegisterVerifyOtpMutationBody = RegisterVerifyOtpPayload;
-export type PostAuthApiAuthRegisterVerifyOtpMutationError = AxiosError<HTTPValidationError>;
+export type PostAuthApiAuthRegisterVerifyOtpMutationError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
 export type PostAuthApiAuthRegisterVerifyOtpMutationVariables = { data: RegisterVerifyOtpPayload };
 
 /** @summary Register Verify Otp User */
-export const usePostAuthApiAuthRegisterVerifyOtp = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(
+export const usePostAuthApiAuthRegisterVerifyOtp = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postAuthApiAuthRegisterVerifyOtp>>,
@@ -449,7 +612,7 @@ export const usePostAuthApiAuthRegisterVerifyOtp = <TError = AxiosError<HTTPVali
       PostAuthApiAuthRegisterVerifyOtpMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<

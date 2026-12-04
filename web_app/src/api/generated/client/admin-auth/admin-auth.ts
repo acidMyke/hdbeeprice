@@ -4,7 +4,7 @@
  * HDBeePrice Service
  * OpenAPI spec version: 0.1.0
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions as queryOptionsBuilder, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -18,9 +18,9 @@ import type {
   UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult,
 } from '@tanstack/react-query';
-import axios from 'axios';
-import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import type {
   AdminCheckAuthResponse,
@@ -30,6 +30,27 @@ import type {
   AdminRegisterVerifyOtpPayload,
   HTTPValidationError,
 } from '../../zod';
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(source as Iterable<Iterable<string>>, entry => Array.from(entry) as [string, string])
+          : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -46,32 +67,40 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getPostAdminAuthApiAdminAuthLoginUrl = () => {
+  return `/api/admin/auth/login`;
+};
+
 /**
  * @summary Login Admin
  */
-export const postAdminAuthApiAdminAuthLogin = (
+export const postAdminAuthApiAdminAuthLogin = async (
   adminLoginPayload: AdminLoginPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/admin/auth/login`, adminLoginPayload, options);
-};
+  options?: RequestInit,
+): Promise<void> => {
+  const res = await fetch(getPostAdminAuthApiAdminAuthLoginUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminLoginPayload),
+  });
 
-export const getPostAdminAuthApiAdminAuthLoginUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/login`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAdminAuthApiAdminAuthLoginMutationKey = () => ['postAdminAuthApiAdminAuthLogin'] as const;
 
 export const getPostAdminAuthApiAdminAuthLoginMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -80,7 +109,7 @@ export const getPostAdminAuthApiAdminAuthLoginMutationOptions = <
     PostAdminAuthApiAdminAuthLoginMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogin>>,
   TError,
@@ -88,11 +117,11 @@ export const getPostAdminAuthApiAdminAuthLoginMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAdminAuthApiAdminAuthLoginMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogin>>,
@@ -100,7 +129,7 @@ export const getPostAdminAuthApiAdminAuthLoginMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAdminAuthApiAdminAuthLogin(data, axiosOptions);
+    return postAdminAuthApiAdminAuthLogin(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -110,11 +139,17 @@ export type PostAdminAuthApiAdminAuthLoginMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogin>>
 >;
 export type PostAdminAuthApiAdminAuthLoginMutationBody = AdminLoginPayload;
-export type PostAdminAuthApiAdminAuthLoginMutationError = AxiosError<HTTPValidationError>;
+export type PostAdminAuthApiAdminAuthLoginMutationError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
 export type PostAdminAuthApiAdminAuthLoginMutationVariables = { data: AdminLoginPayload };
 
 /** @summary Login Admin */
-export const usePostAdminAuthApiAdminAuthLogin = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(
+export const usePostAdminAuthApiAdminAuthLogin = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogin>>,
@@ -122,7 +157,7 @@ export const usePostAdminAuthApiAdminAuthLogin = <TError = AxiosError<HTTPValida
       PostAdminAuthApiAdminAuthLoginMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
@@ -133,43 +168,49 @@ export const usePostAdminAuthApiAdminAuthLogin = <TError = AxiosError<HTTPValida
 > => {
   return useMutation(getPostAdminAuthApiAdminAuthLoginMutationOptions(options), queryClient);
 };
+export const getPostAdminAuthApiAdminAuthLogoutUrl = () => {
+  return `/api/admin/auth/logout`;
+};
+
 /**
  * @summary Logout Admin
  */
-export const postAdminAuthApiAdminAuthLogout = (options?: AxiosRequestConfig): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/admin/auth/logout`, undefined, options);
-};
+export const postAdminAuthApiAdminAuthLogout = async (options?: RequestInit): Promise<void> => {
+  const res = await fetch(getPostAdminAuthApiAdminAuthLogoutUrl(), {
+    ...options,
+    method: 'POST',
+  });
 
-export const getPostAdminAuthApiAdminAuthLogoutUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/logout`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: any; status?: number } = new globalThis.Error();
+    const data = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAdminAuthApiAdminAuthLogoutMutationKey = () => ['postAdminAuthApiAdminAuthLogout'] as const;
 
 export const getPostAdminAuthApiAdminAuthLogoutMutationOptions = <
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogout>>, TError, void, TContext>;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogout>>, TError, void, TContext> => {
   const mutationKey = getPostAdminAuthApiAdminAuthLogoutMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogout>>, void> = () => {
-    return postAdminAuthApiAdminAuthLogout(axiosOptions);
+    return postAdminAuthApiAdminAuthLogout(fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -179,37 +220,44 @@ export type PostAdminAuthApiAdminAuthLogoutMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogout>>
 >;
 
-export type PostAdminAuthApiAdminAuthLogoutMutationError = AxiosError<unknown>;
+export type PostAdminAuthApiAdminAuthLogoutMutationError = globalThis.Error & { info?: unknown; status?: number };
 
 /** @summary Logout Admin */
-export const usePostAdminAuthApiAdminAuthLogout = <TError = AxiosError<unknown>, TContext = unknown>(
+export const usePostAdminAuthApiAdminAuthLogout = <
+  TError = globalThis.Error & { info?: unknown; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogout>>, TError, void, TContext>;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLogout>>, TError, void, TContext> => {
   return useMutation(getPostAdminAuthApiAdminAuthLogoutMutationOptions(options), queryClient);
 };
+export const getGetAdminAuthApiAdminAuthMeUrl = () => {
+  return `/api/admin/auth/me`;
+};
+
 /**
  * @summary Check Admin Auth
  */
-export const getAdminAuthApiAdminAuthMe = (
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<AdminCheckAuthResponse>> => {
-  return axios.get(`/api/admin/auth/me`, options);
-};
+export const getAdminAuthApiAdminAuthMe = async (options?: RequestInit): Promise<AdminCheckAuthResponse> => {
+  const res = await fetch(getGetAdminAuthApiAdminAuthMeUrl(), {
+    ...options,
+    method: 'GET',
+  });
 
-export const getGetAdminAuthApiAdminAuthMeUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/me`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: any; status?: number } = new globalThis.Error();
+    const data = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: AdminCheckAuthResponse = body ? JSON.parse(body) : {};
+  return data;
 };
 
 export const getGetAdminAuthApiAdminAuthMeQueryKey = () => {
@@ -218,17 +266,17 @@ export const getGetAdminAuthApiAdminAuthMeQueryKey = () => {
 
 export const getGetAdminAuthApiAdminAuthMeQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }) => {
-  const { query: queryOptions, axios: axiosOptions } = options ?? {};
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
 
   const queryKey = queryOptions?.queryKey ?? getGetAdminAuthApiAdminAuthMeQueryKey();
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>> = ({ signal }) =>
-    getAdminAuthApiAdminAuthMe({ signal, ...axiosOptions });
+    getAdminAuthApiAdminAuthMe({ signal, ...fetchOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
@@ -238,12 +286,12 @@ export const getGetAdminAuthApiAdminAuthMeQueryOptions = <
 };
 
 export type GetAdminAuthApiAdminAuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>>;
-export type GetAdminAuthApiAdminAuthMeQueryError = AxiosError<unknown>;
+export type GetAdminAuthApiAdminAuthMeQueryError = globalThis.Error & { info?: unknown; status?: number };
 
 /** @summary Check Admin Auth */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>> &
@@ -255,14 +303,14 @@ export function useGetAdminAuthApiAdminAuthMe<
         >,
         'initialData'
       >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /** @summary Check Admin Auth */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>> &
@@ -274,29 +322,29 @@ export function useGetAdminAuthApiAdminAuthMe<
         >,
         'initialData'
       >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /** @summary Check Admin Auth */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /** @summary Check Admin Auth */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
-  TError = AxiosError<unknown>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -309,32 +357,121 @@ export function useGetAdminAuthApiAdminAuthMe<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetAdminAuthApiAdminAuthMeSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(options?: {
+  query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
+  fetch?: RequestInit;
+}) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminAuthApiAdminAuthMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>> = ({ signal }) =>
+    getAdminAuthApiAdminAuthMe({ signal, ...fetchOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } };
+};
+
+export type GetAdminAuthApiAdminAuthMeSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>
+>;
+export type GetAdminAuthApiAdminAuthMeSuspenseQueryError = globalThis.Error & { info?: unknown; status?: number };
+
+/** @summary Check Admin Auth */
+export function useGetAdminAuthApiAdminAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options: {
+    query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check Admin Auth */
+export function useGetAdminAuthApiAdminAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check Admin Auth */
+export function useGetAdminAuthApiAdminAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Check Admin Auth */
+export function useGetAdminAuthApiAdminAuthMeSuspense<
+  TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
+  TError = globalThis.Error & { info?: unknown; status?: number },
+>(
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetAdminAuthApiAdminAuthMeSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPostAdminAuthApiAdminAuthRegisterUrl = () => {
+  return `/api/admin/auth/register`;
+};
+
 /**
  * @summary Register Admin
  */
-export const postAdminAuthApiAdminAuthRegister = (
+export const postAdminAuthApiAdminAuthRegister = async (
   adminRegisterPayload: AdminRegisterPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/admin/auth/register`, adminRegisterPayload, options);
-};
+  options?: RequestInit,
+): Promise<void> => {
+  const res = await fetch(getPostAdminAuthApiAdminAuthRegisterUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminRegisterPayload),
+  });
 
-export const getPostAdminAuthApiAdminAuthRegisterUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/register`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAdminAuthApiAdminAuthRegisterMutationKey = () => ['postAdminAuthApiAdminAuthRegister'] as const;
 
 export const getPostAdminAuthApiAdminAuthRegisterMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -343,7 +480,7 @@ export const getPostAdminAuthApiAdminAuthRegisterMutationOptions = <
     PostAdminAuthApiAdminAuthRegisterMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegister>>,
   TError,
@@ -351,11 +488,11 @@ export const getPostAdminAuthApiAdminAuthRegisterMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAdminAuthApiAdminAuthRegisterMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegister>>,
@@ -363,7 +500,7 @@ export const getPostAdminAuthApiAdminAuthRegisterMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAdminAuthApiAdminAuthRegister(data, axiosOptions);
+    return postAdminAuthApiAdminAuthRegister(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -373,11 +510,17 @@ export type PostAdminAuthApiAdminAuthRegisterMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegister>>
 >;
 export type PostAdminAuthApiAdminAuthRegisterMutationBody = AdminRegisterPayload;
-export type PostAdminAuthApiAdminAuthRegisterMutationError = AxiosError<HTTPValidationError>;
+export type PostAdminAuthApiAdminAuthRegisterMutationError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
 export type PostAdminAuthApiAdminAuthRegisterMutationVariables = { data: AdminRegisterPayload };
 
 /** @summary Register Admin */
-export const usePostAdminAuthApiAdminAuthRegister = <TError = AxiosError<HTTPValidationError>, TContext = unknown>(
+export const usePostAdminAuthApiAdminAuthRegister = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegister>>,
@@ -385,7 +528,7 @@ export const usePostAdminAuthApiAdminAuthRegister = <TError = AxiosError<HTTPVal
       PostAdminAuthApiAdminAuthRegisterMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
@@ -396,33 +539,41 @@ export const usePostAdminAuthApiAdminAuthRegister = <TError = AxiosError<HTTPVal
 > => {
   return useMutation(getPostAdminAuthApiAdminAuthRegisterMutationOptions(options), queryClient);
 };
+export const getPostAdminAuthApiAdminAuthRegisterCompleteUrl = () => {
+  return `/api/admin/auth/register/complete`;
+};
+
 /**
  * @summary Register Complete Admin
  */
-export const postAdminAuthApiAdminAuthRegisterComplete = (
+export const postAdminAuthApiAdminAuthRegisterComplete = async (
   adminCompleteRegistrationPayload: AdminCompleteRegistrationPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/admin/auth/register/complete`, adminCompleteRegistrationPayload, options);
-};
+  options?: RequestInit,
+): Promise<void> => {
+  const res = await fetch(getPostAdminAuthApiAdminAuthRegisterCompleteUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminCompleteRegistrationPayload),
+  });
 
-export const getPostAdminAuthApiAdminAuthRegisterCompleteUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/register/complete`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationKey = () =>
   ['postAdminAuthApiAdminAuthRegisterComplete'] as const;
 
 export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -431,7 +582,7 @@ export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationOptions = <
     PostAdminAuthApiAdminAuthRegisterCompleteMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterComplete>>,
   TError,
@@ -439,11 +590,11 @@ export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAdminAuthApiAdminAuthRegisterCompleteMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterComplete>>,
@@ -451,7 +602,7 @@ export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAdminAuthApiAdminAuthRegisterComplete(data, axiosOptions);
+    return postAdminAuthApiAdminAuthRegisterComplete(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -461,12 +612,15 @@ export type PostAdminAuthApiAdminAuthRegisterCompleteMutationResult = NonNullabl
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterComplete>>
 >;
 export type PostAdminAuthApiAdminAuthRegisterCompleteMutationBody = AdminCompleteRegistrationPayload;
-export type PostAdminAuthApiAdminAuthRegisterCompleteMutationError = AxiosError<HTTPValidationError>;
+export type PostAdminAuthApiAdminAuthRegisterCompleteMutationError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
 export type PostAdminAuthApiAdminAuthRegisterCompleteMutationVariables = { data: AdminCompleteRegistrationPayload };
 
 /** @summary Register Complete Admin */
 export const usePostAdminAuthApiAdminAuthRegisterComplete = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -476,7 +630,7 @@ export const usePostAdminAuthApiAdminAuthRegisterComplete = <
       PostAdminAuthApiAdminAuthRegisterCompleteMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
@@ -487,33 +641,41 @@ export const usePostAdminAuthApiAdminAuthRegisterComplete = <
 > => {
   return useMutation(getPostAdminAuthApiAdminAuthRegisterCompleteMutationOptions(options), queryClient);
 };
+export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpUrl = () => {
+  return `/api/admin/auth/register/verify-otp`;
+};
+
 /**
  * @summary Register Verify Otp Admin
  */
-export const postAdminAuthApiAdminAuthRegisterVerifyOtp = (
+export const postAdminAuthApiAdminAuthRegisterVerifyOtp = async (
   adminRegisterVerifyOtpPayload: AdminRegisterVerifyOtpPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/admin/auth/register/verify-otp`, adminRegisterVerifyOtpPayload, options);
-};
+  options?: RequestInit,
+): Promise<void> => {
+  const res = await fetch(getPostAdminAuthApiAdminAuthRegisterVerifyOtpUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminRegisterVerifyOtpPayload),
+  });
 
-export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/register/verify-otp`,
-      baseURL: '',
-    });
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
 };
 
 export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationKey = () =>
   ['postAdminAuthApiAdminAuthRegisterVerifyOtp'] as const;
 
 export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -522,7 +684,7 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationOptions = <
     PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables,
     TContext
   >;
-  axios?: AxiosRequestConfig;
+  fetch?: RequestInit;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterVerifyOtp>>,
   TError,
@@ -530,11 +692,11 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationOptions = <
   TContext
 > => {
   const mutationKey = getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
       : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
+    : { mutation: { mutationKey }, fetch: undefined };
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterVerifyOtp>>,
@@ -542,7 +704,7 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationOptions = <
   > = props => {
     const { data } = props ?? {};
 
-    return postAdminAuthApiAdminAuthRegisterVerifyOtp(data, axiosOptions);
+    return postAdminAuthApiAdminAuthRegisterVerifyOtp(data, fetchOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -552,12 +714,15 @@ export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationResult = NonNullab
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterVerifyOtp>>
 >;
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationBody = AdminRegisterVerifyOtpPayload;
-export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationError = AxiosError<HTTPValidationError>;
+export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables = { data: AdminRegisterVerifyOtpPayload };
 
 /** @summary Register Verify Otp Admin */
 export const usePostAdminAuthApiAdminAuthRegisterVerifyOtp = <
-  TError = AxiosError<HTTPValidationError>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -567,7 +732,7 @@ export const usePostAdminAuthApiAdminAuthRegisterVerifyOtp = <
       PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables,
       TContext
     >;
-    axios?: AxiosRequestConfig;
+    fetch?: RequestInit;
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
