@@ -6,6 +6,11 @@ class DatasourceSettings(BaseAppSettings):
     HTTP_MAX_ATTEMPTS: int = 5
     HTTP_RETRY_DELAY_SECONDS: int = 5
 
+    # AWS S3 Compatible Endpoint
+    AWS_ENDPOINT_URL_S3: str
+    AWS_ACCESS_KEY_ID: str
+    AWS_SECRET_ACCESS_KEY: str
+
     # data.gov.sg
     DATA_GOV_API_BASE: str = "https://api-open.data.gov.sg"
     DATA_GOV_API_KEY: str = ""
