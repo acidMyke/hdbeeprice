@@ -19,6 +19,7 @@ entryPoints:
 certificatesResolvers:
   acidmyke:
     acme:
+      email: owner@acidmyke.link
       storage: /letsencrypt/acme.json
       dnsChallenge:
         provider: cloudflare
