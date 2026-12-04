@@ -1,10 +1,10 @@
 from uuid import UUID
 
 from sqlalchemy import func
-from sqlalchemy.orm import selectinload
 from sqlmodel import desc, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from application.core.database import selectinload
 from application.features.users.models import CreateUser, User, UserEmail
 
 
