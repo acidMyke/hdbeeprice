@@ -4,7 +4,13 @@
  * HDBeePrice Service
  * OpenAPI spec version: 0.1.0
  */
-import { queryOptions as queryOptionsBuilder, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -145,7 +151,10 @@ export type PostAdminAuthApiAdminAuthLoginMutationError = globalThis.Error & {
 };
 export type PostAdminAuthApiAdminAuthLoginMutationVariables = { data: AdminLoginPayload };
 
-/** @summary Login Admin */
+/**
+ * @summary Login Admin
+ * @route POST /api/admin/auth/login
+ */
 export const usePostAdminAuthApiAdminAuthLogin = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
@@ -222,7 +231,10 @@ export type PostAdminAuthApiAdminAuthLogoutMutationResult = NonNullable<
 
 export type PostAdminAuthApiAdminAuthLogoutMutationError = globalThis.Error & { info?: unknown; status?: number };
 
-/** @summary Logout Admin */
+/**
+ * @summary Logout Admin
+ * @route POST /api/admin/auth/logout
+ */
 export const usePostAdminAuthApiAdminAuthLogout = <
   TError = globalThis.Error & { info?: unknown; status?: number },
   TContext = unknown,
@@ -288,7 +300,10 @@ export const getGetAdminAuthApiAdminAuthMeQueryOptions = <
 export type GetAdminAuthApiAdminAuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>>;
 export type GetAdminAuthApiAdminAuthMeQueryError = globalThis.Error & { info?: unknown; status?: number };
 
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -307,7 +322,10 @@ export function useGetAdminAuthApiAdminAuthMe<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -326,7 +344,10 @@ export function useGetAdminAuthApiAdminAuthMe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -337,7 +358,10 @@ export function useGetAdminAuthApiAdminAuthMe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMe<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -356,6 +380,28 @@ export function useGetAdminAuthApiAdminAuthMe<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
+export const useSetGetAdminAuthApiAdminAuthMeQueryData = () => {
+  const queryClient = useQueryClient();
+  return (
+    updater:
+      | Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>
+      | undefined
+      | ((
+          old: Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>> | undefined,
+        ) => Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>> | undefined),
+    $exactMatch: boolean = true,
+  ) => {
+    queryClient.setQueriesData<Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>>(
+      { exact: $exactMatch, queryKey: getGetAdminAuthApiAdminAuthMeQueryKey() },
+      updater,
+    );
+  };
+};
 
 export const getGetAdminAuthApiAdminAuthMeSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
@@ -385,7 +431,10 @@ export type GetAdminAuthApiAdminAuthMeSuspenseQueryResult = NonNullable<
 >;
 export type GetAdminAuthApiAdminAuthMeSuspenseQueryError = globalThis.Error & { info?: unknown; status?: number };
 
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -396,7 +445,10 @@ export function useGetAdminAuthApiAdminAuthMeSuspense<
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -407,7 +459,10 @@ export function useGetAdminAuthApiAdminAuthMeSuspense<
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -418,7 +473,10 @@ export function useGetAdminAuthApiAdminAuthMeSuspense<
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Admin Auth */
+/**
+ * @summary Check Admin Auth
+ * @route GET /api/admin/auth/me
+ */
 export function useGetAdminAuthApiAdminAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAdminAuthApiAdminAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -516,7 +574,10 @@ export type PostAdminAuthApiAdminAuthRegisterMutationError = globalThis.Error & 
 };
 export type PostAdminAuthApiAdminAuthRegisterMutationVariables = { data: AdminRegisterPayload };
 
-/** @summary Register Admin */
+/**
+ * @summary Register Admin
+ * @route POST /api/admin/auth/register
+ */
 export const usePostAdminAuthApiAdminAuthRegister = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
@@ -618,7 +679,10 @@ export type PostAdminAuthApiAdminAuthRegisterCompleteMutationError = globalThis.
 };
 export type PostAdminAuthApiAdminAuthRegisterCompleteMutationVariables = { data: AdminCompleteRegistrationPayload };
 
-/** @summary Register Complete Admin */
+/**
+ * @summary Register Complete Admin
+ * @route POST /api/admin/auth/register/complete
+ */
 export const usePostAdminAuthApiAdminAuthRegisterComplete = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
@@ -720,7 +784,10 @@ export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationError = globalThis
 };
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables = { data: AdminRegisterVerifyOtpPayload };
 
-/** @summary Register Verify Otp Admin */
+/**
+ * @summary Register Verify Otp Admin
+ * @route POST /api/admin/auth/register/verify-otp
+ */
 export const usePostAdminAuthApiAdminAuthRegisterVerifyOtp = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,

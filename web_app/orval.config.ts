@@ -42,6 +42,8 @@ export default defineConfig({
         query: {
           useSkipToken: true,
           useSuspenseQuery: true,
+          useSetQueryData: true,
+          docs: { route: true },
         },
         zod: {
           variant: 'mini',

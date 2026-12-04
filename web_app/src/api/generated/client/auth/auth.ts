@@ -4,7 +4,13 @@
  * HDBeePrice Service
  * OpenAPI spec version: 0.1.0
  */
-import { queryOptions as queryOptionsBuilder, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  queryOptions as queryOptionsBuilder,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -141,7 +147,10 @@ export type PostAuthApiAuthLoginMutationBody = LoginPayload;
 export type PostAuthApiAuthLoginMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
 export type PostAuthApiAuthLoginMutationVariables = { data: LoginPayload };
 
-/** @summary Login User */
+/**
+ * @summary Login User
+ * @route POST /api/auth/login
+ */
 export const usePostAuthApiAuthLogin = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
@@ -216,7 +225,10 @@ export type PostAuthApiAuthLogoutMutationResult = NonNullable<Awaited<ReturnType
 
 export type PostAuthApiAuthLogoutMutationError = globalThis.Error & { info?: unknown; status?: number };
 
-/** @summary Logout User */
+/**
+ * @summary Logout User
+ * @route POST /api/auth/logout
+ */
 export const usePostAuthApiAuthLogout = <
   TError = globalThis.Error & { info?: unknown; status?: number },
   TContext = unknown,
@@ -282,7 +294,10 @@ export const getGetAuthApiAuthMeQueryOptions = <
 export type GetAuthApiAuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthApiAuthMe>>>;
 export type GetAuthApiAuthMeQueryError = globalThis.Error & { info?: unknown; status?: number };
 
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMe<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -301,7 +316,10 @@ export function useGetAuthApiAuthMe<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMe<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -320,7 +338,10 @@ export function useGetAuthApiAuthMe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMe<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -331,7 +352,10 @@ export function useGetAuthApiAuthMe<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMe<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -350,6 +374,28 @@ export function useGetAuthApiAuthMe<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
+export const useSetGetAuthApiAuthMeQueryData = () => {
+  const queryClient = useQueryClient();
+  return (
+    updater:
+      | Awaited<ReturnType<typeof getAuthApiAuthMe>>
+      | undefined
+      | ((
+          old: Awaited<ReturnType<typeof getAuthApiAuthMe>> | undefined,
+        ) => Awaited<ReturnType<typeof getAuthApiAuthMe>> | undefined),
+    $exactMatch: boolean = true,
+  ) => {
+    queryClient.setQueriesData<Awaited<ReturnType<typeof getAuthApiAuthMe>>>(
+      { exact: $exactMatch, queryKey: getGetAuthApiAuthMeQueryKey() },
+      updater,
+    );
+  };
+};
 
 export const getGetAuthApiAuthMeSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
@@ -377,7 +423,10 @@ export const getGetAuthApiAuthMeSuspenseQueryOptions = <
 export type GetAuthApiAuthMeSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthApiAuthMe>>>;
 export type GetAuthApiAuthMeSuspenseQueryError = globalThis.Error & { info?: unknown; status?: number };
 
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -388,7 +437,10 @@ export function useGetAuthApiAuthMeSuspense<
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -399,7 +451,10 @@ export function useGetAuthApiAuthMeSuspense<
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -410,7 +465,10 @@ export function useGetAuthApiAuthMeSuspense<
   },
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Check Auth */
+/**
+ * @summary Check Auth
+ * @route GET /api/auth/me
+ */
 export function useGetAuthApiAuthMeSuspense<
   TData = Awaited<ReturnType<typeof getAuthApiAuthMe>>,
   TError = globalThis.Error & { info?: unknown; status?: number },
@@ -503,7 +561,10 @@ export type PostAuthApiAuthRegisterMutationBody = RegisterPayload;
 export type PostAuthApiAuthRegisterMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
 export type PostAuthApiAuthRegisterMutationVariables = { data: RegisterPayload };
 
-/** @summary Register User */
+/**
+ * @summary Register User
+ * @route POST /api/auth/register
+ */
 export const usePostAuthApiAuthRegister = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
@@ -604,7 +665,10 @@ export type PostAuthApiAuthRegisterVerifyOtpMutationError = globalThis.Error & {
 };
 export type PostAuthApiAuthRegisterVerifyOtpMutationVariables = { data: RegisterVerifyOtpPayload };
 
-/** @summary Register Verify Otp User */
+/**
+ * @summary Register Verify Otp User
+ * @route POST /api/auth/register/verify-otp
+ */
 export const usePostAuthApiAuthRegisterVerifyOtp = <
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
   TContext = unknown,
