@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 
-import { usePostAuthApiAuthRegister } from '@/api/generated/client';
+import { usePostAuthApiAuthRegister, useSetGetAuthApiAuthMeQueryData } from '@/api/generated/client';
 import { RegisterPayload } from '@/api/generated/zod/auth';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
@@ -10,10 +10,12 @@ export type PublicRegisterFormProps = {
 };
 
 export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormProps) {
+  const setCheckAuthData = useSetGetAuthApiAuthMeQueryData();
   const registerMutation = usePostAuthApiAuthRegister({
     mutation: {
-      onSuccess: async () => {
+      onSuccess: async (_res, { data: { email } }) => {
         toast.success('Verification code sent');
+        setCheckAuthData({ is_authenticated: false, ephemeral_purpose: 'registration', email });
         await navigateToVerifyOtp?.();
       },
       onError: async error => {
@@ -25,7 +27,7 @@ export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormPr
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '', confirm_password: '' },
     validators: { onChange: RegisterPayload },
-    onSubmit: ({ value }) => registerMutation.mutate({ data: value }),
+    onSubmit: ({ value }) => registerMutation.mutateAsync({ data: value }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>

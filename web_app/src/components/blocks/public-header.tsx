@@ -15,7 +15,6 @@ function NavLink({ to, label }: NavLinkProp) {
   return (
     <Link
       to={to}
-      key={to}
       className='text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
       activeProps={{ className: 'text-foreground' }}
     >
@@ -33,7 +32,9 @@ export function PublicHeader() {
         </Link>
 
         <nav className='flex items-center gap-6' aria-label='Main navigation'>
-          {PUBLIC_NAVIGATIONS.map(({ label, showHeader, to }) => showHeader && <NavLink to={to} label={label} />)}
+          {PUBLIC_NAVIGATIONS.map(
+            ({ label, showHeader, to }) => showHeader && <NavLink key={to} to={to} label={label} />,
+          )}
           <Suspense fallback={<AuthNavSkeleton />}>
             <AuthNav />
           </Suspense>
@@ -59,7 +60,7 @@ function AuthNav() {
     return (
       <>
         {PUBLIC_AUTH_NAVIGATIONS.map(({ label, to }) => (
-          <NavLink to={to} label={label} />
+          <NavLink key={to} to={to} label={label} />
         ))}
       </>
     );

@@ -1,11 +1,28 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { PlaceholderPage } from '@/components/blocks/placeholder-page';
+import { getGetAuthApiAuthMeQueryOptions, useGetAuthApiAuthMeSuspense } from '@/api/generated/client';
+import { PublicOtpForm } from '@/features/auth/public-otp-form';
+import { queryClient } from '@/lib/query';
 
 export const Route = createFileRoute('/_public/verify-otp')({
   component: RouteComponent,
+  loader: async () => {
+    const { ephemeral_purpose } = await queryClient.query({
+      ...getGetAuthApiAuthMeQueryOptions(),
+      staleTime: 'static',
+    });
+    if (ephemeral_purpose !== 'registration') {
+      throw redirect({ to: '/' });
+    }
+  },
 });
 
 function RouteComponent() {
-  return <PlaceholderPage title='Public Verify OTP'></PlaceholderPage>;
+  const authMeQuery = useGetAuthApiAuthMeSuspense();
+
+  return (
+    <div className='flex flex-col justify-center px-4 py-16 sm:py-24'>
+      <PublicOtpForm email={authMeQuery.data.email!} />
+    </div>
+  );
 }

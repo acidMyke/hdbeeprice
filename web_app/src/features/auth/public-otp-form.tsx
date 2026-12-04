@@ -1,0 +1,39 @@
+import { usePostAuthApiAuthRegisterVerifyOtp } from '@/api/generated/client';
+import { RegisterVerifyOtpPayload } from '@/api/generated/zod';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { useAppForm } from '@/hooks/form';
+
+export type PublicOtpFormProps = {
+  email: string;
+};
+
+export function PublicOtpForm({ email }: PublicOtpFormProps) {
+  const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp();
+  const form = useAppForm({
+    defaultValues: { otp: '' },
+    validators: { onChange: RegisterVerifyOtpPayload },
+    onSubmit: ({ value }) => verifyOtpMutation.mutateAsync({ data: value }),
+  });
+
+  return (
+    <Card className='mx-auto w-full max-w-sm'>
+      <CardHeader>
+        <CardTitle>Verify your email</CardTitle>
+        <CardDescription>
+          We sent a 6-digit code to <span className='font-medium text-foreground'>{email}</span>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className='flex flex-col gap-4' action={() => form.handleSubmit()}>
+          <form.AppForm>
+            <form.AppField name='otp' children={field => <field.OtpField label='Verification code' autoFocus />} />
+            <form.SubmitButton className='w-full' pendingLabel='Verifying...'>
+              Verify email
+            </form.SubmitButton>
+            {/* Resend OTP not part of requirements, kill me, i dont wanna do*/}
+          </form.AppForm>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
