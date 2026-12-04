@@ -1,113 +1,90 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlmodel import desc, select
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlmodel import select
 
 from application.core.database import DatabaseSession
 from application.features.auth.deps import (
-    EphemeralToken,
+    RegistrationToken,
     get_optional_current_user,
 )
 from application.features.auth.models import (
-    AuthMethodType,
-    AuthOtpUsageType,
     CheckAuthResponse,
-    CompleteRegistrationPayload,
-    EphemeralTokenData,
     LoginPayload,
-    RegisterationVerifyOtpPayload,
     RegisterPayload,
+    RegisterResponse,
+    RegisterVerifyOtpPayload,
+    UserEphemeralTokenData,
 )
 from application.features.auth.service import (
     authenticate_user,
+    clear_ephemeral_token,
     create_session,
     create_user_otp,
     create_user_password,
     issue_ephemeral_token,
+    revoke_session,
+    send_registration_otp_email,
     verify_user_otp,
 )
-from application.features.users.models import User, UserEmail
-from application.features.users.service import create_user
+from application.features.users.models import CreateUser, User, UserEmail
+from application.features.users.service import (
+    create_user,
+    get_user_emails_by_address,
+    get_user_primary_email,
+)
 
 router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
-def register_user(db: DatabaseSession, payload: RegisterPayload, response: Response):
-    user = create_user(db, payload)
-    create_user_otp(db, user.id, AuthOtpUsageType.REGISTRATION)
-    db.commit()
-    issue_ephemeral_token(
-        response, EphemeralTokenData(user_id=user.id, purpose="registration")
-    )
-
-
-@router.post("/register/verify-otp", status_code=status.HTTP_204_NO_CONTENT)
-def register_verify_otp_user(
+def register_user(
     db: DatabaseSession,
-    payload: RegisterationVerifyOtpPayload,
-    ephemeral_token: EphemeralToken,
+    payload: RegisterPayload,
     response: Response,
-):
-    if ephemeral_token.purpose != "registration":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+) -> None:
+    user_emails = get_user_emails_by_address(db, str(payload.email))
+    if user_emails:
+        user = user_emails[0].user
+        if user.is_verified:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email is already registered",
+            )
+    else:
+        user = create_user(db, CreateUser(email=payload.email))
 
-    user = db.get(User, ephemeral_token.user_id)
-    if not user or user.deleted_at is not None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
-        )
-
-    if not verify_user_otp(
-        db,
-        ephemeral_token.user_id,
-        payload.otp,
-        AuthOtpUsageType.REGISTRATION,
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired OTP",
-        )
-
-    stmt = select(UserEmail).where(
-        UserEmail.user_id == ephemeral_token.user_id,
-        UserEmail.deleted_at == None,
-    )
-    user_emails = db.exec(stmt).all()
-    for user_email in user_emails:
-        user_email.is_verified = True
-        user_email.is_active = True
-        db.add(user_email)
-
+    create_user_password(db, user.id, payload.password)
+    otp_code = create_user_otp(db, user.id)
     db.commit()
 
     issue_ephemeral_token(
         response,
-        EphemeralTokenData(
-            user_id=ephemeral_token.user_id,
-            purpose="complete_registration",
-        ),
+        UserEphemeralTokenData(purpose="registration", user_id=user.id),
+    )
+    send_registration_otp_email(
+        recipient_email=payload.email.strip().lower(),
+        otp_code=otp_code,
     )
 
 
-@router.post("/register/complete", status_code=status.HTTP_204_NO_CONTENT)
-def register_complete_user(
-    request: Request,
+@router.post("/register/verify-otp", response_model=RegisterResponse)
+def register_verify_otp_user(
     db: DatabaseSession,
-    payload: CompleteRegistrationPayload,
-    ephemeral_token: EphemeralToken,
+    payload: RegisterVerifyOtpPayload,
+    registration_token: RegistrationToken,
     response: Response,
-):
-    if ephemeral_token.purpose != "complete_registration":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-
-    user = db.get(User, ephemeral_token.user_id)
+) -> RegisterResponse:
+    user = db.get(User, registration_token.user_id)
     if not user or user.deleted_at is not None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
 
-    create_user_password(db, user.id, payload.password)
+    if not verify_user_otp(db, user.id, payload.otp):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP",
+        )
 
     user.is_verified = True
     db.add(user)
@@ -116,43 +93,29 @@ def register_complete_user(
         UserEmail.user_id == user.id,
         UserEmail.deleted_at == None,
     )
-    user_emails = db.exec(stmt).all()
-    for user_email in user_emails:
+    for user_email in db.exec(stmt).all():
         user_email.is_verified = True
         user_email.is_active = True
         db.add(user_email)
 
     db.commit()
 
-    ip_address = request.headers.get("x-forwarded-for")
-    user_agent = request.headers.get("user-agent")
+    create_session(db, user_id=user.id, response=response)
+    clear_ephemeral_token(response)
 
-    if ip_address:
-        ip_address = ip_address.split(",")[0].strip()
-
-    if (not ip_address or ip_address == "") and request.client:
-        ip_address = request.client.host
-
-    create_session(
-        db,
-        user_id=user.id,
-        login_method_type=AuthMethodType.PASSWORD,
-        user_agent=user_agent,
-        ip_address=ip_address,
-        response=response,
+    return RegisterResponse(
+        message="Registration completed",
+        email=get_user_primary_email(db, user.id) or "",
     )
 
-    response.delete_cookie("ephemeral_token")
 
-
-@router.post("/login")
+@router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
 def login_user(
-    request: Request,
     db: DatabaseSession,
     payload: LoginPayload,
     response: Response,
-):
-    user = authenticate_user(db, payload.email, payload.password)
+) -> None:
+    user = authenticate_user(db, str(payload.email), payload.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -161,54 +124,37 @@ def login_user(
 
     if not user.is_verified:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is not verified",
         )
 
-    ip_address = request.headers.get("x-forwarded-for")
-    user_agent = request.headers.get("user-agent")
-
-    if ip_address:
-        ip_address = ip_address.split(",")[0].strip()
-
-    if (not ip_address or ip_address == "") and request.client:
-        ip_address = request.client.host
-
-    create_session(
-        db,
-        user_id=user.id,
-        login_method_type=AuthMethodType.PASSWORD,
-        user_agent=user_agent,
-        ip_address=ip_address,
-        response=response,
-    )
-
-    response.delete_cookie("ephemeral_token")
+    create_session(db, user_id=user.id, response=response)
+    clear_ephemeral_token(response)
 
 
 @router.get("/me", response_model=CheckAuthResponse)
 def check_auth(
-    db: DatabaseSession, user=Depends(get_optional_current_user)
+    db: DatabaseSession,
+    session_user=Depends(get_optional_current_user),
 ) -> CheckAuthResponse:
+    user = session_user[1]
+
     if not user or not user.is_verified:
         return CheckAuthResponse(is_authenticated=False, email=None)
 
-    stmt = (
-        select(UserEmail)
-        .where(
-            UserEmail.user_id == user.id,
-            UserEmail.deleted_at == None,
-        )
-        .order_by(
-            desc(UserEmail.is_active),
-            desc(UserEmail.is_verified),
-            desc(UserEmail.created_at),
-        )
-    )
-    user_email = db.exec(stmt).first()
-    email = user_email.email if user_email else None
-
     return CheckAuthResponse(
         is_authenticated=True,
-        email=email,
+        email=get_user_primary_email(db, user.id),
     )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout_user(
+    db: DatabaseSession,
+    response: Response,
+    session_user=Depends(get_optional_current_user),
+) -> None:
+    session = session_user[0]
+
+    revoke_session(db=db, response=response, session=session)
+    clear_ephemeral_token(response)

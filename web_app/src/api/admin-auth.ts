@@ -26,11 +26,8 @@ import type {
   AdminCheckAuthResponse,
   AdminCompleteRegistrationPayload,
   AdminLoginPayload,
-  AdminLoginResponse,
   AdminRegisterPayload,
   AdminRegisterVerifyOtpPayload,
-  AdminTotpCodePayload,
-  AdminTotpSetupResponse,
   HTTPValidationError,
 } from './index.zod.ts';
 
@@ -55,7 +52,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 export const postApiAdminAuthLoginLoginAdmin = (
   adminLoginPayload: AdminLoginPayload,
   options?: AxiosRequestConfig,
-): Promise<AxiosResponse<AdminLoginResponse>> => {
+): Promise<AxiosResponse<void>> => {
   return axios.post(`/api/admin/auth/login`, adminLoginPayload, options);
 };
 
@@ -135,97 +132,6 @@ export const usePostApiAdminAuthLoginLoginAdmin = <TError = AxiosError<HTTPValid
   TContext
 > => {
   return useMutation(getPostApiAdminAuthLoginLoginAdminMutationOptions(options), queryClient);
-};
-/**
- * @summary Login Admin Totp
- */
-export const postApiAdminAuthLoginTotpLoginAdminTotp = (
-  adminTotpCodePayload: AdminTotpCodePayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<AdminLoginResponse>> => {
-  return axios.post(`/api/admin/auth/login/totp`, adminTotpCodePayload, options);
-};
-
-export const getPostApiAdminAuthLoginTotpLoginAdminTotpUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/login/totp`,
-      baseURL: '',
-    });
-};
-
-export const getPostApiAdminAuthLoginTotpLoginAdminTotpMutationKey = () =>
-  ['postApiAdminAuthLoginTotpLoginAdminTotp'] as const;
-
-export const getPostApiAdminAuthLoginTotpLoginAdminTotpMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof postApiAdminAuthLoginTotpLoginAdminTotp>>,
-    TError,
-    PostApiAdminAuthLoginTotpLoginAdminTotpMutationVariables,
-    TContext
-  >;
-  axios?: AxiosRequestConfig;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof postApiAdminAuthLoginTotpLoginAdminTotp>>,
-  TError,
-  PostApiAdminAuthLoginTotpLoginAdminTotpMutationVariables,
-  TContext
-> => {
-  const mutationKey = getPostApiAdminAuthLoginTotpLoginAdminTotpMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof postApiAdminAuthLoginTotpLoginAdminTotp>>,
-    PostApiAdminAuthLoginTotpLoginAdminTotpMutationVariables
-  > = props => {
-    const { data } = props ?? {};
-
-    return postApiAdminAuthLoginTotpLoginAdminTotp(data, axiosOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type PostApiAdminAuthLoginTotpLoginAdminTotpMutationResult = NonNullable<
-  Awaited<ReturnType<typeof postApiAdminAuthLoginTotpLoginAdminTotp>>
->;
-export type PostApiAdminAuthLoginTotpLoginAdminTotpMutationBody = AdminTotpCodePayload;
-export type PostApiAdminAuthLoginTotpLoginAdminTotpMutationError = AxiosError<HTTPValidationError>;
-export type PostApiAdminAuthLoginTotpLoginAdminTotpMutationVariables = { data: AdminTotpCodePayload };
-
-/** @summary Login Admin Totp */
-export const usePostApiAdminAuthLoginTotpLoginAdminTotp = <
-  TError = AxiosError<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof postApiAdminAuthLoginTotpLoginAdminTotp>>,
-      TError,
-      PostApiAdminAuthLoginTotpLoginAdminTotpMutationVariables,
-      TContext
-    >;
-    axios?: AxiosRequestConfig;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof postApiAdminAuthLoginTotpLoginAdminTotp>>,
-  TError,
-  PostApiAdminAuthLoginTotpLoginAdminTotpMutationVariables,
-  TContext
-> => {
-  return useMutation(getPostApiAdminAuthLoginTotpLoginAdminTotpMutationOptions(options), queryClient);
 };
 /**
  * @summary Logout Admin
@@ -683,169 +589,4 @@ export const usePostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdmin = <
   TContext
 > => {
   return useMutation(getPostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminMutationOptions(options), queryClient);
-};
-/**
- * @summary Setup Admin Totp
- */
-export const postApiAdminAuthTotpSetupSetupAdminTotp = (
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<AdminTotpSetupResponse>> => {
-  return axios.post(`/api/admin/auth/totp/setup`, undefined, options);
-};
-
-export const getPostApiAdminAuthTotpSetupSetupAdminTotpUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/totp/setup`,
-      baseURL: '',
-    });
-};
-
-export const getPostApiAdminAuthTotpSetupSetupAdminTotpMutationKey = () =>
-  ['postApiAdminAuthTotpSetupSetupAdminTotp'] as const;
-
-export const getPostApiAdminAuthTotpSetupSetupAdminTotpMutationOptions = <
-  TError = AxiosError<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof postApiAdminAuthTotpSetupSetupAdminTotp>>,
-    TError,
-    void,
-    TContext
-  >;
-  axios?: AxiosRequestConfig;
-}): UseMutationOptions<Awaited<ReturnType<typeof postApiAdminAuthTotpSetupSetupAdminTotp>>, TError, void, TContext> => {
-  const mutationKey = getPostApiAdminAuthTotpSetupSetupAdminTotpMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof postApiAdminAuthTotpSetupSetupAdminTotp>>,
-    void
-  > = () => {
-    return postApiAdminAuthTotpSetupSetupAdminTotp(axiosOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type PostApiAdminAuthTotpSetupSetupAdminTotpMutationResult = NonNullable<
-  Awaited<ReturnType<typeof postApiAdminAuthTotpSetupSetupAdminTotp>>
->;
-
-export type PostApiAdminAuthTotpSetupSetupAdminTotpMutationError = AxiosError<unknown>;
-
-/** @summary Setup Admin Totp */
-export const usePostApiAdminAuthTotpSetupSetupAdminTotp = <TError = AxiosError<unknown>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof postApiAdminAuthTotpSetupSetupAdminTotp>>,
-      TError,
-      void,
-      TContext
-    >;
-    axios?: AxiosRequestConfig;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<Awaited<ReturnType<typeof postApiAdminAuthTotpSetupSetupAdminTotp>>, TError, void, TContext> => {
-  return useMutation(getPostApiAdminAuthTotpSetupSetupAdminTotpMutationOptions(options), queryClient);
-};
-/**
- * @summary Verify Admin Totp Setup
- */
-export const postApiAdminAuthTotpVerifyVerifyAdminTotpSetup = (
-  adminTotpCodePayload: AdminTotpCodePayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/admin/auth/totp/verify`, adminTotpCodePayload, options);
-};
-
-export const getPostApiAdminAuthTotpVerifyVerifyAdminTotpSetupUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/admin/auth/totp/verify`,
-      baseURL: '',
-    });
-};
-
-export const getPostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationKey = () =>
-  ['postApiAdminAuthTotpVerifyVerifyAdminTotpSetup'] as const;
-
-export const getPostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof postApiAdminAuthTotpVerifyVerifyAdminTotpSetup>>,
-    TError,
-    PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationVariables,
-    TContext
-  >;
-  axios?: AxiosRequestConfig;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof postApiAdminAuthTotpVerifyVerifyAdminTotpSetup>>,
-  TError,
-  PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationVariables,
-  TContext
-> => {
-  const mutationKey = getPostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof postApiAdminAuthTotpVerifyVerifyAdminTotpSetup>>,
-    PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationVariables
-  > = props => {
-    const { data } = props ?? {};
-
-    return postApiAdminAuthTotpVerifyVerifyAdminTotpSetup(data, axiosOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationResult = NonNullable<
-  Awaited<ReturnType<typeof postApiAdminAuthTotpVerifyVerifyAdminTotpSetup>>
->;
-export type PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationBody = AdminTotpCodePayload;
-export type PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationError = AxiosError<HTTPValidationError>;
-export type PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationVariables = { data: AdminTotpCodePayload };
-
-/** @summary Verify Admin Totp Setup */
-export const usePostApiAdminAuthTotpVerifyVerifyAdminTotpSetup = <
-  TError = AxiosError<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof postApiAdminAuthTotpVerifyVerifyAdminTotpSetup>>,
-      TError,
-      PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationVariables,
-      TContext
-    >;
-    axios?: AxiosRequestConfig;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof postApiAdminAuthTotpVerifyVerifyAdminTotpSetup>>,
-  TError,
-  PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationVariables,
-  TContext
-> => {
-  return useMutation(getPostApiAdminAuthTotpVerifyVerifyAdminTotpSetupMutationOptions(options), queryClient);
 };

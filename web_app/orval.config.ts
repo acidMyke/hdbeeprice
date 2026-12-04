@@ -11,6 +11,7 @@ export default defineConfig({
     },
     output: {
       mode: 'tags',
+      clean: true,
       client: 'react-query',
       target: './src/api/',
       formatter: 'oxfmt',

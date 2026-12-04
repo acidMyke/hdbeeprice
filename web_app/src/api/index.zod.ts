@@ -7,19 +7,12 @@
 import * as zod from 'zod/mini';
 
 export const AdminLoginPayload = /*#__PURE__*/ zod.object({
-  email: /*#__PURE__*/ zod.string(),
-  password: /*#__PURE__*/ zod.string(),
+  email: /*#__PURE__*/ zod.email(),
+  password: /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.minLength(1)),
 });
 
 export type AdminLoginPayload = zod.input<typeof AdminLoginPayload>;
 export type AdminLoginPayloadOutput = zod.output<typeof AdminLoginPayload>;
-
-export const AdminLoginResponse = /*#__PURE__*/ zod.object({
-  mfa_required: /*#__PURE__*/ zod.boolean(),
-});
-
-export type AdminLoginResponse = zod.input<typeof AdminLoginResponse>;
-export type AdminLoginResponseOutput = zod.output<typeof AdminLoginResponse>;
 
 export const ValidationError = /*#__PURE__*/ zod.object({
   ctx: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.looseObject({})),
@@ -49,13 +42,6 @@ export const HTTPValidationError = /*#__PURE__*/ zod.object({
 export type HTTPValidationError = zod.input<typeof HTTPValidationError>;
 export type HTTPValidationErrorOutput = zod.output<typeof HTTPValidationError>;
 
-export const AdminTotpCodePayload = /*#__PURE__*/ zod.object({
-  code: /*#__PURE__*/ zod.string(),
-});
-
-export type AdminTotpCodePayload = zod.input<typeof AdminTotpCodePayload>;
-export type AdminTotpCodePayloadOutput = zod.output<typeof AdminTotpCodePayload>;
-
 export const AdminCheckAuthResponse = /*#__PURE__*/ zod.object({
   email: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()])),
   is_authenticated: /*#__PURE__*/ zod.boolean(),
@@ -65,7 +51,7 @@ export type AdminCheckAuthResponse = zod.input<typeof AdminCheckAuthResponse>;
 export type AdminCheckAuthResponseOutput = zod.output<typeof AdminCheckAuthResponse>;
 
 export const AdminRegisterPayload = /*#__PURE__*/ zod.object({
-  email: /*#__PURE__*/ zod.string(),
+  email: /*#__PURE__*/ zod.email(),
   name: /*#__PURE__*/ zod.string(),
 });
 
@@ -73,26 +59,25 @@ export type AdminRegisterPayload = zod.input<typeof AdminRegisterPayload>;
 export type AdminRegisterPayloadOutput = zod.output<typeof AdminRegisterPayload>;
 
 export const AdminCompleteRegistrationPayload = /*#__PURE__*/ zod.object({
+  confirm_password: /*#__PURE__*/ zod.string(),
   password: /*#__PURE__*/ zod.string(),
 });
 
 export type AdminCompleteRegistrationPayload = zod.input<typeof AdminCompleteRegistrationPayload>;
 export type AdminCompleteRegistrationPayloadOutput = zod.output<typeof AdminCompleteRegistrationPayload>;
 
+export const adminRegisterVerifyOtpPayloadOtpMin = 6;
+export const adminRegisterVerifyOtpPayloadOtpMax = 6;
+
 export const AdminRegisterVerifyOtpPayload = /*#__PURE__*/ zod.object({
-  otp: /*#__PURE__*/ zod.string(),
+  otp: /*#__PURE__*/ zod
+    .string()
+    .check(/*#__PURE__*/ zod.minLength(adminRegisterVerifyOtpPayloadOtpMin))
+    .check(/*#__PURE__*/ zod.maxLength(adminRegisterVerifyOtpPayloadOtpMax)),
 });
 
 export type AdminRegisterVerifyOtpPayload = zod.input<typeof AdminRegisterVerifyOtpPayload>;
 export type AdminRegisterVerifyOtpPayloadOutput = zod.output<typeof AdminRegisterVerifyOtpPayload>;
-
-export const AdminTotpSetupResponse = /*#__PURE__*/ zod.object({
-  otpauth_uri: /*#__PURE__*/ zod.string(),
-  secret: /*#__PURE__*/ zod.string(),
-});
-
-export type AdminTotpSetupResponse = zod.input<typeof AdminTotpSetupResponse>;
-export type AdminTotpSetupResponseOutput = zod.output<typeof AdminTotpSetupResponse>;
 
 export const LoginPayload = /*#__PURE__*/ zod.object({
   email: /*#__PURE__*/ zod.string(),
@@ -111,44 +96,45 @@ export type CheckAuthResponse = zod.input<typeof CheckAuthResponse>;
 export type CheckAuthResponseOutput = zod.output<typeof CheckAuthResponse>;
 
 export const RegisterPayload = /*#__PURE__*/ zod.object({
-  email: /*#__PURE__*/ zod.string(),
+  confirm_password: /*#__PURE__*/ zod.string(),
+  email: /*#__PURE__*/ zod.email(),
+  password: /*#__PURE__*/ zod.string(),
 });
 
 export type RegisterPayload = zod.input<typeof RegisterPayload>;
 export type RegisterPayloadOutput = zod.output<typeof RegisterPayload>;
 
-export const CompleteRegistrationPayload = /*#__PURE__*/ zod.object({
-  password: /*#__PURE__*/ zod.string(),
+export const registerVerifyOtpPayloadOtpMin = 6;
+export const registerVerifyOtpPayloadOtpMax = 6;
+
+export const RegisterVerifyOtpPayload = /*#__PURE__*/ zod.object({
+  otp: /*#__PURE__*/ zod
+    .string()
+    .check(/*#__PURE__*/ zod.minLength(registerVerifyOtpPayloadOtpMin))
+    .check(/*#__PURE__*/ zod.maxLength(registerVerifyOtpPayloadOtpMax)),
 });
 
-export type CompleteRegistrationPayload = zod.input<typeof CompleteRegistrationPayload>;
-export type CompleteRegistrationPayloadOutput = zod.output<typeof CompleteRegistrationPayload>;
+export type RegisterVerifyOtpPayload = zod.input<typeof RegisterVerifyOtpPayload>;
+export type RegisterVerifyOtpPayloadOutput = zod.output<typeof RegisterVerifyOtpPayload>;
 
-export const RegisterationVerifyOtpPayload = /*#__PURE__*/ zod.object({
-  otp: /*#__PURE__*/ zod.string(),
-});
-
-export type RegisterationVerifyOtpPayload = zod.input<typeof RegisterationVerifyOtpPayload>;
-export type RegisterationVerifyOtpPayloadOutput = zod.output<typeof RegisterationVerifyOtpPayload>;
-export const PostApiAdminAuthLoginLoginAdminBody = /*#__PURE__*/ zod.object({
+export const RegisterResponse = /*#__PURE__*/ zod.object({
   email: /*#__PURE__*/ zod.string(),
-  password: /*#__PURE__*/ zod.string(),
+  message: /*#__PURE__*/ zod.string(),
+});
+
+export type RegisterResponse = zod.input<typeof RegisterResponse>;
+export type RegisterResponseOutput = zod.output<typeof RegisterResponse>;
+
+export const PostApiAdminAuthLoginLoginAdminBody = /*#__PURE__*/ zod.object({
+  email: /*#__PURE__*/ zod.email(),
+  password: /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.minLength(1)),
 });
 
 export type PostApiAdminAuthLoginLoginAdminBody = zod.input<typeof PostApiAdminAuthLoginLoginAdminBody>;
 export type PostApiAdminAuthLoginLoginAdminBodyOutput = zod.output<typeof PostApiAdminAuthLoginLoginAdminBody>;
 
-export const PostApiAdminAuthLoginTotpLoginAdminTotpBody = /*#__PURE__*/ zod.object({
-  code: /*#__PURE__*/ zod.string(),
-});
-
-export type PostApiAdminAuthLoginTotpLoginAdminTotpBody = zod.input<typeof PostApiAdminAuthLoginTotpLoginAdminTotpBody>;
-export type PostApiAdminAuthLoginTotpLoginAdminTotpBodyOutput = zod.output<
-  typeof PostApiAdminAuthLoginTotpLoginAdminTotpBody
->;
-
 export const PostApiAdminAuthRegisterRegisterAdminBody = /*#__PURE__*/ zod.object({
-  email: /*#__PURE__*/ zod.string(),
+  email: /*#__PURE__*/ zod.email(),
   name: /*#__PURE__*/ zod.string(),
 });
 
@@ -158,6 +144,7 @@ export type PostApiAdminAuthRegisterRegisterAdminBodyOutput = zod.output<
 >;
 
 export const PostApiAdminAuthRegisterCompleteRegisterCompleteAdminBody = /*#__PURE__*/ zod.object({
+  confirm_password: /*#__PURE__*/ zod.string(),
   password: /*#__PURE__*/ zod.string(),
 });
 
@@ -168,8 +155,14 @@ export type PostApiAdminAuthRegisterCompleteRegisterCompleteAdminBodyOutput = zo
   typeof PostApiAdminAuthRegisterCompleteRegisterCompleteAdminBody
 >;
 
+export const postApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBodyOtpMin = 6;
+export const postApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBodyOtpMax = 6;
+
 export const PostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBody = /*#__PURE__*/ zod.object({
-  otp: /*#__PURE__*/ zod.string(),
+  otp: /*#__PURE__*/ zod
+    .string()
+    .check(/*#__PURE__*/ zod.minLength(postApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBodyOtpMin))
+    .check(/*#__PURE__*/ zod.maxLength(postApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBodyOtpMax)),
 });
 
 export type PostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBody = zod.input<
@@ -177,17 +170,6 @@ export type PostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBody = zod.in
 >;
 export type PostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBodyOutput = zod.output<
   typeof PostApiAdminAuthRegisterVerifyOtpRegisterVerifyOtpAdminBody
->;
-
-export const PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupBody = /*#__PURE__*/ zod.object({
-  code: /*#__PURE__*/ zod.string(),
-});
-
-export type PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupBody = zod.input<
-  typeof PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupBody
->;
-export type PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupBodyOutput = zod.output<
-  typeof PostApiAdminAuthTotpVerifyVerifyAdminTotpSetupBody
 >;
 
 export const PostApiAuthLoginLoginUserBody = /*#__PURE__*/ zod.object({
@@ -199,25 +181,22 @@ export type PostApiAuthLoginLoginUserBody = zod.input<typeof PostApiAuthLoginLog
 export type PostApiAuthLoginLoginUserBodyOutput = zod.output<typeof PostApiAuthLoginLoginUserBody>;
 
 export const PostApiAuthRegisterRegisterUserBody = /*#__PURE__*/ zod.object({
-  email: /*#__PURE__*/ zod.string(),
+  confirm_password: /*#__PURE__*/ zod.string(),
+  email: /*#__PURE__*/ zod.email(),
+  password: /*#__PURE__*/ zod.string(),
 });
 
 export type PostApiAuthRegisterRegisterUserBody = zod.input<typeof PostApiAuthRegisterRegisterUserBody>;
 export type PostApiAuthRegisterRegisterUserBodyOutput = zod.output<typeof PostApiAuthRegisterRegisterUserBody>;
 
-export const PostApiAuthRegisterCompleteRegisterCompleteUserBody = /*#__PURE__*/ zod.object({
-  password: /*#__PURE__*/ zod.string(),
-});
-
-export type PostApiAuthRegisterCompleteRegisterCompleteUserBody = zod.input<
-  typeof PostApiAuthRegisterCompleteRegisterCompleteUserBody
->;
-export type PostApiAuthRegisterCompleteRegisterCompleteUserBodyOutput = zod.output<
-  typeof PostApiAuthRegisterCompleteRegisterCompleteUserBody
->;
+export const postApiAuthRegisterVerifyOtpRegisterVerifyOtpUserBodyOtpMin = 6;
+export const postApiAuthRegisterVerifyOtpRegisterVerifyOtpUserBodyOtpMax = 6;
 
 export const PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserBody = /*#__PURE__*/ zod.object({
-  otp: /*#__PURE__*/ zod.string(),
+  otp: /*#__PURE__*/ zod
+    .string()
+    .check(/*#__PURE__*/ zod.minLength(postApiAuthRegisterVerifyOtpRegisterVerifyOtpUserBodyOtpMin))
+    .check(/*#__PURE__*/ zod.maxLength(postApiAuthRegisterVerifyOtpRegisterVerifyOtpUserBodyOtpMax)),
 });
 
 export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserBody = zod.input<

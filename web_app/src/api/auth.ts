@@ -24,11 +24,11 @@ import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import type {
   CheckAuthResponse,
-  CompleteRegistrationPayload,
   HTTPValidationError,
   LoginPayload,
   RegisterPayload,
-  RegisterationVerifyOtpPayload,
+  RegisterResponse,
+  RegisterVerifyOtpPayload,
 } from './index.zod.ts';
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -52,7 +52,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 export const postApiAuthLoginLoginUser = (
   loginPayload: LoginPayload,
   options?: AxiosRequestConfig,
-): Promise<AxiosResponse<unknown>> => {
+): Promise<AxiosResponse<void>> => {
   return axios.post(`/api/auth/login`, loginPayload, options);
 };
 
@@ -132,6 +132,64 @@ export const usePostApiAuthLoginLoginUser = <TError = AxiosError<HTTPValidationE
   TContext
 > => {
   return useMutation(getPostApiAuthLoginLoginUserMutationOptions(options), queryClient);
+};
+/**
+ * @summary Logout User
+ */
+export const postApiAuthLogoutLogoutUser = (options?: AxiosRequestConfig): Promise<AxiosResponse<void>> => {
+  return axios.post(`/api/auth/logout`, undefined, options);
+};
+
+export const getPostApiAuthLogoutLogoutUserUrl = () => {
+  return axios
+    .create({
+      baseURL: '',
+      params: null,
+    })
+    .getUri({
+      url: `/api/auth/logout`,
+      baseURL: '',
+    });
+};
+
+export const getPostApiAuthLogoutLogoutUserMutationKey = () => ['postApiAuthLogoutLogoutUser'] as const;
+
+export const getPostApiAuthLogoutLogoutUserMutationOptions = <
+  TError = AxiosError<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext>;
+  axios?: AxiosRequestConfig;
+}): UseMutationOptions<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext> => {
+  const mutationKey = getPostApiAuthLogoutLogoutUserMutationKey();
+  const { mutation: mutationOptions, axios: axiosOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, axios: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, void> = () => {
+    return postApiAuthLogoutLogoutUser(axiosOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostApiAuthLogoutLogoutUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>
+>;
+
+export type PostApiAuthLogoutLogoutUserMutationError = AxiosError<unknown>;
+
+/** @summary Logout User */
+export const usePostApiAuthLogoutLogoutUser = <TError = AxiosError<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext>;
+    axios?: AxiosRequestConfig;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof postApiAuthLogoutLogoutUser>>, TError, void, TContext> => {
+  return useMutation(getPostApiAuthLogoutLogoutUserMutationOptions(options), queryClient);
 };
 /**
  * @summary Check Auth
@@ -337,104 +395,13 @@ export const usePostApiAuthRegisterRegisterUser = <TError = AxiosError<HTTPValid
   return useMutation(getPostApiAuthRegisterRegisterUserMutationOptions(options), queryClient);
 };
 /**
- * @summary Register Complete User
- */
-export const postApiAuthRegisterCompleteRegisterCompleteUser = (
-  completeRegistrationPayload: CompleteRegistrationPayload,
-  options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/auth/register/complete`, completeRegistrationPayload, options);
-};
-
-export const getPostApiAuthRegisterCompleteRegisterCompleteUserUrl = () => {
-  return axios
-    .create({
-      baseURL: '',
-      params: null,
-    })
-    .getUri({
-      url: `/api/auth/register/complete`,
-      baseURL: '',
-    });
-};
-
-export const getPostApiAuthRegisterCompleteRegisterCompleteUserMutationKey = () =>
-  ['postApiAuthRegisterCompleteRegisterCompleteUser'] as const;
-
-export const getPostApiAuthRegisterCompleteRegisterCompleteUserMutationOptions = <
-  TError = AxiosError<HTTPValidationError>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof postApiAuthRegisterCompleteRegisterCompleteUser>>,
-    TError,
-    PostApiAuthRegisterCompleteRegisterCompleteUserMutationVariables,
-    TContext
-  >;
-  axios?: AxiosRequestConfig;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof postApiAuthRegisterCompleteRegisterCompleteUser>>,
-  TError,
-  PostApiAuthRegisterCompleteRegisterCompleteUserMutationVariables,
-  TContext
-> => {
-  const mutationKey = getPostApiAuthRegisterCompleteRegisterCompleteUserMutationKey();
-  const { mutation: mutationOptions, axios: axiosOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, axios: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof postApiAuthRegisterCompleteRegisterCompleteUser>>,
-    PostApiAuthRegisterCompleteRegisterCompleteUserMutationVariables
-  > = props => {
-    const { data } = props ?? {};
-
-    return postApiAuthRegisterCompleteRegisterCompleteUser(data, axiosOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type PostApiAuthRegisterCompleteRegisterCompleteUserMutationResult = NonNullable<
-  Awaited<ReturnType<typeof postApiAuthRegisterCompleteRegisterCompleteUser>>
->;
-export type PostApiAuthRegisterCompleteRegisterCompleteUserMutationBody = CompleteRegistrationPayload;
-export type PostApiAuthRegisterCompleteRegisterCompleteUserMutationError = AxiosError<HTTPValidationError>;
-export type PostApiAuthRegisterCompleteRegisterCompleteUserMutationVariables = { data: CompleteRegistrationPayload };
-
-/** @summary Register Complete User */
-export const usePostApiAuthRegisterCompleteRegisterCompleteUser = <
-  TError = AxiosError<HTTPValidationError>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof postApiAuthRegisterCompleteRegisterCompleteUser>>,
-      TError,
-      PostApiAuthRegisterCompleteRegisterCompleteUserMutationVariables,
-      TContext
-    >;
-    axios?: AxiosRequestConfig;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof postApiAuthRegisterCompleteRegisterCompleteUser>>,
-  TError,
-  PostApiAuthRegisterCompleteRegisterCompleteUserMutationVariables,
-  TContext
-> => {
-  return useMutation(getPostApiAuthRegisterCompleteRegisterCompleteUserMutationOptions(options), queryClient);
-};
-/**
  * @summary Register Verify Otp User
  */
 export const postApiAuthRegisterVerifyOtpRegisterVerifyOtpUser = (
-  registerationVerifyOtpPayload: RegisterationVerifyOtpPayload,
+  registerVerifyOtpPayload: RegisterVerifyOtpPayload,
   options?: AxiosRequestConfig,
-): Promise<AxiosResponse<void>> => {
-  return axios.post(`/api/auth/register/verify-otp`, registerationVerifyOtpPayload, options);
+): Promise<AxiosResponse<RegisterResponse>> => {
+  return axios.post(`/api/auth/register/verify-otp`, registerVerifyOtpPayload, options);
 };
 
 export const getPostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserUrl = () => {
@@ -491,11 +458,9 @@ export const getPostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationOptions
 export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationResult = NonNullable<
   Awaited<ReturnType<typeof postApiAuthRegisterVerifyOtpRegisterVerifyOtpUser>>
 >;
-export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationBody = RegisterationVerifyOtpPayload;
+export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationBody = RegisterVerifyOtpPayload;
 export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationError = AxiosError<HTTPValidationError>;
-export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationVariables = {
-  data: RegisterationVerifyOtpPayload;
-};
+export type PostApiAuthRegisterVerifyOtpRegisterVerifyOtpUserMutationVariables = { data: RegisterVerifyOtpPayload };
 
 /** @summary Register Verify Otp User */
 export const usePostApiAuthRegisterVerifyOtpRegisterVerifyOtpUser = <

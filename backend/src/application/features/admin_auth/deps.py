@@ -48,11 +48,18 @@ def get_optional_current_admin(
     return session, admin
 
 
-def get_current_admin(session_admin=Depends(get_optional_current_admin)) -> Admin:
-    session, admin = session_admin
+def get_current_admin(
+    session_admin: Annotated[
+        tuple[AdminSession | None, Admin | None], Depends(get_optional_current_admin)
+    ],
+) -> Admin:
+    admin = session_admin[1]
 
-    if session is None or admin is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    if admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
 
     return admin
 
@@ -96,10 +103,3 @@ def get_admin_complete_registration_token(request: Request) -> AdminEphemeralTok
 AdminCompleteRegistrationToken = Annotated[
     AdminEphemeralTokenData, Depends(get_admin_complete_registration_token)
 ]
-
-
-def get_admin_mfa_token(request: Request) -> AdminEphemeralTokenData:
-    return decode_admin_ephemeral_token(request, "admin_mfa")
-
-
-AdminMfaToken = Annotated[AdminEphemeralTokenData, Depends(get_admin_mfa_token)]

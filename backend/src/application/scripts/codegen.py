@@ -1,9 +1,5 @@
 from pathlib import Path
 
-from openapi_python_client import generate
-from openapi_python_client.config import Config, ConfigFile, MetaType
-from openapi_python_client.parser.errors import ErrorLevel
-
 MAILJET_SPEC_URL = (
     "https://artifacts.apis.io/mailjet/openapi/mailjet-send-api-openapi.yml"
 )
@@ -24,6 +20,10 @@ def generate_client(
     output_path: Path,
     project_name: str,
 ):
+    from openapi_python_client import generate
+    from openapi_python_client.config import Config, ConfigFile, MetaType
+    from openapi_python_client.parser.errors import ErrorLevel
+
     config = Config.from_sources(
         config_file=ConfigFile(
             project_name_override=project_name,
@@ -54,7 +54,7 @@ def generate_client(
     print(f"Generated client: {output_path}")
 
 
-def main():
+def generate_python_client():
     generate_client(
         OPENAPI_DIR / "filtered-mailjet.json",
         MAILJET_CLIENT_DIR,
@@ -68,5 +68,13 @@ def main():
     )
 
 
+def generate_schema():
+    from application.lifespan import openapi_gen_with_orval
+    from application.server import app as fastapi_app
+
+    openapi_gen_with_orval(fastapi_app)
+
+
 if __name__ == "__main__":
-    main()
+    print("you are supposed to run this with uv")
+    raise SystemExit()
