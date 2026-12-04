@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
+from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 from pydantic import AwareDatetime
 from sqlalchemy import MetaData
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 
@@ -42,6 +44,10 @@ class SystemFiles(IdMixin, TimestampMixin, table=True):
     sourceId: UUID | None = Field(default=None)
 
 
+class MlIdMixin(MLSQLModel):
+    id: UUID = Field(default_factory=uuid4, nullable=False, primary_key=True)
+
+
 class MlTimestampMixin(MLSQLModel):
     created_at: AwareDatetime = Field(
         nullable=False, default_factory=lambda: datetime.now(UTC)
@@ -55,3 +61,9 @@ class MlTimestampMixin(MLSQLModel):
 
 class MlSoftDeleteMixin(MLSQLModel):
     deleted_at: AwareDatetime | None = Field(default=None, nullable=True, index=True)
+
+
+type JsonDict = Annotated[dict[str, Any], Field(sa_type=JSONB, nullable=False)]
+type NullableJsonAnyDict = Annotated[
+    dict[str, Any] | None, Field(sa_type=JSONB, nullable=True)
+]
