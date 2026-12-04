@@ -9,35 +9,41 @@ import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'ms
 
 import {
   getGetAuthApiAuthMeResponseMock,
+  getPostAuthApiAuthLoginResponseMock,
   getPostAuthApiAuthRegisterVerifyOtpResponseMock,
 } from '../../faker/auth/auth.faker.ts';
 import type {
   CheckAuthResponse,
   LoginPayload,
+  LoginResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
 } from '../../zod';
 
 export {
+  getPostAuthApiAuthLoginResponseMock,
   getGetAuthApiAuthMeResponseMock,
   getPostAuthApiAuthRegisterVerifyOtpResponseMock,
 } from '../../faker/auth/auth.faker.ts';
 
 export const getPostAuthApiAuthLoginMockHandler = (
   overrideResponse?:
-    | void
-    | ((info: Parameters<HttpResponseResolver<PathParams, LoginPayload>>[0]) => Promise<void> | void),
+    | LoginResponse
+    | ((info: Parameters<HttpResponseResolver<PathParams, LoginPayload>>[0]) => Promise<LoginResponse> | LoginResponse),
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, LoginPayload>(
     '/api/auth/login',
     async (info: Parameters<HttpResponseResolver<PathParams, LoginPayload>>[0]) => {
-      if (typeof overrideResponse === 'function') {
-        await overrideResponse(info);
-      }
-
-      return new HttpResponse(null, { status: 204 });
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getPostAuthApiAuthLoginResponseMock(),
+        { status: 200 },
+      );
     },
     options,
   );

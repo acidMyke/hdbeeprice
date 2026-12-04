@@ -1,9 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router';
+
+import { PlaceholderPage } from '@/components/blocks/placeholder-page';
 
 export const Route = createFileRoute('/_public/verify-otp')({
   component: RouteComponent,
-})
+});
 
 function RouteComponent() {
-  return <div>Hello "/_public/verify-otp"!</div>
+  return <PlaceholderPage title='Public Verify OTP'></PlaceholderPage>;
 }

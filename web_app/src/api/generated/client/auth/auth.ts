@@ -26,6 +26,7 @@ import type {
   CheckAuthResponse,
   HTTPValidationError,
   LoginPayload,
+  LoginResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
@@ -74,7 +75,10 @@ export const getPostAuthApiAuthLoginUrl = () => {
 /**
  * @summary Login User
  */
-export const postAuthApiAuthLogin = async (loginPayload: LoginPayload, options?: RequestInit): Promise<void> => {
+export const postAuthApiAuthLogin = async (
+  loginPayload: LoginPayload,
+  options?: RequestInit,
+): Promise<LoginResponse> => {
   const res = await fetch(getPostAuthApiAuthLoginUrl(), {
     ...options,
     method: 'POST',
@@ -84,13 +88,13 @@ export const postAuthApiAuthLogin = async (loginPayload: LoginPayload, options?:
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
-    const data: void = body ? JSON.parse(body) : {};
+    const err: globalThis.Error & { info?: LoginResponse; status?: number } = new globalThis.Error();
+    const data: LoginResponse = body ? JSON.parse(body) : {};
     err.info = data;
     err.status = res.status;
     throw err;
   }
-  const data: void = body ? JSON.parse(body) : undefined;
+  const data: LoginResponse = body ? JSON.parse(body) : {};
   return data;
 };
 

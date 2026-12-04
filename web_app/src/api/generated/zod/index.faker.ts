@@ -15,6 +15,7 @@ import type {
   CheckAuthResponse,
   HTTPValidationError,
   LoginPayload,
+  LoginResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
@@ -84,8 +85,17 @@ export const getLoginPayloadMock = (overrideResponse: Partial<LoginPayload> = {}
   ...overrideResponse,
 });
 
+export const getLoginResponseMock = (overrideResponse: Partial<LoginResponse> = {}): LoginResponse => ({
+  requires_verify_otp: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
 export const getCheckAuthResponseMock = (overrideResponse: Partial<CheckAuthResponse> = {}): CheckAuthResponse => ({
   email: faker.helpers.arrayElement([faker.internet.email(), null]),
+  ephemeral_purpose: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(['registration', 'complete_registration'] as const),
+    null,
+  ]),
   is_authenticated: faker.datatype.boolean(),
   username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,

@@ -1,14 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlmodel import select
 
 from application.core.database import DatabaseSession
 from application.features.auth.deps import (
     RegistrationToken,
-    get_optional_current_user,
+    SessionStateDep,
 )
 from application.features.auth.models import (
     CheckAuthResponse,
     LoginPayload,
+    LoginResponse,
     RegisterPayload,
     RegisterResponse,
     RegisterVerifyOtpPayload,
@@ -109,12 +110,12 @@ def register_verify_otp_user(
     )
 
 
-@router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/login", response_model=LoginResponse)
 def login_user(
     db: DatabaseSession,
     payload: LoginPayload,
     response: Response,
-) -> None:
+) -> LoginResponse:
     user = authenticate_user(db, str(payload.email), payload.password)
     if not user:
         raise HTTPException(
@@ -123,23 +124,34 @@ def login_user(
         )
 
     if not user.is_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is not verified",
+        issue_ephemeral_token(
+            response,
+            UserEphemeralTokenData(purpose="registration", user_id=user.id),
         )
+        return LoginResponse(requires_verify_otp=True)
 
     create_session(db, user_id=user.id, response=response)
     clear_ephemeral_token(response)
+    return LoginResponse(requires_verify_otp=False)
 
 
 @router.get("/me", response_model=CheckAuthResponse)
 def check_auth(
     db: DatabaseSession,
-    session_user=Depends(get_optional_current_user),
+    session_state: SessionStateDep,
 ) -> CheckAuthResponse:
-    user = session_user[1]
+    user = session_state.user
 
-    if not user or not user.is_verified:
+    if not user:
+        if session_state.ephemeral_token_data:
+            return CheckAuthResponse(
+                is_authenticated=False,
+                email=None,
+                ephemeral_purpose=session_state.ephemeral_token_data.purpose,
+            )
+        return CheckAuthResponse(is_authenticated=False, email=None)
+
+    if not user.is_verified:
         return CheckAuthResponse(is_authenticated=False, email=None)
 
     return CheckAuthResponse(
@@ -152,9 +164,9 @@ def check_auth(
 def logout_user(
     db: DatabaseSession,
     response: Response,
-    session_user=Depends(get_optional_current_user),
+    session_state: SessionStateDep,
 ) -> None:
-    session = session_user[0]
+    session = session_state.session
 
     revoke_session(db=db, response=response, session=session)
     clear_ephemeral_token(response)

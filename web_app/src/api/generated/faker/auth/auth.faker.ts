@@ -6,12 +6,20 @@
  */
 import { faker } from '@faker-js/faker';
 
-import type { CheckAuthResponse, RegisterResponse } from '../../zod';
+import type { CheckAuthResponse, LoginResponse, RegisterResponse } from '../../zod';
+
+export const getPostAuthApiAuthLoginResponseMock = (
+  overrideResponse: Partial<Extract<LoginResponse, object>> = {},
+): LoginResponse => ({ requires_verify_otp: faker.datatype.boolean(), ...overrideResponse });
 
 export const getGetAuthApiAuthMeResponseMock = (
   overrideResponse: Partial<Extract<CheckAuthResponse, object>> = {},
 ): CheckAuthResponse => ({
   email: faker.helpers.arrayElement([faker.internet.email(), null]),
+  ephemeral_purpose: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(['registration', 'complete_registration'] as const),
+    null,
+  ]),
   is_authenticated: faker.datatype.boolean(),
   username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,

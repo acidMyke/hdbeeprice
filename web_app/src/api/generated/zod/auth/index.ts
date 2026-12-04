@@ -7,6 +7,7 @@
 
 export * from './checkAuthResponse.zod.ts';
 export * from './loginPayload.zod.ts';
+export * from './loginResponse.zod.ts';
 export * from './postAuthApiAuthLoginBody.zod.ts';
 export * from './postAuthApiAuthRegisterBody.zod.ts';
 export * from './postAuthApiAuthRegisterVerifyOtpBody.zod.ts';

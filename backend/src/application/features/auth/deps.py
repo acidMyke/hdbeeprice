@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -17,6 +18,7 @@ from application.features.auth.models import (
 from application.features.auth.service import (
     USER_EPHEMERAL_COOKIE,
     USER_SESSION_COOKIE,
+    clear_ephemeral_token,
     get_session_data_by_token,
     refresh_session,
     revoke_session,
@@ -25,38 +27,59 @@ from application.features.auth.service import (
 SESSION_REFRESH_THRESHOLD = timedelta(days=1)
 
 
-def get_optional_current_user(
+@dataclass
+class UserSessionState:
+    session: UserSession | None
+    user: User | None
+    ephemeral_token_data: UserEphemeralTokenData | None = None
+
+
+def get_session_state(
     request: Request,
     response: Response,
     db: DatabaseSession,
-) -> tuple[UserSession | None, User | None]:
+) -> UserSessionState:
+    ephemeral_token = request.cookies.get(USER_EPHEMERAL_COOKIE)
+
+    if ephemeral_token:
+        try:
+            raw_token_data = jwt_decode(ephemeral_token)
+            token_data = UserEphemeralTokenData.model_validate(raw_token_data)
+            return UserSessionState(None, None, token_data)
+        except PyJWTError, ValidationError:
+            clear_ephemeral_token(response)
+
     session_token = request.cookies.get(USER_SESSION_COOKIE)
+
     if not session_token:
-        return None, None
+        return UserSessionState(None, None)
 
     try:
         session = get_session_data_by_token(db, session_token)
     except NoResultFound:
         revoke_session(response=response)
-        return None, None
+        return UserSessionState(None, None)
 
     if datetime.now(UTC) + SESSION_REFRESH_THRESHOLD > session.expires_at:
         session = refresh_session(db, session, response=response)
 
     user = db.get(User, session.user_id)
     if not user or user.deleted_at is not None:
-        return None, None
+        return UserSessionState(None, None)
 
-    return session, user
+    return UserSessionState(session, user)
+
+
+SessionStateDep = Annotated[UserSessionState, Depends(get_session_state)]
 
 
 def get_current_user(
     session_user: Annotated[
-        tuple[UserSession | None, User | None],
-        Depends(get_optional_current_user),
+        UserSessionState,
+        Depends(get_session_state),
     ],
 ) -> User:
-    user = session_user[1]
+    user = session_user.user
 
     if user is None:
         raise HTTPException(
@@ -95,7 +118,4 @@ def get_registration_token(request: Request) -> UserEphemeralTokenData:
     return decode_ephemeral_token(request, "registration")
 
 
-RegistrationToken = Annotated[
-    UserEphemeralTokenData,
-    Depends(get_registration_token),
-]
+RegistrationToken = Annotated[UserEphemeralTokenData, Depends(get_registration_token)]

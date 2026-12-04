@@ -111,6 +111,21 @@
             ],
             "title": "Email"
           },
+          "ephemeral_purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "registration",
+                  "complete_registration"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ephemeral Purpose"
+          },
           "is_authenticated": {
             "title": "Is Authenticated",
             "type": "boolean"
@@ -162,6 +177,19 @@
           "password"
         ],
         "title": "LoginPayload",
+        "type": "object"
+      },
+      "LoginResponse": {
+        "properties": {
+          "requires_verify_otp": {
+            "title": "Requires Verify Otp",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requires_verify_otp"
+        ],
+        "title": "LoginResponse",
         "type": "object"
       },
       "RegisterPayload": {
@@ -460,7 +488,14 @@
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {

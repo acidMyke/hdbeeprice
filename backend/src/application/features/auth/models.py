@@ -73,7 +73,12 @@ class LoginPayload(SQLModel):
     password: str = Field()
 
 
+class LoginResponse(SQLModel):
+    requires_verify_otp: bool = Field()
+
+
 class CheckAuthResponse(SQLModel):
     is_authenticated: bool
+    ephemeral_purpose: UserEphemeralTokenPurpose | None = None
     email: EmailStr | None = None
     username: str | None = None
