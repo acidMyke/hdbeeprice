@@ -1,17 +1,44 @@
-from asyncio import run
+from asyncio import create_task, run, sleep
 
 from application.core.settings.base import common_settings
-from application.core.settings.worker import worker_settings
-from application.features.ml_worker.models import WorkerJobStatus
 from ml.client import AppServerCallbackClient
 from ml.database import prepare_ml_database
 
 
+async def heart(client: AppServerCallbackClient):
+    while True:
+        try:
+            await client.post_heartbeat()
+        except:  # noqa: E722
+            print("Heartbeat failed")
+        finally:
+            await sleep(3 * 60)
+
+
+async def process_jobs(client: AppServerCallbackClient):
+    while True:
+        try:
+            job_det = await client.claim_job()
+
+            if job_det is None:
+                raise SystemExit()
+
+            # TODO: get job
+            # TODO: run job
+            # TODO: callback status done
+        except Exception as error:
+            if isinstance(error, SystemExit):
+                raise
+            # TODO: callback failed
+
+
 async def async_main():
-    print("test")
-    print(worker_settings)
-    client = AppServerCallbackClient()
-    await client.post_status(WorkerJobStatus.PROCESSING)
+    async with AppServerCallbackClient() as client:
+        heart_task = create_task(heart(client))
+        try:
+            await process_jobs(client)
+        finally:
+            heart_task.cancel()
 
 
 def main():

@@ -7,7 +7,7 @@ from sqlalchemy import Column, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship
 
-from application.core.models import IdMixin, TimestampMixin
+from application.core.models import AppSQLModel, IdMixin, TimestampMixin
 
 
 class WorkerMachine(IdMixin, TimestampMixin, table=True):
@@ -45,3 +45,8 @@ class WorkerJob(IdMixin, TimestampMixin, table=True):
 
     started_at: AwareDatetime | None = Field(default=None)
     completed_at: AwareDatetime | None = Field(default=None)
+
+
+class ClaimJobResponse(AppSQLModel):
+    job_type: str = Field()
+    configuration: dict = Field()
