@@ -36,7 +36,7 @@ class UserName(IdMixin, TimestampMixin, table=True):
     is_active: bool = Field(default=False, nullable=False)
 
     user_id: UUID = Field(nullable=False, foreign_key="user.id")
-    user: User = Relationship(back_populates="emails")
+    user: User = Relationship(back_populates="names")
 
 
 class CreateUser(SQLModel):
