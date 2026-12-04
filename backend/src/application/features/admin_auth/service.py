@@ -2,7 +2,8 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import Response
-from sqlmodel import Session, desc, select
+from sqlmodel import desc, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from application.core.mailer import send_email_sync
 from application.core.security import (
@@ -30,32 +31,34 @@ ADMIN_EPHEMERAL_COOKIE = "admin_ephemeral_token"
 ADMIN_SESSION_MAX_AGE = timedelta(days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS)
 
 
-def get_admin_session_data_by_token(db: Session, session_token: str) -> AdminSession:
+async def get_admin_session_data_by_token(
+    db: AsyncSession, session_token: str
+) -> AdminSession:
     stmt = select(AdminSession).where(
         AdminSession.session_token == session_token,
         AdminSession.expires_at > datetime.now(UTC),
     )
-    return db.exec(stmt).one()
+    return (await db.exec(stmt)).one()
 
 
-def revoke_active_admin_sessions(db: Session, admin_id: UUID) -> None:
+async def revoke_active_admin_sessions(db: AsyncSession, admin_id: UUID) -> None:
     now = datetime.now(UTC)
     stmt = select(AdminSession).where(
         AdminSession.admin_id == admin_id,
         AdminSession.expires_at > now,
     )
-    for active_session in db.exec(stmt).all():
+    for active_session in (await db.exec(stmt)).all():
         active_session.expires_at = now
         db.add(active_session)
 
 
-def create_admin_session(
-    db: Session,
+async def create_admin_session(
+    db: AsyncSession,
     *,
     admin_id: UUID,
     response: Response | None = None,
 ) -> AdminSession:
-    revoke_active_admin_sessions(db, admin_id)
+    await revoke_active_admin_sessions(db, admin_id)
 
     session_token = generate_session_token()
     session = AdminSession(
@@ -64,7 +67,7 @@ def create_admin_session(
         expires_at=datetime.now(UTC) + ADMIN_SESSION_MAX_AGE,
     )
     db.add(session)
-    db.commit()
+    await db.commit()
 
     if response:
         response.set_cookie(
@@ -79,39 +82,39 @@ def create_admin_session(
     return session
 
 
-def refresh_admin_session(
-    db: Session,
+async def refresh_admin_session(
+    db: AsyncSession,
     existing_session: AdminSession,
     *,
     response: Response | None = None,
 ) -> AdminSession:
-    revoke_admin_session(db=db, session=existing_session)
-    return create_admin_session(
+    await revoke_admin_session(db=db, session=existing_session)
+    return await create_admin_session(
         db, admin_id=existing_session.admin_id, response=response
     )
 
 
-def revoke_admin_session(
+async def revoke_admin_session(
     *,
-    db: Session | None = None,
+    db: AsyncSession | None = None,
     response: Response | None = None,
     session: AdminSession | None = None,
     session_token: str | None = None,
 ) -> None:
     if db:
         if session_token and not session:
-            session = get_admin_session_data_by_token(db, session_token)
+            session = await get_admin_session_data_by_token(db, session_token)
 
         if session:
             session.expires_at = datetime.now(UTC)
             db.add(session)
-            db.commit()
+            await db.commit()
 
     if response:
         response.delete_cookie(ADMIN_SESSION_COOKIE)
 
 
-def create_admin_otp(db: Session, email: str) -> str:
+async def create_admin_otp(db: AsyncSession, email: str) -> str:
     normalized_email = email.strip().lower()
     otp_code = generate_otp_code()
 
@@ -162,7 +165,7 @@ def clear_admin_ephemeral_token(response: Response) -> None:
     response.delete_cookie(ADMIN_EPHEMERAL_COOKIE)
 
 
-def verify_admin_otp(db: Session, email: str, otp_code: str) -> bool:
+async def verify_admin_otp(db: AsyncSession, email: str, otp_code: str) -> bool:
     now = datetime.now(UTC)
     stmt = (
         select(AdminOtp)
@@ -174,7 +177,7 @@ def verify_admin_otp(db: Session, email: str, otp_code: str) -> bool:
         )
         .order_by(desc(AdminOtp.created_at))
     )
-    admin_otp = db.exec(stmt).first()
+    admin_otp = (await db.exec(stmt)).first()
     if not admin_otp:
         return False
 
@@ -183,17 +186,19 @@ def verify_admin_otp(db: Session, email: str, otp_code: str) -> bool:
 
     admin_otp.used_at = now
     db.add(admin_otp)
-    db.commit()
+    await db.commit()
     return True
 
 
-def create_admin_password(db: Session, admin_id: UUID, password: str) -> AdminPassword:
+async def create_admin_password(
+    db: AsyncSession, admin_id: UUID, password: str
+) -> AdminPassword:
     stmt = select(AdminPassword).where(
         AdminPassword.admin_id == admin_id,
         AdminPassword.deleted_at == None,
     )
     now = datetime.now(UTC)
-    for existing_password in db.exec(stmt).all():
+    for existing_password in (await db.exec(stmt)).all():
         existing_password.deleted_at = now
         db.add(existing_password)
 
@@ -205,8 +210,10 @@ def create_admin_password(db: Session, admin_id: UUID, password: str) -> AdminPa
     return admin_password
 
 
-def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
-    admin = get_admin_by_email(db, email)
+async def authenticate_admin(
+    db: AsyncSession, email: str, password: str
+) -> Admin | None:
+    admin = await get_admin_by_email(db, email)
     if not admin:
         return None
 
@@ -215,7 +222,7 @@ def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
         .where(AdminPassword.admin_id == admin.id, AdminPassword.deleted_at == None)
         .order_by(desc(AdminPassword.created_at))
     )
-    admin_password = db.exec(stmt).first()
+    admin_password = (await db.exec(stmt)).first()
     if not admin_password:
         return None
 
@@ -224,6 +231,6 @@ def authenticate_admin(db: Session, email: str, password: str) -> Admin | None:
 
     admin_password.last_used_at = datetime.now(UTC)
     db.add(admin_password)
-    db.commit()
+    await db.commit()
 
     return admin

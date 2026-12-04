@@ -6,7 +6,7 @@ from jwt import PyJWTError
 from pydantic import ValidationError
 from sqlalchemy.exc import NoResultFound
 
-from application.core.database import DatabaseSession
+from application.core.database import AsyncSessionDep
 from application.core.security import jwt_decode
 from application.features.auth.models import (
     User,
@@ -25,25 +25,25 @@ from application.features.auth.service import (
 SESSION_REFRESH_THRESHOLD = timedelta(days=1)
 
 
-def get_optional_current_user(
+async def get_optional_current_user(
     request: Request,
     response: Response,
-    db: DatabaseSession,
+    db: AsyncSessionDep,
 ) -> tuple[UserSession | None, User | None]:
     session_token = request.cookies.get(USER_SESSION_COOKIE)
     if not session_token:
         return None, None
 
     try:
-        session = get_session_data_by_token(db, session_token)
+        session = await get_session_data_by_token(db, session_token)
     except NoResultFound:
-        revoke_session(response=response)
+        await revoke_session(response=response)
         return None, None
 
     if datetime.now(UTC) + SESSION_REFRESH_THRESHOLD > session.expires_at:
-        session = refresh_session(db, session, response=response)
+        session = await refresh_session(db, session, response=response)
 
-    user = db.get(User, session.user_id)
+    user = await db.get(User, session.user_id)
     if not user or user.deleted_at is not None:
         return None, None
 

@@ -1,10 +1,12 @@
 from logging.config import fileConfig
 
 from alembic import context
+from sqlalchemy import create_engine
 
-from application.core.database import database_engine
 from application.core.settings.database import database_settings as settings
 from application.models import target_metadata
+
+sync_engine = create_engine(settings.sync_connection_string, echo=settings.SQL_ECHO)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -57,7 +59,7 @@ def run_migrations_online() -> None:
 
     """
 
-    with database_engine.connect() as connection:
+    with sync_engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():

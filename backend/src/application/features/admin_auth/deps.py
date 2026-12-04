@@ -6,7 +6,7 @@ from jwt import PyJWTError
 from pydantic import ValidationError
 from sqlalchemy.exc import NoResultFound
 
-from application.core.database import DatabaseSession
+from application.core.database import AsyncSessionDep
 from application.core.security import jwt_decode
 from application.features.admin.models import Admin
 from application.features.admin_auth.models import (
@@ -25,23 +25,23 @@ from application.features.admin_auth.service import (
 ADMIN_SESSION_REFRESH_THRESHOLD = timedelta(minutes=5)
 
 
-def get_optional_current_admin(
-    request: Request, response: Response, db: DatabaseSession
+async def get_optional_current_admin(
+    request: Request, response: Response, db: AsyncSessionDep
 ) -> tuple[AdminSession | None, Admin | None]:
     session_token = request.cookies.get(ADMIN_SESSION_COOKIE)
     if not session_token:
         return None, None
 
     try:
-        session = get_admin_session_data_by_token(db, session_token)
+        session = await get_admin_session_data_by_token(db, session_token)
     except NoResultFound:
-        revoke_admin_session(response=response)
+        await revoke_admin_session(response=response)
         return None, None
 
     if datetime.now(UTC) + ADMIN_SESSION_REFRESH_THRESHOLD > session.expires_at:
-        session = refresh_admin_session(db, session, response=response)
+        session = await refresh_admin_session(db, session, response=response)
 
-    admin = db.get(Admin, session.admin_id)
+    admin = await db.get(Admin, session.admin_id)
     if not admin or admin.deleted_at is not None:
         return None, None
 

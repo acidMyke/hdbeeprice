@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import select
 
-from application.core.database import DatabaseSession
+from application.core.database import AsyncSessionDep
 from application.features.auth.deps import (
     RegistrationToken,
     get_optional_current_user,
@@ -36,12 +36,12 @@ router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
-def register_user(
-    db: DatabaseSession,
+async def register_user(
+    db: AsyncSessionDep,
     payload: RegisterPayload,
     response: Response,
 ) -> None:
-    user_emails = get_user_emails_by_address(db, str(payload.email))
+    user_emails = await get_user_emails_by_address(db, str(payload.email))
     if user_emails:
         user = user_emails[0].user
         if user.is_verified:
@@ -50,11 +50,11 @@ def register_user(
                 detail="Email is already registered",
             )
     else:
-        user = create_user(db, CreateUser(email=payload.email))
+        user = await create_user(db, CreateUser(email=payload.email))
 
-    create_user_password(db, user.id, payload.password)
-    otp_code = create_user_otp(db, user.id)
-    db.commit()
+    await create_user_password(db, user.id, payload.password)
+    otp_code = await create_user_otp(db, user.id)
+    await db.commit()
 
     issue_ephemeral_token(
         response,
@@ -67,20 +67,20 @@ def register_user(
 
 
 @router.post("/register/verify-otp", response_model=RegisterResponse)
-def register_verify_otp_user(
-    db: DatabaseSession,
+async def register_verify_otp_user(
+    db: AsyncSessionDep,
     payload: RegisterVerifyOtpPayload,
     registration_token: RegistrationToken,
     response: Response,
 ) -> RegisterResponse:
-    user = db.get(User, registration_token.user_id)
+    user = await db.get(User, registration_token.user_id)
     if not user or user.deleted_at is not None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
 
-    if not verify_user_otp(db, user.id, payload.otp):
+    if not await verify_user_otp(db, user.id, payload.otp):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired OTP",
@@ -93,29 +93,29 @@ def register_verify_otp_user(
         UserEmail.user_id == user.id,
         UserEmail.deleted_at == None,
     )
-    for user_email in db.exec(stmt).all():
+    for user_email in (await db.exec(stmt)).all():
         user_email.is_verified = True
         user_email.is_active = True
         db.add(user_email)
 
-    db.commit()
+    await db.commit()
 
-    create_session(db, user_id=user.id, response=response)
+    await create_session(db, user_id=user.id, response=response)
     clear_ephemeral_token(response)
 
     return RegisterResponse(
         message="Registration completed",
-        email=get_user_primary_email(db, user.id) or "",
+        email=await get_user_primary_email(db, user.id) or "",
     )
 
 
 @router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
-def login_user(
-    db: DatabaseSession,
+async def login_user(
+    db: AsyncSessionDep,
     payload: LoginPayload,
     response: Response,
 ) -> None:
-    user = authenticate_user(db, str(payload.email), payload.password)
+    user = await authenticate_user(db, str(payload.email), payload.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -128,13 +128,13 @@ def login_user(
             detail="Account is not verified",
         )
 
-    create_session(db, user_id=user.id, response=response)
+    await create_session(db, user_id=user.id, response=response)
     clear_ephemeral_token(response)
 
 
 @router.get("/me", response_model=CheckAuthResponse)
-def check_auth(
-    db: DatabaseSession,
+async def check_auth(
+    db: AsyncSessionDep,
     session_user=Depends(get_optional_current_user),
 ) -> CheckAuthResponse:
     user = session_user[1]
@@ -144,17 +144,17 @@ def check_auth(
 
     return CheckAuthResponse(
         is_authenticated=True,
-        email=get_user_primary_email(db, user.id),
+        email=await get_user_primary_email(db, user.id),
     )
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout_user(
-    db: DatabaseSession,
+async def logout_user(
+    db: AsyncSessionDep,
     response: Response,
     session_user=Depends(get_optional_current_user),
 ) -> None:
     session = session_user[0]
 
-    revoke_session(db=db, response=response, session=session)
+    await revoke_session(db=db, response=response, session=session)
     clear_ephemeral_token(response)

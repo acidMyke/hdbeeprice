@@ -1,12 +1,14 @@
 from uuid import UUID
 
 from sqlalchemy import func
-from sqlmodel import Session, desc, select
+from sqlalchemy.orm import selectinload
+from sqlmodel import desc, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from application.features.users.models import CreateUser, User, UserEmail
 
 
-def create_user(db: Session, payload: CreateUser):
+async def create_user(db: AsyncSession, payload: CreateUser) -> User:
     user = User(is_verified=False)
     db.add(user)
     user_email = UserEmail(user_id=user.id, email=payload.email.strip().lower())
@@ -14,19 +16,20 @@ def create_user(db: Session, payload: CreateUser):
     return user
 
 
-def get_user_emails_by_address(db: Session, email: str) -> list[UserEmail]:
+async def get_user_emails_by_address(db: AsyncSession, email: str) -> list[UserEmail]:
     stmt = (
         select(UserEmail)
+        .options(selectinload(UserEmail.user))
         .where(
             func.lower(UserEmail.email) == email.strip().lower(),
             UserEmail.deleted_at == None,
         )
         .order_by(desc(UserEmail.created_at))
     )
-    return list(db.exec(stmt).all())
+    return list((await db.exec(stmt)).all())
 
 
-def get_user_primary_email(db: Session, user_id: UUID) -> str | None:
+async def get_user_primary_email(db: AsyncSession, user_id: UUID) -> str | None:
     stmt = (
         select(UserEmail)
         .where(
@@ -35,6 +38,6 @@ def get_user_primary_email(db: Session, user_id: UUID) -> str | None:
         )
         .order_by(desc(UserEmail.created_at))
     )
-    user_email = db.exec(stmt).first()
+    user_email = (await db.exec(stmt)).first()
 
     return user_email.email if user_email else None

@@ -1,23 +1,30 @@
 # If there is any changes that needed to be done here, please discuss with JJ
 # Otherwise, the changes you made may be refactored/excluded
 
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import create_engine
-from sqlmodel import Session
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from application.core.settings.database import database_settings as settings
 
-database_engine = create_engine(
-    settings.sync_connection_string,
+async_database_engine = create_async_engine(
+    settings.async_connection_string,
     echo=settings.SQL_ECHO,
 )
 
+async_session_factory = async_sessionmaker(
+    async_database_engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+)
 
-def __get_session():
-    with Session(database_engine) as session:
+
+async def get_session() -> AsyncGenerator[AsyncSession]:
+    async with async_session_factory() as session:
         yield session
 
 
-DatabaseSession = Annotated[Session, Depends(__get_session)]
+AsyncSessionDep = Annotated[AsyncSession, Depends(get_session)]

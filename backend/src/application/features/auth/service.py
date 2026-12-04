@@ -2,7 +2,8 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import Response
-from sqlmodel import Session, desc, func, select
+from sqlmodel import desc, func, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from application.core.mailer import send_email_sync
 from application.core.security import (
@@ -29,27 +30,29 @@ USER_EPHEMERAL_COOKIE = "user_ephemeral_token"
 SESSION_MAX_AGE = timedelta(days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS)
 
 
-def get_session_data_by_token(db: Session, session_token: str) -> UserSession:
+async def get_session_data_by_token(
+    db: AsyncSession, session_token: str
+) -> UserSession:
     stmt = select(UserSession).where(
         UserSession.session_token == session_token,
         UserSession.expires_at > datetime.now(UTC),
     )
-    return db.exec(stmt).one()
+    return (await db.exec(stmt)).one()
 
 
-def revoke_active_sessions(db: Session, user_id: UUID) -> None:
+async def revoke_active_sessions(db: AsyncSession, user_id: UUID) -> None:
     now = datetime.now(UTC)
     stmt = select(UserSession).where(
         UserSession.user_id == user_id,
         UserSession.expires_at > now,
     )
-    for active_session in db.exec(stmt).all():
+    for active_session in (await db.exec(stmt)).all():
         active_session.expires_at = now
         db.add(active_session)
 
 
-def create_session(
-    db: Session,
+async def create_session(
+    db: AsyncSession,
     *,
     user_id: UUID,
     response: Response | None = None,
@@ -61,7 +64,7 @@ def create_session(
         expires_at=datetime.now(UTC) + SESSION_MAX_AGE,
     )
     db.add(session)
-    db.commit()
+    await db.commit()
 
     if response:
         response.set_cookie(
@@ -76,38 +79,38 @@ def create_session(
     return session
 
 
-def refresh_session(
-    db: Session,
+async def refresh_session(
+    db: AsyncSession,
     existing_session: UserSession,
     *,
     response: Response | None = None,
 ) -> UserSession:
-    revoke_session(db=db, session=existing_session)
-    return create_session(db, user_id=existing_session.user_id, response=response)
+    await revoke_session(db=db, session=existing_session)
+    return await create_session(db, user_id=existing_session.user_id, response=response)
 
 
-def revoke_session(
+async def revoke_session(
     *,
-    db: Session | None = None,
+    db: AsyncSession | None = None,
     response: Response | None = None,
     session: UserSession | None = None,
     session_token: str | None = None,
 ) -> None:
     if db:
         if session_token and not session:
-            session = get_session_data_by_token(db, session_token)
+            session = await get_session_data_by_token(db, session_token)
 
         if session:
             session.expires_at = datetime.now(UTC)
             db.add(session)
-            db.commit()
+            await db.commit()
 
     if response:
         response.delete_cookie(USER_SESSION_COOKIE)
 
 
-def create_user_password(
-    db: Session,
+async def create_user_password(
+    db: AsyncSession,
     user_id: UUID,
     password: str,
 ) -> UserPassword:
@@ -116,7 +119,7 @@ def create_user_password(
         UserPassword.deleted_at == None,
     )
     now = datetime.now(UTC)
-    for existing_password in db.exec(stmt).all():
+    for existing_password in (await db.exec(stmt)).all():
         existing_password.deleted_at = now
         db.add(existing_password)
 
@@ -129,7 +132,7 @@ def create_user_password(
     return user_password
 
 
-def create_user_otp(db: Session, user_id: UUID) -> str:
+async def create_user_otp(db: AsyncSession, user_id: UUID) -> str:
     otp_code = generate_otp_code()
     user_otp = UserOtp(
         user_id=user_id,
@@ -176,7 +179,7 @@ def clear_ephemeral_token(response: Response) -> None:
     response.delete_cookie(USER_EPHEMERAL_COOKIE)
 
 
-def verify_user_otp(db: Session, user_id: UUID, otp_code: str) -> bool:
+async def verify_user_otp(db: AsyncSession, user_id: UUID, otp_code: str) -> bool:
     now = datetime.now(UTC)
     stmt = (
         select(UserOtp)
@@ -188,7 +191,7 @@ def verify_user_otp(db: Session, user_id: UUID, otp_code: str) -> bool:
         )
         .order_by(desc(UserOtp.created_at))
     )
-    user_otp = db.exec(stmt).first()
+    user_otp = (await db.exec(stmt)).first()
     if not user_otp:
         return False
 
@@ -197,13 +200,13 @@ def verify_user_otp(db: Session, user_id: UUID, otp_code: str) -> bool:
 
     user_otp.used_at = now
     db.add(user_otp)
-    db.commit()
+    await db.commit()
 
     return True
 
 
-def authenticate_user(
-    db: Session,
+async def authenticate_user(
+    db: AsyncSession,
     email: str,
     password: str,
 ) -> User | None:
@@ -215,11 +218,11 @@ def authenticate_user(
         )
         .order_by(desc(UserEmail.created_at))
     )
-    user_email = db.exec(stmt).first()
+    user_email = (await db.exec(stmt)).first()
     if not user_email:
         return None
 
-    user = db.get(User, user_email.user_id)
+    user = await db.get(User, user_email.user_id)
     if not user or user.deleted_at is not None:
         return None
 
@@ -231,7 +234,7 @@ def authenticate_user(
         )
         .order_by(desc(UserPassword.created_at))
     )
-    user_password = db.exec(pwd_stmt).first()
+    user_password = (await db.exec(pwd_stmt)).first()
     if not user_password:
         return None
 
@@ -240,6 +243,6 @@ def authenticate_user(
 
     user_password.last_used_at = datetime.now(UTC)
     db.add(user_password)
-    db.commit()
+    await db.commit()
 
     return user

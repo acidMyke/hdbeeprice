@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from application.core.database import DatabaseSession
+from application.core.database import AsyncSessionDep
 from application.features.admin.service import create_admin, get_admin_by_email
 from application.features.admin_auth.deps import (
     AdminCompleteRegistrationToken,
@@ -32,19 +32,19 @@ router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
-def register_admin(
-    db: DatabaseSession,
+async def register_admin(
+    db: AsyncSessionDep,
     payload: AdminRegisterPayload,
     response: Response,
 ) -> None:
-    if get_admin_by_email(db, payload.email):
+    if await get_admin_by_email(db, payload.email):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An admin with this email already exists",
         )
 
-    otp_code = create_admin_otp(db, payload.email)
-    db.commit()
+    otp_code = await create_admin_otp(db, payload.email)
+    await db.commit()
 
     issue_admin_ephemeral_token(
         response,
@@ -61,13 +61,13 @@ def register_admin(
 
 
 @router.post("/register/verify-otp", status_code=status.HTTP_204_NO_CONTENT)
-def register_verify_otp_admin(
-    db: DatabaseSession,
+async def register_verify_otp_admin(
+    db: AsyncSessionDep,
     payload: AdminRegisterVerifyOtpPayload,
     registration_token: AdminRegistrationToken,
     response: Response,
 ) -> None:
-    if not verify_admin_otp(db, registration_token.email, payload.otp):
+    if not await verify_admin_otp(db, registration_token.email, payload.otp):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired OTP",
@@ -84,44 +84,44 @@ def register_verify_otp_admin(
 
 
 @router.post("/register/complete", status_code=status.HTTP_204_NO_CONTENT)
-def register_complete_admin(
-    db: DatabaseSession,
+async def register_complete_admin(
+    db: AsyncSessionDep,
     payload: AdminCompleteRegistrationPayload,
     complete_registration_token: AdminCompleteRegistrationToken,
     response: Response,
 ) -> None:
 
-    if get_admin_by_email(db, complete_registration_token.email):
+    if await get_admin_by_email(db, complete_registration_token.email):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An admin with this email already exists",
         )
 
-    admin = create_admin(
+    admin = await create_admin(
         db,
         complete_registration_token.email,
         complete_registration_token.name,
     )
-    create_admin_password(db, admin.id, payload.password)
-    db.commit()
+    await create_admin_password(db, admin.id, payload.password)
+    await db.commit()
 
-    create_admin_session(db, admin_id=admin.id, response=response)
+    await create_admin_session(db, admin_id=admin.id, response=response)
     clear_admin_ephemeral_token(response)
 
 
 @router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
-def login_admin(
-    db: DatabaseSession,
+async def login_admin(
+    db: AsyncSessionDep,
     payload: AdminLoginPayload,
     response: Response,
 ) -> None:
-    admin = authenticate_admin(db, str(payload.email), payload.password)
+    admin = await authenticate_admin(db, str(payload.email), payload.password)
     if not admin:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
         )
 
-    create_admin_session(db, admin_id=admin.id, response=response)
+    await create_admin_session(db, admin_id=admin.id, response=response)
     clear_admin_ephemeral_token(response)
 
 
@@ -138,11 +138,11 @@ def check_admin_auth(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout_admin(
-    db: DatabaseSession,
+async def logout_admin(
+    db: AsyncSessionDep,
     response: Response,
     session_admin=Depends(get_optional_current_admin),
 ):
     session = session_admin[0]
-    revoke_admin_session(db=db, response=response, session=session)
+    await revoke_admin_session(db=db, response=response, session=session)
     response.delete_cookie(ADMIN_EPHEMERAL_COOKIE)

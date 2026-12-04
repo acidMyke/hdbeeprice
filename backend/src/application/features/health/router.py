@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from sqlmodel import select
 
-from application.core.database import DatabaseSession
+from application.core.database import AsyncSessionDep
 
 router = APIRouter()
 
@@ -12,6 +12,6 @@ async def health_check():
 
 
 @router.get("/db")
-async def db_check(db: DatabaseSession):
-    db.exec(select(1)).all()
+async def db_check(db: AsyncSessionDep):
+    await db.exec(select(1))
     return {"status": "ok"}
