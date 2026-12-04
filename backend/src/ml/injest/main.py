@@ -3,6 +3,7 @@ from application.features.ml_worker.models import ClaimJobResponse
 from ml.client import AppServerCallbackClient
 from ml.injest.core import IngestParameters
 from ml.injest.hdb import ingest_hdb
+from ml.injest.mrt_exits import ingest_mrt_exits
 
 
 async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResponse):
@@ -15,3 +16,4 @@ async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResp
         )
 
         results = await ingest_hdb(param)
+        mrt_exit_res = await ingest_mrt_exits(param)
