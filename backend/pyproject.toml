@@ -27,6 +27,7 @@ dev = "application.scripts.dev:main"
 genpyclient = "application.scripts.codegen:generate_python_client"
 genschema = "application.scripts.codegen:generate_schema"
 worker = "ml.main:main"
+migrate-ml = "ml.scripts.dbmigrator:main"
 
 
 [dependency-groups]
