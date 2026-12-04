@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+
 import { usePostAuthApiAuthRegisterVerifyOtp } from '@/api/generated/client';
 import { RegisterVerifyOtpPayload } from '@/api/generated/zod';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -5,10 +7,21 @@ import { useAppForm } from '@/hooks/form';
 
 export type PublicOtpFormProps = {
   email: string;
+  navigateToHome: () => any;
 };
 
 export function PublicOtpForm({ email }: PublicOtpFormProps) {
-  const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp();
+  const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp({
+    mutation: {
+      onSuccess: res => {
+        toast.success(res.message, { description: `Welcome ${res.email}` });
+      },
+      onError: async error => {
+        console.error(error);
+        // TODO: Handle error
+      },
+    },
+  });
   const form = useAppForm({
     defaultValues: { otp: '' },
     validators: { onChange: RegisterVerifyOtpPayload },

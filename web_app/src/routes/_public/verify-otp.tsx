@@ -18,11 +18,12 @@ export const Route = createFileRoute('/_public/verify-otp')({
 });
 
 function RouteComponent() {
+  const navigate = Route.useNavigate();
   const authMeQuery = useGetAuthApiAuthMeSuspense();
 
   return (
     <div className='flex flex-col justify-center px-4 py-16 sm:py-24'>
-      <PublicOtpForm email={authMeQuery.data.email!} />
+      <PublicOtpForm email={authMeQuery.data.email!} navigateToHome={() => navigate({ to: '/' })} />
     </div>
   );
 }
