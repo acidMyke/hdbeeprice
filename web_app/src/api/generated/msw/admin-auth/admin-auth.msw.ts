@@ -25,7 +25,7 @@ export const getPostAdminAuthApiAdminAuthLoginMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, AdminLoginPayload>(
-    '/api/api/admin/auth/login',
+    '/api/admin/auth/login',
     async (info: Parameters<HttpResponseResolver<PathParams, AdminLoginPayload>>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -42,7 +42,7 @@ export const getPostAdminAuthApiAdminAuthLogoutMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post(
-    '/api/api/admin/auth/logout',
+    '/api/admin/auth/logout',
     async (info: Parameters<HttpResponseResolver>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -61,7 +61,7 @@ export const getGetAdminAuthApiAdminAuthMeMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.get(
-    '/api/api/admin/auth/me',
+    '/api/admin/auth/me',
     async (info: Parameters<HttpResponseResolver>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
@@ -83,7 +83,7 @@ export const getPostAdminAuthApiAdminAuthRegisterMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, AdminRegisterPayload>(
-    '/api/api/admin/auth/register',
+    '/api/admin/auth/register',
     async (info: Parameters<HttpResponseResolver<PathParams, AdminRegisterPayload>>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -104,7 +104,7 @@ export const getPostAdminAuthApiAdminAuthRegisterCompleteMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, AdminCompleteRegistrationPayload>(
-    '/api/api/admin/auth/register/complete',
+    '/api/admin/auth/register/complete',
     async (info: Parameters<HttpResponseResolver<PathParams, AdminCompleteRegistrationPayload>>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -123,7 +123,7 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, AdminRegisterVerifyOtpPayload>(
-    '/api/api/admin/auth/register/verify-otp',
+    '/api/admin/auth/register/verify-otp',
     async (info: Parameters<HttpResponseResolver<PathParams, AdminRegisterVerifyOtpPayload>>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);

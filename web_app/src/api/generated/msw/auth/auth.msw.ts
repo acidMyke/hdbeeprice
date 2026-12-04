@@ -31,7 +31,7 @@ export const getPostAuthApiAuthLoginMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, LoginPayload>(
-    '/api/api/auth/login',
+    '/api/auth/login',
     async (info: Parameters<HttpResponseResolver<PathParams, LoginPayload>>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -48,7 +48,7 @@ export const getPostAuthApiAuthLogoutMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post(
-    '/api/api/auth/logout',
+    '/api/auth/logout',
     async (info: Parameters<HttpResponseResolver>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -67,7 +67,7 @@ export const getGetAuthApiAuthMeMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.get(
-    '/api/api/auth/me',
+    '/api/auth/me',
     async (info: Parameters<HttpResponseResolver>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
@@ -89,7 +89,7 @@ export const getPostAuthApiAuthRegisterMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, RegisterPayload>(
-    '/api/api/auth/register',
+    '/api/auth/register',
     async (info: Parameters<HttpResponseResolver<PathParams, RegisterPayload>>[0]) => {
       if (typeof overrideResponse === 'function') {
         await overrideResponse(info);
@@ -110,7 +110,7 @@ export const getPostAuthApiAuthRegisterVerifyOtpMockHandler = (
   options?: RequestHandlerOptions,
 ) => {
   return http.post<PathParams, RegisterVerifyOtpPayload>(
-    '/api/api/auth/register/verify-otp',
+    '/api/auth/register/verify-otp',
     async (info: Parameters<HttpResponseResolver<PathParams, RegisterVerifyOtpPayload>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined

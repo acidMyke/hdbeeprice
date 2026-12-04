@@ -28,7 +28,7 @@ export default defineConfig({
           {
             type: 'msw',
             path: './src/api/generated/msw',
-            baseUrl: '/api',
+            baseUrl: '',
           },
           {
             type: 'faker',
