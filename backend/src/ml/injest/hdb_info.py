@@ -1,8 +1,10 @@
+import polars as pl
 from sqlmodel import Field
 
 from application.core.datafetcher import HDB_PROPERTY_INFO_ID
 from application.core.pathings import DATA_RAW_DIR
 from ml.injest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.injest.plexp import norm_block_expr, norm_street_expr
 
 
 # hdb_property_information.csv
@@ -18,6 +20,10 @@ class RawHDBPropertyInformation(RawRecordMixin, table=True):
     commercial: bool | None = Field(default=None)
 
 
+yes_no_cols = ["residential", "commercial", "market_hawker", "multistorey_carpark"]
+yes_no_plexp = [(pl.col(c).cast(pl.String) == "Y").alias(c) for c in yes_no_cols]
+
+
 async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
     data_gov_client = param.data_gov_client
     hdb_property_information = await data_gov_client.download_dataset(
@@ -25,4 +31,35 @@ async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
     )
     hdb_property_information_path = DATA_RAW_DIR / "hdb_property_information.csv"
     hdb_property_information_path.write_bytes(hdb_property_information)
-    return IngestReturn(source="hdb_info", is_success=True)
+
+    info_df = pl.read_csv(hdb_property_information_path, infer_schema_length=10000)
+
+    info_df = (
+        info_df.with_columns(
+            norm_block_expr("blk_no").alias("block_norm"),
+            norm_street_expr("street").alias("street_norm"),
+            pl.col("year_completed").cast(pl.Int32),
+            pl.col("max_floor_lvl").cast(pl.Int32),
+            pl.col("total_dwelling_units").cast(pl.Int32),
+            *yes_no_plexp,
+        )
+        .select(
+            "block_norm",
+            "street_norm",
+            "bldg_contract_town",
+            "year_completed",
+            "max_floor_lvl",
+            "total_dwelling_units",
+            *yes_no_cols,
+        )
+        .unique(subset=["block_norm", "street_norm"], keep="first")
+    )
+
+    # TODO: Stream these resale transaction to Main app server
+    # TODO: Save data as paraquet
+
+    return IngestReturn(
+        source="hdb_info",
+        is_success=True,
+        dataframe=info_df,
+    )

@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from polars import DataFrame
 from pydantic import AwareDatetime
 from sqlmodel import Field
 
@@ -29,4 +30,5 @@ class IngestParameters:
 @dataclass
 class IngestReturn:
     source: str
+    dataframe: DataFrame
     is_success: bool = False
