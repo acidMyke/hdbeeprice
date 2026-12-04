@@ -1,16 +1,31 @@
+import { toast } from 'sonner';
+
+import { usePostAuthApiAuthRegister } from '@/api/generated/client';
 import { RegisterPayload } from '@/api/generated/zod/auth';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
 
-export function PublicRegisterForm() {
-  return <DetailsForm></DetailsForm>;
-}
+export type PublicRegisterFormProps = {
+  navigateToVerifyOtp?: () => any;
+};
 
-function DetailsForm() {
+export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormProps) {
+  const registerMutation = usePostAuthApiAuthRegister({
+    mutation: {
+      onSuccess: async () => {
+        toast.success('Verification code sent');
+        await navigateToVerifyOtp?.();
+      },
+      onError: async error => {
+        console.error(error);
+        // TODO: Handle error
+      },
+    },
+  });
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '', confirm_password: '' },
     validators: { onChange: RegisterPayload },
-    // TODO: submit
+    onSubmit: ({ value }) => registerMutation.mutate({ data: value }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
