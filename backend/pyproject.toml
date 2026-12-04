@@ -20,6 +20,9 @@ dependencies = [
     "lightgbm>=4.7.0",
     "xgboost>=3.4.1",
     "boto3>=1.44.18",
+    "geopandas>=1.2.1",
+    "geoalchemy2>=0.21.0",
+    "scipy>=1.18.1",
 ]
 
 [project.scripts]
