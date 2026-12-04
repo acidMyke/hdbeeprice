@@ -30,11 +30,25 @@ function DetailsForm() {
             />
             <form.AppField
               name='password'
-              children={field => <field.TextField label='Password' type='password' autoComplete='new-password' />}
+              children={field => (
+                <field.TextField
+                  label='Password'
+                  type='password'
+                  autoComplete='new-password'
+                  description='At least 8 characters, including one letter and one digit.'
+                />
+              )}
             />
             <form.AppField
               name='confirm_password'
-              validators={{ onChangeListenTo: ['password'] }}
+              validators={{
+                onChangeListenTo: ['password'],
+                onChange: ({ value, fieldApi }) => {
+                  if (!value) return 'Confirm your password';
+                  const password = fieldApi.form.getFieldValue('password');
+                  return value === password ? undefined : 'Passwords do not match';
+                },
+              }}
               children={field => (
                 <field.TextField label='Confirm password' type='password' autoComplete='new-password' />
               )}
