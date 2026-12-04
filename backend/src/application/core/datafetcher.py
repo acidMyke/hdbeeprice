@@ -19,6 +19,7 @@ ONEMAP_TOKEN_TTL_SECONDS: int = 259200
 ONEMAP_AUTH_PATH: str = "/api/auth/post/getToken"
 
 RETRYABLE_STATUS_CODES = {408, 429, 500, 502, 503, 504}
+USER_AGENT = "hdbeeprice/0.1 (contact@hdbeeprice.acidmyke.link)"
 
 
 from asyncio import Lock, sleep
@@ -46,6 +47,10 @@ class BaseHTTPClient:
     ):
         self.base_url = base_url.rstrip("/")
         self._owns_client = client is None
+
+        headers = headers or {}
+        headers["User-agent"] = USER_AGENT
+
         self.client = client or AsyncClient(
             base_url=self.base_url,
             timeout=Timeout(datasource_settings.HTTP_TIMEOUT_SECONDS),
