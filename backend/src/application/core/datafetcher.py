@@ -3,6 +3,7 @@ DATA_GOV_API_KEY_HEADER: str = "x-api-key"
 DATA_GOV_INIT_DOWNLOAD_PATH = "/v1/public/api/datasets/{dataset_id}/initiate-download"
 DATA_GOV_POLL_DOWNLOAD_PATH = "/v1/public/api/datasets/{dataset_id}/poll-download"
 
+# DATA.GOV.SG Dataset ids
 RESALE_2015_2016_ID = "d_ea9ed51da2787afaf8e51f827c304208"
 RESALE_2017_ONWARDS_ID = "d_8b84c4ee58e3cfc0ece0d773c8ca6abc"
 HDB_PROPERTY_INFO_ID = "d_17f5382f26140b1fdae0ba2ef6239d2f"
@@ -114,8 +115,14 @@ class DataGovClient(BaseHTTPClient):
         super().__init__(
             base_url=datasource_settings.DATA_GOV_API_BASE,
             client=client,
-            headers={DATA_GOV_API_KEY_HEADER: datasource_settings.DATA_GOV_API_KEY},
+            headers=self._build_default_headers(),
         )
+
+    @staticmethod
+    def _build_default_headers() -> dict[str, str]:
+        if not datasource_settings.is_data_gov_configured:
+            return {}
+        return {DATA_GOV_API_KEY_HEADER: datasource_settings.data_gov_api_key}
 
     async def initiate_download(self, dataset_id: str) -> Any:
         path = DATA_GOV_INIT_DOWNLOAD_PATH.format(dataset_id=dataset_id)
@@ -164,20 +171,18 @@ class OneMapClient(BaseHTTPClient):
             client=client,
         )
 
-        self.email = datasource_settings.ONEMAP_API_EMAIL
-        self.password = datasource_settings.ONEMAP_API_PASSWORD
-
         self._access_token: str | None = None
         self._token_expires_at: float = 0
         self._token_lock = Lock()
 
-    async def authenticate(self) -> None:
+    async def authenticate(self) -> str:
         async with self._token_lock:
             if self._access_token and monotonic() < self._token_expires_at:
-                return
+                return self._access_token
 
-            payload = {"email": self.email, "password": self.password}
-            response = await super().post(ONEMAP_AUTH_PATH, data=payload)
+            email, password = datasource_settings.onemap_credentials
+            payload = {"email": email, "password": password}
+            response = await super().request("POST", ONEMAP_AUTH_PATH, data=payload)
 
             result = response.json()
             token = result.get("access_token")
@@ -187,7 +192,7 @@ class OneMapClient(BaseHTTPClient):
 
             self._access_token = token
             self._token_expires_at = monotonic() + ONEMAP_TOKEN_TTL_SECONDS - 60
-            return
+            return token
 
     async def request(self, method: str, path: str, **kwargs: Any) -> Response:
         token = await self.authenticate()
