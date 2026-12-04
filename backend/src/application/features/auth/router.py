@@ -59,7 +59,9 @@ def register_user(
 
     issue_ephemeral_token(
         response,
-        UserEphemeralTokenData(purpose="registration", user_id=user.id),
+        UserEphemeralTokenData(
+            purpose="registration", user_id=user.id, user_email=payload.email
+        ),
     )
     send_registration_otp_email(
         recipient_email=payload.email.strip().lower(),
@@ -126,7 +128,9 @@ def login_user(
     if not user.is_verified:
         issue_ephemeral_token(
             response,
-            UserEphemeralTokenData(purpose="registration", user_id=user.id),
+            UserEphemeralTokenData(
+                purpose="registration", user_id=user.id, user_email=payload.email
+            ),
         )
         return LoginResponse(requires_verify_otp=True)
 
@@ -146,7 +150,7 @@ def check_auth(
         if session_state.ephemeral_token_data:
             return CheckAuthResponse(
                 is_authenticated=False,
-                email=None,
+                email=session_state.ephemeral_token_data.user_email,
                 ephemeral_purpose=session_state.ephemeral_token_data.purpose,
             )
         return CheckAuthResponse(is_authenticated=False, email=None)

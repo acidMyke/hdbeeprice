@@ -38,6 +38,7 @@ UserEphemeralTokenPurpose = Literal["registration", "complete_registration"]
 
 class UserEphemeralTokenData(SQLModel):
     user_id: UUID = Field()
+    user_email: EmailStr = Field()
     purpose: UserEphemeralTokenPurpose = Field()
 
 
