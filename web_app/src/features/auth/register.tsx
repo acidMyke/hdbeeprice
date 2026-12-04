@@ -8,9 +8,9 @@ export function PublicRegisterForm() {
 
 function DetailsForm() {
   const form = useAppForm({
-    validators: {
-      onChange: RegisterPayload,
-    },
+    defaultValues: { name: '', email: '', password: '', confirm_password: '' },
+    validators: { onChange: RegisterPayload },
+    // TODO: submit
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
@@ -18,7 +18,32 @@ function DetailsForm() {
         <CardTitle>Create an account</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={() => form.handleSubmit()} className='flex flex-col gap-4'></form>
+        <form action={() => form.handleSubmit()} className='flex flex-col gap-4'>
+          <form.AppForm>
+            <form.AppField
+              name='name'
+              children={field => <field.TextField label='Name' type='name' autoComplete='name' />}
+            />
+            <form.AppField
+              name='email'
+              children={field => <field.TextField label='Email' type='email' autoComplete='email' />}
+            />
+            <form.AppField
+              name='password'
+              children={field => <field.TextField label='Password' type='password' autoComplete='new-password' />}
+            />
+            <form.AppField
+              name='confirm_password'
+              validators={{ onChangeListenTo: ['password'] }}
+              children={field => (
+                <field.TextField label='Confirm password' type='password' autoComplete='new-password' />
+              )}
+            />
+            <form.SubmitButton className='w-full' pendingLabel='Sending code...'>
+              Continue
+            </form.SubmitButton>
+          </form.AppForm>
+        </form>
       </CardContent>
     </Card>
   );
