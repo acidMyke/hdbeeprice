@@ -60,18 +60,6 @@ def save_dataframe_as_parquet(
     return path
 
 
-async def ensure_raw_dataset(
-    param: IngestParameters,
-    source: IngestSources,
-    dataset_id: str,
-    filename: str,
-) -> Path:
-    path = DATA_RAW_DIR / filename
-    if param.should_download(source) or not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(await param.data_gov_client.download_dataset(dataset_id))
-    return path
-
 
 async def ensure_datasets_by_spec(
     param: IngestParameters,

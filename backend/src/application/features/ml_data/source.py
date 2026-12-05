@@ -69,3 +69,41 @@ HDB_EXISTING_BUILDING_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     format="geojson",
     datasets=(DatasetSpec(HDB_EXISTING_BUILDING_ID, "hdb_existing_building.geojson"),),
 )
+
+
+LTA_MRT_EXIT_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.MRT_EXIT,
+    kind="primary",
+    provider="data.gov.sg",
+    format="geojson",
+    datasets=(DatasetSpec(LTA_MRT_EXIT_ID, "mrt_exits.geojson"),),
+)
+
+HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.HDB,
+    kind="derived",
+    provider="derived",
+    format="parquet",
+    depends_on=(
+        IngestSources.HDB_RESALE,
+        IngestSources.HDB_INFO,
+        IngestSources.HDB_BUILDING,
+    ),
+)
+
+MRT_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.MRT,
+    kind="derived",
+    provider="onemap",
+    format="parquet",
+    depends_on=(IngestSources.MRT_EXIT,),
+)
+
+SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
+    HDB_RESALE_SOURCE_SPEC,
+    HDB_PROPERTY_INFO_SOURCE_SPEC,
+    HDB_EXISTING_BUILDING_SOURCE_SPEC,
+    LTA_MRT_EXIT_SOURCE_SPEC,
+    HDB_SOURCE_SPEC,
+    MRT_SOURCE_SPEC,
+)
