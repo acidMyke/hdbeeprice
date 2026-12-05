@@ -1,10 +1,12 @@
 import asyncio
+import json
 import re
 from typing import cast
 
 import polars as pl
 
 from application.core.datafetcher import OneMapClient
+from application.core.pathings import DATA_RAW_DIR
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
@@ -16,8 +18,35 @@ STATION_CODE_PATTERN = re.compile(
     r"\(([A-Z]{2}\d*[A-Z]?(?:\s*/\s*[A-Z]{2}\d*[A-Z]?)*)\)"
 )
 
+MRT_STATION_CACHE_FILE = DATA_RAW_DIR / "mrt_stations.json"
 
-async def fetch_station_det(one_map_client: OneMapClient, station_name: str):
+
+def _read_station_cache() -> dict[str, dict]:
+    if not MRT_STATION_CACHE_FILE.exists():
+        return {}
+
+    try:
+        cache = json.loads(MRT_STATION_CACHE_FILE.read_text())
+    except json.JSONDecodeError, OSError:
+        return {}
+
+    if not isinstance(cache, dict):
+        return {}
+
+    return {
+        str(name): value for name, value in cache.items() if isinstance(value, dict)
+    }
+
+
+def _write_station_cache(cache: dict[str, dict]) -> None:
+    MRT_STATION_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    MRT_STATION_CACHE_FILE.write_text(json.dumps(cache))
+
+
+async def fetch_station_det(
+    one_map_client: OneMapClient, station_name: str
+) -> dict | None:
+    """Fetch station details from OneMap; returns ``None`` on failure."""
     base_clean = (
         station_name.replace(" MRT STATION", "")
         .replace(" LRT STATION", "")
@@ -55,12 +84,7 @@ async def fetch_station_det(one_map_client: OneMapClient, station_name: str):
             "station_longs": longs,
         }
     except Exception:
-        return {
-            "station": station_name,
-            "station_codes": [],
-            "station_lats": [],
-            "station_longs": [],
-        }
+        return None
 
 
 async def ingest_mrt(
@@ -68,18 +92,33 @@ async def ingest_mrt(
 ) -> IngestReturn:
     one_map_client = param.one_map_client
 
-    unique_stations = (
-        mrt_exit_res.dataframe.get_column("station").drop_nulls().unique().to_list()
+    station_names = [
+        cast(str, name)
+        for name in mrt_exit_res.dataframe.get_column("station")
+        .drop_nulls()
+        .unique()
+        .to_list()
+    ]
+
+    cache = _read_station_cache()
+    missing_stations = [name for name in station_names if name not in cache]
+
+    fetched = await asyncio.gather(
+        *[fetch_station_det(one_map_client, name) for name in missing_stations]
     )
 
-    mrt_df = pl.DataFrame(
-        await asyncio.gather(
-            *[
-                fetch_station_det(one_map_client, cast(str, name))
-                for name in unique_stations
-            ]
-        )
-    )
+    for name, result in zip(missing_stations, fetched):
+        if result is not None:
+            cache[name] = result
+
+    _write_station_cache(cache)
+
+    empty_station = {"station_codes": [], "station_lats": [], "station_longs": []}
+    station_results = [
+        cache.get(name, {"station": name, **empty_station}) for name in station_names
+    ]
+
+    mrt_df = pl.DataFrame(station_results)
 
     mrt_df = mrt_df.explode(["station_codes", "station_lats", "station_longs"])
     mrt_df = mrt_df.rename(
