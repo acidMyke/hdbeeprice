@@ -88,6 +88,7 @@ async def ingest_mrt(
     )
     mrt_df = mrt_df.unique(subset=["station_code"], keep="first", maintain_order=True)
     mrt_df = mrt_df.filter(pl.col("station_code").is_not_null())
+    mrt_df = mrt_df.with_columns(pl.col("station_code").cast(pl.String))
     mrt_df = mrt_df.with_columns(
         pl.col("station_code").str.slice(0, 2).alias("line_code")
     )

@@ -110,7 +110,7 @@ async def ingest_hdb(
 
     verified_street_map_df = street_map_df.filter(
         pl.col("is_verified") & pl.col("st_cod").is_not_null()
-    ).select(pl.col("street_name").alias("street_norm"), pl.col("st_cod"))
+    ).select(pl.col("street_norm"), pl.col("st_cod"))
 
     hdb_with_coord_df = (
         normed_steet_blocks.join(
