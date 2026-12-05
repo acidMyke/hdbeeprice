@@ -221,7 +221,7 @@ class OneMapClient(BaseHTTPClient):
         super().__init__(
             base_url=datasource_settings.ONEMAP_API_BASE,
             client=client,
-            rate_limiter=AsyncLimiter(250, 60),
+            rate_limiter=AsyncLimiter(3, 1),
         )
 
         if datasource_settings.ONEMAP_API_PRESET_TOKEN:
