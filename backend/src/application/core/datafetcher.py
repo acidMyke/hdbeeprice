@@ -25,16 +25,18 @@ USER_AGENT = "hdbeeprice/0.1 (contact@hdbeeprice.acidmyke.link)"
 
 from asyncio import Lock, sleep
 from time import monotonic
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from aiolimiter import AsyncLimiter
 from httpx2 import (
     AsyncClient,
     HTTPStatusError,
+    QueryParams,
     Response,
     Timeout,
     TransportError,
 )
+from pydantic import BaseModel, ConfigDict
 
 from application.core.settings.datasource import datasource_settings
 
@@ -137,6 +139,7 @@ class DataGovClient(BaseHTTPClient):
             base_url=datasource_settings.DATA_GOV_API_BASE,
             client=client,
             headers=self._build_default_headers(),
+            rate_limiter=AsyncLimiter(4, 10),
         )
 
     @staticmethod
@@ -191,11 +194,34 @@ class DataGovClient(BaseHTTPClient):
         return response.content
 
 
+class OneMapElasticSearchResponseResult(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    SEARCHVAL: str
+    BLK_NO: str
+    ROAD_NAME: str
+    BUILDING: str
+    ADDRESS: str
+    POSTAL: str
+    X: float
+    Y: float
+    LATITUDE: float
+    LONGITUDE: float
+
+
+class OneMapElasticSearchResponse(BaseModel):
+    found: int
+    totalNumPages: int
+    pageNum: int
+    results: list[OneMapElasticSearchResponseResult]
+
+
 class OneMapClient(BaseHTTPClient):
     def __init__(self, client: AsyncClient | None = None) -> None:
         super().__init__(
             base_url=datasource_settings.ONEMAP_API_BASE,
             client=client,
+            rate_limiter=AsyncLimiter(250, 60),
         )
 
         self._access_token: str | None = None
@@ -234,3 +260,20 @@ class OneMapClient(BaseHTTPClient):
 
     async def post(self, path: str, **kwargs: Any) -> Response:
         return await self.request("POST", path, **kwargs)
+
+    async def elastic_search(
+        self,
+        *,
+        search_val: str,
+        return_geom: Literal["Y", "N"],
+        get_addr_details: Literal["Y", "N"],
+        page_num: int | None = None,
+    ) -> OneMapElasticSearchResponse:
+        params = QueryParams(
+            searchVal=search_val,
+            returnGeom=return_geom,
+            getAddrDetails=get_addr_details,
+            pageNum=page_num,
+        )
+        res = await self.get("/api/common/elastic/search", params=params)
+        return OneMapElasticSearchResponse.model_validate(res.json())
