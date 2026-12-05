@@ -16,7 +16,12 @@ from ml.ingest.core import (
     ensure_raw_dataset,
     save_dataframe_as_parquet,
 )
-from ml.ingest.plexp import norm_block_expr, norm_street_expr
+from ml.ingest.plexp import (
+    flat_type_to_room_count_expr,
+    norm_block_expr,
+    norm_street_expr,
+    parse_remaining_lease_expr,
+)
 
 
 # resale_prices_2015_2016.csv & resale_prices_2017_onwards.csv
@@ -87,3 +92,56 @@ async def ingest_hdb_resale(
         is_success=True,
         dataframe=resale_df,
     )
+
+
+async def clean_hdb_resale(
+    param: IngestParameters,
+    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
+    hdb_res: IngestReturn[Literal[IngestSources.HDB]],
+) -> IngestReturn[Literal[IngestSources.CLEANED_HDB_RESALE]]:
+    resale_lf = resale_res.dataframe.lazy()
+    story_rage_expr = pl.col("storey_range").cast(pl.String).str.strip_chars().str
+    storey_min_expr = story_rage_expr.extract(r"^(\d+)\s+TO\s+\d+$", 1).cast(pl.Int32)
+    storey_max_expr = story_rage_expr.extract(r"^\d+\s+TO\s+(\d+)$", 1).cast(pl.Int32)
+    storey_mid_expr = (storey_min_expr + storey_max_expr) / 2.0
+
+    resale_lf = resale_lf.with_columns(
+        pl.col("month").str.slice(0, 4).cast(pl.Int32).alias("transaction_year"),
+        pl.col("month").str.slice(5, 2).cast(pl.Int32).alias("transaction_month"),
+        pl.col("town").str.strip_chars().str.to_uppercase().alias("town"),
+        pl.col("flat_type").str.strip_chars().str.to_uppercase().alias("flat_type"),
+        pl.col("flat_model").str.strip_chars().alias("flat_model"),
+        pl.col("lease_commence_date").cast(pl.Int32).alias("lease_commence_year"),
+        pl.col("remaining_lease").cast(pl.String).alias("remaining_lease_raw"),
+        parse_remaining_lease_expr("remaining_lease").alias("remaining_lease_years"),
+        flat_type_to_room_count_expr("flat_type").alias("room_count"),
+        storey_min_expr.alias("storey_min"),
+        storey_max_expr.alias("storey_max"),
+        storey_mid_expr.alias("storey_mid"),
+    )
+
+    trx_quater_expr = (((pl.col("transaction_month") - 1) // 3) + 1).cast(pl.Int32)
+    flat_age_expr = (
+        (pl.col("transaction_year") - pl.col("lease_commence_year"))
+        .clip(lower_bound=0)
+        .cast(pl.Int32)
+    )
+    sqm_per_room = pl.col("floor_area_sqm") / pl.col("room_count").cast(pl.Float64)
+    price_per_room = pl.col("resale_price") / pl.col("room_count").cast(pl.Float64)
+    price_per_sqm = pl.col("resale_price") / pl.col("floor_area_sqm")
+
+    resale_lf = resale_lf.with_columns(
+        trx_quater_expr.alias("transaction_quarter"),
+        flat_age_expr.alias("flat_age"),
+        sqm_per_room.alias("floor_area_per_room"),
+        price_per_room.alias("price_per_room"),
+        price_per_sqm.alias("price_per_sqm"),
+    )
+
+    # TODO: Generate a stable id using the uuidhash.uuid5, part of polars-hash, then dedup
+    # TODO: left join with hdb_res.dataframe
+
+    cleaned_resale_df = await resale_lf.collect_async()
+    save_dataframe_as_parquet(IngestSources.CLEANED_HDB_RESALE, cleaned_resale_df)
+
+    return IngestReturn(IngestSources.CLEANED_HDB_RESALE, cleaned_resale_df, True)

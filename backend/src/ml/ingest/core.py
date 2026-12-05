@@ -31,6 +31,7 @@ class IngestSources(StrEnum):
     HDB = "hdb"
     MRT_EXIT = "mrt_exit"
     MRT = "mrt"
+    CLEANED_HDB_RESALE = "cleaned_hdb_resale"
 
 
 @dataclass

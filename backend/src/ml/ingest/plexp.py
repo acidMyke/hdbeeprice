@@ -46,3 +46,37 @@ def norm_postal_expr(col_name: str) -> pl.Expr:
         .then(cleaned.str.zfill(6))
         .otherwise(pl.lit(None, dtype=pl.String))
     )
+
+
+def parse_remaining_lease_expr(col_name: str) -> pl.Expr:
+    raw = pl.col(col_name).cast(pl.String).fill_null("").str.strip_chars()
+    years_part = raw.str.extract(r"(\d+)\s+year", 1).cast(pl.Float64)
+    months_part = raw.str.extract(r"(\d+)\s+month", 1).cast(pl.Float64).fill_null(0.0)
+    numeric_only = raw.cast(pl.Float64, strict=False)
+    return (
+        pl.when(years_part.is_not_null())
+        .then(years_part + months_part / 12.0)
+        .otherwise(numeric_only)
+    )
+
+
+def flat_type_to_room_count_expr(col_name: str) -> pl.Expr:
+    normalized = pl.col(col_name).cast(pl.String).str.strip_chars().str.to_uppercase()
+    return (
+        pl.when(normalized == "1 ROOM")
+        .then(1)
+        .when(normalized == "2 ROOM")
+        .then(2)
+        .when(normalized == "3 ROOM")
+        .then(3)
+        .when(normalized == "4 ROOM")
+        .then(4)
+        .when(normalized == "5 ROOM")
+        .then(5)
+        .when(normalized == "EXECUTIVE")
+        .then(5)
+        .when(normalized == "MULTI-GENERATION")
+        .then(6)
+        .otherwise(4)
+        .cast(pl.Int32)
+    )

@@ -5,7 +5,7 @@ from ml.ingest.core import IngestParameters
 from ml.ingest.hdb import ingest_hdb
 from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
 from ml.ingest.hdb_info import ingest_hdb_info
-from ml.ingest.hdb_resale import ingest_hdb_resale
+from ml.ingest.hdb_resale import clean_hdb_resale, ingest_hdb_resale
 from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
 
@@ -25,6 +25,8 @@ async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResp
         info_res = await ingest_hdb_info(param)
         building_res = await ingest_hdb_existing_building(param)
 
-        results = await ingest_hdb(param, resale_res, info_res, building_res)
+        hdb_res = await ingest_hdb(param, resale_res, info_res, building_res)
         mrt_exit_res = await ingest_mrt_exits(param)
         mrt = await ingest_mrt(param, mrt_exit_res)
+
+        clean_hdb_resale_res = await clean_hdb_resale(param, resale_res, hdb_res)
