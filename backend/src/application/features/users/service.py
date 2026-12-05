@@ -10,7 +10,7 @@ def create_user(db: Session, payload: CreateUser):
     user = User(is_verified=False)
     db.add(user)
     user_email = UserEmail(user_id=user.id, email=payload.email.strip().lower())
-    user_name = UserName(user_id=user.id, name=payload.name.strip())
+    user_name = UserName(user_id=user.id, name=payload.name.strip(), is_active=True)
     db.add(user_email)
     db.add(user_name)
     return user
