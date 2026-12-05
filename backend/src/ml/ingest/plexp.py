@@ -1,4 +1,13 @@
+import re
+
 import polars as pl
+
+
+def norm_block(val: str) -> str:
+    if val is None:
+        return ""
+    s = str(val).strip().upper()
+    return re.sub(r"^0+(.+)$", r"\1", s)
 
 
 def norm_block_expr(col_name: str) -> pl.Expr:
@@ -10,6 +19,13 @@ def norm_block_expr(col_name: str) -> pl.Expr:
         .str.to_uppercase()
         .str.replace(r"^0+(.+)$", "$1")
     )
+
+
+def norm_street(val: str) -> str:
+    if val is None:
+        return ""
+    s = str(val).strip().upper()
+    return re.sub(r"\s+", " ", s)
 
 
 def norm_street_expr(col_name: str) -> pl.Expr:
