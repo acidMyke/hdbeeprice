@@ -25,6 +25,8 @@ dependencies = [
     "scipy>=1.18.1",
     "polars>=2.2.0",
     "httpx-limiter[aiolimiter,httpx2]>=0.7.0",
+    "polars-hash>=0.9.3",
+    "polars-st>=0.11.0",
 ]
 
 [project.scripts]
