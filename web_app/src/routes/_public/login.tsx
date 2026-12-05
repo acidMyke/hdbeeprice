@@ -1,11 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PlaceholderPage } from '@/components/blocks/placeholder-page';
+import { PublicLoginForm } from '@/features/auth/public-login-form';
 
 export const Route = createFileRoute('/_public/login')({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  return <PlaceholderPage title='Public login'></PlaceholderPage>;
+  const navigate = Route.useNavigate();
+  return (
+    <div className='flex flex-col justify-center px-4 py-16 sm:py-24'>
+      <PublicLoginForm
+        navigateToHome={() => navigate({ to: '/' })}
+        navigateToVerifyOtp={() => navigate({ to: '/verify-otp' })}
+      />
+    </div>
+  );
 }
