@@ -4,7 +4,6 @@ from typing import Literal
 
 import polars as pl
 import polars_hash as plh
-from backend.src.ml.ingest.plexp import norm_block, norm_street
 
 from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
@@ -14,6 +13,7 @@ from ml.ingest.core import (
     IngestSources,
     save_dataframe_as_parquet,
 )
+from ml.ingest.plexp import norm_block, norm_street
 
 HDB_BLOCK_CACHE_FILE = DATA_RAW_DIR / "hdb_blocks.json"
 
