@@ -15,6 +15,7 @@ import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  InvalidateOptions,
   MutationFunction,
   QueryClient,
   QueryFunction,
@@ -374,6 +375,18 @@ export function useGetAuthApiAuthMe<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * @summary Invalidates the {@link useGetAuthApiAuthMe} query
+ */
+export const invalidateGetAuthApiAuthMe = async (
+  queryClient: QueryClient,
+  options?: InvalidateOptions,
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetAuthApiAuthMeQueryKey() }, options);
+
+  return queryClient;
+};
 
 /**
  * @summary Check Auth

@@ -15,6 +15,7 @@ import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  InvalidateOptions,
   MutationFunction,
   QueryClient,
   QueryFunction,
@@ -380,6 +381,18 @@ export function useGetAdminAuthApiAdminAuthMe<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * @summary Invalidates the {@link useGetAdminAuthApiAdminAuthMe} query
+ */
+export const invalidateGetAdminAuthApiAdminAuthMe = async (
+  queryClient: QueryClient,
+  options?: InvalidateOptions,
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetAdminAuthApiAdminAuthMeQueryKey() }, options);
+
+  return queryClient;
+};
 
 /**
  * @summary Check Admin Auth

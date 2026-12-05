@@ -43,6 +43,7 @@ export default defineConfig({
           useSkipToken: true,
           useSuspenseQuery: true,
           useSetQueryData: true,
+          useInvalidate: true,
           docs: { route: true },
         },
         zod: {
