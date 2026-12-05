@@ -50,17 +50,17 @@ _schema_overrides: dict[str, PolarsDataType] = {
 
 async def ingest_hdb_resale(param: IngestParameters) -> IngestReturn:
     resale_0_data_path = await ensure_raw_dataset(
-        param.data_gov_client,
+        param,
+        "hdb_resale",
         RESALE_2015_2016_ID,
         "resale_prices_2015_2016.csv",
-        need_download=param.need_download,
     )
     await sleep(0.3)
     resale_1_data_path = await ensure_raw_dataset(
-        param.data_gov_client,
+        param,
+        "hdb_resale",
         RESALE_2017_ONWARDS_ID,
         "resale_prices_2017_onwards.csv",
-        need_download=param.need_download,
     )
 
     r_2015 = pl.read_csv(

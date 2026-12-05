@@ -9,11 +9,13 @@ from ml.ingest.mrt_exits import ingest_mrt_exits
 
 async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResponse):
     async with DataGovClient() as data_gov_client, OneMapClient() as one_map_client:
+        need_download = job.configuration.get("need_download", True)
+
         param = IngestParameters(
             callback_client,
             data_gov_client,
             one_map_client,
-            need_download=True,
+            need_download=need_download,
         )
 
         results = await ingest_hdb(param)

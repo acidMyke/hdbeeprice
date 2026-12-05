@@ -28,7 +28,12 @@ class IngestParameters:
     callback_client: AppServerCallbackClient
     data_gov_client: DataGovClient
     one_map_client: OneMapClient
-    need_download: bool = False
+    need_download: bool | dict[str, bool] = True
+
+    def should_download(self, source: str) -> bool:
+        if isinstance(self.need_download, dict):
+            return bool(self.need_download.get(source, True))
+        return bool(self.need_download)
 
 
 @dataclass
@@ -46,14 +51,13 @@ def save_dataframe_as_parquet(source: str, dataframe: DataFrame) -> Path:
 
 
 async def ensure_raw_dataset(
-    data_gov_client: DataGovClient,
+    param: IngestParameters,
+    source: str,
     dataset_id: str,
     filename: str,
-    *,
-    need_download: bool,
 ) -> Path:
     path = DATA_RAW_DIR / filename
-    if need_download or not path.exists():
+    if param.should_download(source) or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(await data_gov_client.download_dataset(dataset_id))
+        path.write_bytes(await param.data_gov_client.download_dataset(dataset_id))
     return path

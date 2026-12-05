@@ -37,10 +37,10 @@ class RawHDBExistingBuilding(RawRecordMixin, table=True):
 
 async def ingest_hdb_existing_building(param: IngestParameters) -> IngestReturn:
     hdb_existing_building_path = await ensure_raw_dataset(
-        param.data_gov_client,
+        param,
+        "hdb_building",
         HDB_EXISTING_BUILDING_ID,
         "hdb_existing_building.geojson",
-        need_download=param.need_download,
     )
 
     gdf = gpd.read_file(hdb_existing_building_path)

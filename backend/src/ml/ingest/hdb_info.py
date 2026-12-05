@@ -31,10 +31,10 @@ yes_no_plexp = [(pl.col(c).cast(pl.String) == "Y").alias(c) for c in yes_no_cols
 
 async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
     hdb_property_information_path = await ensure_raw_dataset(
-        param.data_gov_client,
+        param,
+        "hdb_info",
         HDB_PROPERTY_INFO_ID,
         "hdb_property_information.csv",
-        need_download=param.need_download,
     )
 
     info_df = pl.read_csv(hdb_property_information_path, infer_schema_length=10000)

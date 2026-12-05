@@ -12,10 +12,10 @@ from ml.ingest.core import (
 
 async def ingest_mrt_exits(param: IngestParameters) -> IngestReturn:
     mrt_exits_path = await ensure_raw_dataset(
-        param.data_gov_client,
+        param,
+        "mrt_exits",
         LTA_MRT_EXIT_ID,
         "mrt_exits.geojson",
-        need_download=param.need_download,
     )
 
     gdf = gpd.read_file(mrt_exits_path)
