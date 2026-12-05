@@ -28,9 +28,9 @@ class IngestSources(StrEnum):
     HDB_BUILDING = "hdb_building"
     HDB_INFO = "hdb_info"
     HDB_RESALE = "hdb_resale"
-    HDB_GEOCODE = "hdb_geocode"
+    HDB = "hdb"
     MRT_EXIT = "mrt_exit"
-    MRT_GEOCODE = "mrt"
+    MRT = "mrt"
 
 
 @dataclass

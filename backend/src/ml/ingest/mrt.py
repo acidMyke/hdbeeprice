@@ -87,7 +87,7 @@ async def fetch_station_det(
 async def ingest_mrt(
     param: IngestParameters,
     mrt_exit_res: IngestReturn[Literal[IngestSources.MRT_EXIT]],
-) -> IngestReturn[Literal[IngestSources.MRT_GEOCODE]]:
+) -> IngestReturn[Literal[IngestSources.MRT]]:
     one_map_client = param.one_map_client
 
     station_names = [
@@ -135,8 +135,10 @@ async def ingest_mrt(
     )
 
     # TODO: Stream these mrt to Main app server
-    save_dataframe_as_parquet(IngestSources.MRT_GEOCODE, mrt_df)
+    save_dataframe_as_parquet(IngestSources.MRT, mrt_df)
 
     return IngestReturn(
-        source=IngestSources.MRT_GEOCODE, dataframe=mrt_df, is_success=True
+        source=IngestSources.MRT,
+        dataframe=mrt_df,
+        is_success=True,
     )

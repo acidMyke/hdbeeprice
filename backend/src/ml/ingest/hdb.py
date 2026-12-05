@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import NAMESPACE_URL, uuid5
 
 import polars as pl
@@ -8,18 +9,14 @@ from ml.ingest.core import (
     IngestSources,
     save_dataframe_as_parquet,
 )
-from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
-from ml.ingest.hdb_info import ingest_hdb_info
-from ml.ingest.hdb_resale import ingest_hdb_resale
 
 
 async def ingest_hdb(
     param: IngestParameters,
-) -> list[IngestReturn]:
-
-    resale_res = await ingest_hdb_resale(param)
-    info_res = await ingest_hdb_info(param)
-
+    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
+    info_res: IngestReturn[Literal[IngestSources.HDB_INFO]],
+    building_res: IngestReturn[Literal[IngestSources.HDB_BUILDING]],
+) -> IngestReturn[Literal[IngestSources.HDB]]:
     normed_steet_blocks = pl.concat(
         [
             info_res.dataframe.select("street_norm", "block_norm"),
@@ -27,7 +24,6 @@ async def ingest_hdb(
         ]
     ).unique()
 
-    building_res = await ingest_hdb_existing_building(param)
     st_cod_blocks = building_res.dataframe.select("st_cod", "block_norm")
 
     streets_df = (
@@ -147,11 +143,10 @@ async def ingest_hdb(
     )
 
     # TODO: Stream these hdb data to Main app server
-    save_dataframe_as_parquet(IngestSources.HDB_GEOCODE, hdb)
+    save_dataframe_as_parquet(IngestSources.HDB, hdb)
 
-    return [
-        resale_res,
-        info_res,
-        building_res,
-        IngestReturn(source=IngestSources.HDB_GEOCODE, is_success=True, dataframe=hdb),
-    ]
+    return IngestReturn(
+        source=IngestSources.HDB,
+        is_success=True,
+        dataframe=hdb,
+    )
