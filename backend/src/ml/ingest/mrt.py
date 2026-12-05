@@ -26,7 +26,7 @@ async def fetch_station_det(one_map_client: OneMapClient, station_name: str):
     )
     try:
         resp = await one_map_client.elastic_search(
-            search_val=station_name, return_geom="N", get_addr_details="N", page_num=1
+            search_val=station_name, return_geom="Y", get_addr_details="Y", page_num=1
         )
         codes: list[str] = []
         lats: list[float] = []
@@ -39,7 +39,7 @@ async def fetch_station_det(one_map_client: OneMapClient, station_name: str):
 
             if base_clean in search_val and (contains_mrt or contains_lrt):
                 matches = STATION_CODE_PATTERN.findall(search_val)
-                if len(matches) > 0:
+                if len(matches) > 0 and item.LATITUDE and item.LONGITUDE:
                     lats.append(float(item.LATITUDE))
                     longs.append(float(item.LONGITUDE))
                 for match in matches:

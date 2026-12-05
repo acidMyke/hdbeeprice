@@ -198,15 +198,15 @@ class OneMapElasticSearchResponseResult(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     SEARCHVAL: str
-    BLK_NO: str
-    ROAD_NAME: str
-    BUILDING: str
-    ADDRESS: str
-    POSTAL: str
-    X: float
-    Y: float
-    LATITUDE: float
-    LONGITUDE: float
+    BLK_NO: str | None = None
+    ROAD_NAME: str | None = None
+    BUILDING: str | None = None
+    ADDRESS: str | None = None
+    POSTAL: str | None = None
+    X: float | None = None
+    Y: float | None = None
+    LATITUDE: float | None = None
+    LONGITUDE: float | None = None
 
 
 class OneMapElasticSearchResponse(BaseModel):
