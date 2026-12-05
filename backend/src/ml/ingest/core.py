@@ -11,7 +11,7 @@ from sqlmodel import Field
 from application.core.datafetcher import DataGovClient, OneMapClient
 from application.core.models import MlIdMixin, MlTimestampMixin
 from application.core.pathings import DATA_PROCESSED_DIR, DATA_RAW_DIR
-from application.features.ml_data.source import IngestSources
+from application.features.ml_data.source import DatasetSpec, IngestSources, SourceSpec
 from ml.client import AppServerCallbackClient
 
 
@@ -70,4 +70,23 @@ async def ensure_raw_dataset(
     if param.should_download(source) or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(await param.data_gov_client.download_dataset(dataset_id))
+    return path
+
+
+async def ensure_datasets_by_spec(
+    param: IngestParameters,
+    source: SourceSpec,
+    dataset: DatasetSpec | None = None,
+) -> Path:
+    if dataset is None:
+        dataset = source.datasets[0]
+        raise ValueError(f"Source {source.id} no datasets")
+
+    if dataset.filename is None:
+        raise ValueError(f"Dataset {dataset.id!r} no filename")
+
+    path = DATA_RAW_DIR / dataset.filename
+    if param.should_download(source.id) or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(await param.data_gov_client.download_dataset(dataset.id))
     return path

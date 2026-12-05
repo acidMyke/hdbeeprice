@@ -3,13 +3,13 @@ from typing import Literal
 import polars as pl
 from sqlmodel import Field
 
-from application.core.datafetcher import HDB_PROPERTY_INFO_ID
+from application.features.ml_data.source import HDB_PROPERTY_INFO_SOURCE_SPEC
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
     IngestSources,
     RawRecordMixin,
-    ensure_raw_dataset,
+    ensure_datasets_by_spec,
     save_dataframe_as_parquet,
 )
 from ml.ingest.plexp import norm_block_expr, norm_street_expr
@@ -35,11 +35,9 @@ yes_no_plexp = [(pl.col(c).cast(pl.String) == "Y").alias(c) for c in yes_no_cols
 async def ingest_hdb_info(
     param: IngestParameters,
 ) -> IngestReturn[Literal[IngestSources.HDB_INFO]]:
-    hdb_property_information_path = await ensure_raw_dataset(
+    hdb_property_information_path = await ensure_datasets_by_spec(
         param,
-        IngestSources.HDB_INFO,
-        HDB_PROPERTY_INFO_ID,
-        "hdb_property_information.csv",
+        HDB_PROPERTY_INFO_SOURCE_SPEC,
     )
 
     info_df = pl.read_csv(hdb_property_information_path, infer_schema_length=10000)

@@ -8,14 +8,14 @@ import polars_hash as plh
 from polars._typing import PolarsDataType
 from sqlmodel import Field
 
-from application.core.datafetcher import RESALE_2015_2016_ID, RESALE_2017_ONWARDS_ID
+from application.features.ml_data.source import HDB_RESALE_SOURCE_SPEC
 from ml.ingest.core import (
     IngestLazyReturn,
     IngestParameters,
     IngestReturn,
     IngestSources,
     RawRecordMixin,
-    ensure_raw_dataset,
+    ensure_datasets_by_spec,
     save_dataframe_as_parquet,
 )
 from ml.ingest.plexp import (
@@ -60,18 +60,16 @@ _schema_overrides: dict[str, PolarsDataType] = {
 async def ingest_hdb_resale(
     param: IngestParameters,
 ) -> IngestReturn[Literal[IngestSources.HDB_RESALE]]:
-    resale_0_data_path = await ensure_raw_dataset(
+    resale_0_data_path = await ensure_datasets_by_spec(
         param,
-        IngestSources.HDB_RESALE,
-        RESALE_2015_2016_ID,
-        "resale_prices_2015_2016.csv",
+        HDB_RESALE_SOURCE_SPEC,
+        HDB_RESALE_SOURCE_SPEC.datasets[0],
     )
     await sleep(0.3)
-    resale_1_data_path = await ensure_raw_dataset(
+    resale_1_data_path = await ensure_datasets_by_spec(
         param,
-        IngestSources.HDB_RESALE,
-        RESALE_2017_ONWARDS_ID,
-        "resale_prices_2017_onwards.csv",
+        HDB_RESALE_SOURCE_SPEC,
+        HDB_RESALE_SOURCE_SPEC.datasets[1],
     )
 
     r_2015 = pl.read_csv(

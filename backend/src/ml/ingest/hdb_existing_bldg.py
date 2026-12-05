@@ -6,14 +6,14 @@ from geoalchemy2 import Geography
 from pydantic import ConfigDict
 from sqlmodel import Field
 
-from application.core.datafetcher import HDB_EXISTING_BUILDING_ID
 from application.core.models import SpatialElement
+from application.features.ml_data.source import HDB_EXISTING_BUILDING_SOURCE_SPEC
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
     IngestSources,
     RawRecordMixin,
-    ensure_raw_dataset,
+    ensure_datasets_by_spec,
     save_dataframe_as_parquet,
 )
 from ml.ingest.plexp import norm_block_expr, norm_postal_expr
@@ -41,11 +41,9 @@ class RawHDBExistingBuilding(RawRecordMixin, table=True):
 async def ingest_hdb_existing_building(
     param: IngestParameters,
 ) -> IngestReturn[Literal[IngestSources.HDB_BUILDING]]:
-    hdb_existing_building_path = await ensure_raw_dataset(
+    hdb_existing_building_path = await ensure_datasets_by_spec(
         param,
-        IngestSources.HDB_BUILDING,
-        HDB_EXISTING_BUILDING_ID,
-        "hdb_existing_building.geojson",
+        HDB_EXISTING_BUILDING_SOURCE_SPEC,
     )
 
     gdf = gpd.read_file(hdb_existing_building_path)
