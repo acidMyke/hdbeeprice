@@ -2,7 +2,11 @@ from uuid import NAMESPACE_URL, uuid5
 
 import polars as pl
 
-from ml.ingest.core import IngestParameters, IngestReturn
+from ml.ingest.core import (
+    IngestParameters,
+    IngestReturn,
+    save_dataframe_as_parquet,
+)
 from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
 from ml.ingest.hdb_info import ingest_hdb_info
 from ml.ingest.hdb_resale import ingest_hdb_resale
@@ -142,7 +146,7 @@ async def ingest_hdb(
     )
 
     # TODO: Stream these hdb data to Main app server
-    # TODO: Save data as paraquet
+    save_dataframe_as_parquet("hdb", hdb)
 
     return [
         resale_res,

@@ -2,8 +2,13 @@ import polars as pl
 from sqlmodel import Field
 
 from application.core.datafetcher import HDB_PROPERTY_INFO_ID
-from application.core.pathings import DATA_RAW_DIR
-from ml.ingest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.ingest.core import (
+    IngestParameters,
+    IngestReturn,
+    RawRecordMixin,
+    ensure_raw_dataset,
+    save_dataframe_as_parquet,
+)
 from ml.ingest.plexp import norm_block_expr, norm_street_expr
 
 
@@ -25,12 +30,12 @@ yes_no_plexp = [(pl.col(c).cast(pl.String) == "Y").alias(c) for c in yes_no_cols
 
 
 async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
-    data_gov_client = param.data_gov_client
-    hdb_property_information = await data_gov_client.download_dataset(
-        HDB_PROPERTY_INFO_ID
+    hdb_property_information_path = await ensure_raw_dataset(
+        param.data_gov_client,
+        HDB_PROPERTY_INFO_ID,
+        "hdb_property_information.csv",
+        need_download=param.need_download,
     )
-    hdb_property_information_path = DATA_RAW_DIR / "hdb_property_information.csv"
-    hdb_property_information_path.write_bytes(hdb_property_information)
 
     info_df = pl.read_csv(hdb_property_information_path, infer_schema_length=10000)
 
@@ -56,7 +61,7 @@ async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these resale transaction to Main app server
-    # TODO: Save data as paraquet
+    save_dataframe_as_parquet("hdb_info", info_df)
 
     return IngestReturn(
         source="hdb_info",

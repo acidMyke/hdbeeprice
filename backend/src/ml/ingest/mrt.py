@@ -5,7 +5,11 @@ from typing import cast
 import polars as pl
 
 from application.core.datafetcher import OneMapClient
-from ml.ingest.core import IngestParameters, IngestReturn
+from ml.ingest.core import (
+    IngestParameters,
+    IngestReturn,
+    save_dataframe_as_parquet,
+)
 
 # MARINE PARADE MRT STATION (TE26) extract TE26
 STATION_CODE_PATTERN = re.compile(
@@ -94,6 +98,6 @@ async def ingest_mrt(
     )
 
     # TODO: Stream these mrt to Main app server
-    # TODO: Save data as paraquet
+    save_dataframe_as_parquet("mrt", mrt_df)
 
     return IngestReturn(source="mrt", dataframe=mrt_df, is_success=True)

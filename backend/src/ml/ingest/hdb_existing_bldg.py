@@ -6,8 +6,13 @@ from sqlmodel import Field
 
 from application.core.datafetcher import HDB_EXISTING_BUILDING_ID
 from application.core.models import SpatialElement
-from application.core.pathings import DATA_RAW_DIR
-from ml.ingest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.ingest.core import (
+    IngestParameters,
+    IngestReturn,
+    RawRecordMixin,
+    ensure_raw_dataset,
+    save_dataframe_as_parquet,
+)
 from ml.ingest.plexp import norm_block_expr, norm_postal_expr
 
 
@@ -31,12 +36,12 @@ class RawHDBExistingBuilding(RawRecordMixin, table=True):
 
 
 async def ingest_hdb_existing_building(param: IngestParameters) -> IngestReturn:
-    data_gov_client = param.data_gov_client
-    hdb_existing_building = await data_gov_client.download_dataset(
-        HDB_EXISTING_BUILDING_ID
+    hdb_existing_building_path = await ensure_raw_dataset(
+        param.data_gov_client,
+        HDB_EXISTING_BUILDING_ID,
+        "hdb_existing_building.geojson",
+        need_download=param.need_download,
     )
-    hdb_existing_building_path = DATA_RAW_DIR / "hdb_existing_building.geojson"
-    hdb_existing_building_path.write_bytes(hdb_existing_building)
 
     gdf = gpd.read_file(hdb_existing_building_path)
     gdf_svy21 = gdf.to_crs(epsg=3414)
@@ -72,7 +77,7 @@ async def ingest_hdb_existing_building(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these building data to Main app server
-    # TODO: Save data as paraquet
+    save_dataframe_as_parquet("hdb_building", bldg_df)
 
     return IngestReturn(
         source="hdb_building",

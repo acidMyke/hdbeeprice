@@ -2,15 +2,21 @@ import geopandas as gpd
 import polars as pl
 
 from application.core.datafetcher import LTA_MRT_EXIT_ID
-from application.core.pathings import DATA_RAW_DIR
-from ml.ingest.core import IngestParameters, IngestReturn
+from ml.ingest.core import (
+    IngestParameters,
+    IngestReturn,
+    ensure_raw_dataset,
+    save_dataframe_as_parquet,
+)
 
 
 async def ingest_mrt_exits(param: IngestParameters) -> IngestReturn:
-    data_gov_client = param.data_gov_client
-    mrt_exits = await data_gov_client.download_dataset(LTA_MRT_EXIT_ID)
-    mrt_exits_path = DATA_RAW_DIR / "mrt_exits.geojson"
-    mrt_exits_path.write_bytes(mrt_exits)
+    mrt_exits_path = await ensure_raw_dataset(
+        param.data_gov_client,
+        LTA_MRT_EXIT_ID,
+        "mrt_exits.geojson",
+        need_download=param.need_download,
+    )
 
     gdf = gpd.read_file(mrt_exits_path)
     gdf = gdf[gdf.geometry.notna() & ~gdf.geometry.is_empty]
@@ -25,6 +31,6 @@ async def ingest_mrt_exits(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these mrt exits to Main app server
-    # TODO: Save data as paraquet
+    save_dataframe_as_parquet("mrt_exits", df)
 
     return IngestReturn(source="mrt_exits", is_success=True, dataframe=df)

@@ -7,8 +7,13 @@ from polars._typing import PolarsDataType
 from sqlmodel import Field
 
 from application.core.datafetcher import RESALE_2015_2016_ID, RESALE_2017_ONWARDS_ID
-from application.core.pathings import DATA_RAW_DIR
-from ml.ingest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.ingest.core import (
+    IngestParameters,
+    IngestReturn,
+    RawRecordMixin,
+    ensure_raw_dataset,
+    save_dataframe_as_parquet,
+)
 from ml.ingest.plexp import norm_block_expr, norm_street_expr
 
 
@@ -44,22 +49,25 @@ _schema_overrides: dict[str, PolarsDataType] = {
 
 
 async def ingest_hdb_resale(param: IngestParameters) -> IngestReturn:
-    data_gov_client = param.data_gov_client
-    resale_2015_2016_data = await data_gov_client.download_dataset(RESALE_2015_2016_ID)
-    resale_0_data_path = DATA_RAW_DIR / "resale_prices_2015_2016.csv"
-    resale_0_data_path.write_bytes(resale_2015_2016_data)
-    await sleep(0.3)
-    resale_2017_onwards_data = await data_gov_client.download_dataset(
-        RESALE_2017_ONWARDS_ID
+    resale_0_data_path = await ensure_raw_dataset(
+        param.data_gov_client,
+        RESALE_2015_2016_ID,
+        "resale_prices_2015_2016.csv",
+        need_download=param.need_download,
     )
-    resale_1_data_path = DATA_RAW_DIR / "resale_prices_2017_onwards.csv"
-    resale_1_data_path.write_bytes(resale_2017_onwards_data)
+    await sleep(0.3)
+    resale_1_data_path = await ensure_raw_dataset(
+        param.data_gov_client,
+        RESALE_2017_ONWARDS_ID,
+        "resale_prices_2017_onwards.csv",
+        need_download=param.need_download,
+    )
 
     r_2015 = pl.read_csv(
         resale_0_data_path, schema_overrides=_schema_overrides
     ).with_columns(pl.lit("resale_2015_2016").alias("source_dataset"))
     r_2017 = pl.read_csv(
-        resale_2017_onwards_data, schema_overrides=_schema_overrides
+        resale_1_data_path, schema_overrides=_schema_overrides
     ).with_columns(pl.lit("resale_2017_onwards").alias("source_dataset"))
 
     resale_df = pl.concat([r_2015, r_2017], how="vertical").with_columns(
@@ -68,7 +76,7 @@ async def ingest_hdb_resale(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these resale transaction to Main app server
-    # TODO: Save data as paraquet
+    save_dataframe_as_parquet("hdb_resale", resale_df)
 
     return IngestReturn(
         source="hdb_resale",

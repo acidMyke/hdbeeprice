@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from polars import DataFrame
@@ -9,6 +10,7 @@ from sqlmodel import Field
 
 from application.core.datafetcher import DataGovClient, OneMapClient
 from application.core.models import MlIdMixin, MlTimestampMixin
+from application.core.pathings import DATA_PROCESSED_DIR, DATA_RAW_DIR
 from ml.client import AppServerCallbackClient
 
 
@@ -34,3 +36,24 @@ class IngestReturn:
     source: str
     dataframe: DataFrame
     is_success: bool = False
+
+
+def save_dataframe_as_parquet(source: str, dataframe: DataFrame) -> Path:
+    path = DATA_PROCESSED_DIR / f"{source}.parquet"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    dataframe.write_parquet(path)
+    return path
+
+
+async def ensure_raw_dataset(
+    data_gov_client: DataGovClient,
+    dataset_id: str,
+    filename: str,
+    *,
+    need_download: bool,
+) -> Path:
+    path = DATA_RAW_DIR / filename
+    if need_download or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(await data_gov_client.download_dataset(dataset_id))
+    return path
