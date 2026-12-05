@@ -3,8 +3,8 @@ from sqlmodel import Field
 
 from application.core.datafetcher import HDB_PROPERTY_INFO_ID
 from application.core.pathings import DATA_RAW_DIR
-from ml.injest.core import IngestParameters, IngestReturn, RawRecordMixin
-from ml.injest.plexp import norm_block_expr, norm_street_expr
+from ml.ingest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.ingest.plexp import norm_block_expr, norm_street_expr
 
 
 # hdb_property_information.csv

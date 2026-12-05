@@ -7,8 +7,8 @@ from sqlmodel import Field
 from application.core.datafetcher import HDB_EXISTING_BUILDING_ID
 from application.core.models import SpatialElement
 from application.core.pathings import DATA_RAW_DIR
-from ml.injest.core import IngestParameters, IngestReturn, RawRecordMixin
-from ml.injest.plexp import norm_block_expr, norm_postal_expr
+from ml.ingest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.ingest.plexp import norm_block_expr, norm_postal_expr
 
 
 class RawHDBExistingBuilding(RawRecordMixin, table=True):

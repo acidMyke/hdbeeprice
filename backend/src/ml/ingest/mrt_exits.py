@@ -3,7 +3,7 @@ import polars as pl
 
 from application.core.datafetcher import LTA_MRT_EXIT_ID
 from application.core.pathings import DATA_RAW_DIR
-from ml.injest.core import IngestParameters, IngestReturn
+from ml.ingest.core import IngestParameters, IngestReturn
 
 
 async def ingest_mrt_exits(param: IngestParameters) -> IngestReturn:

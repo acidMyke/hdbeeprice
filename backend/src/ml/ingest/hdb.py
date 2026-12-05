@@ -2,10 +2,10 @@ from uuid import NAMESPACE_URL, uuid5
 
 import polars as pl
 
-from ml.injest.core import IngestParameters, IngestReturn
-from ml.injest.hdb_existing_bldg import ingest_hdb_existing_building
-from ml.injest.hdb_info import ingest_hdb_info
-from ml.injest.hdb_resale import ingest_hdb_resale
+from ml.ingest.core import IngestParameters, IngestReturn
+from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
+from ml.ingest.hdb_info import ingest_hdb_info
+from ml.ingest.hdb_resale import ingest_hdb_resale
 
 
 async def ingest_hdb(

@@ -8,8 +8,8 @@ from sqlmodel import Field
 
 from application.core.datafetcher import RESALE_2015_2016_ID, RESALE_2017_ONWARDS_ID
 from application.core.pathings import DATA_RAW_DIR
-from ml.injest.core import IngestParameters, IngestReturn, RawRecordMixin
-from ml.injest.plexp import norm_block_expr, norm_street_expr
+from ml.ingest.core import IngestParameters, IngestReturn, RawRecordMixin
+from ml.ingest.plexp import norm_block_expr, norm_street_expr
 
 
 # resale_prices_2015_2016.csv & resale_prices_2017_onwards.csv

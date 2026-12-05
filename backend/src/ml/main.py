@@ -23,8 +23,8 @@ async def process_jobs(client: AppServerCallbackClient):
             if job_det is None:
                 raise SystemExit()
 
-            if job_det.job_type == "inject":
-                from ml.injest.main import run_ingest
+            if job_det.job_type == "ingest":
+                from ml.ingest.main import run_ingest
 
                 await run_ingest(client, job_det)
             # TODO: run job

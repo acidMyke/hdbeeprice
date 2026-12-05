@@ -1,10 +1,10 @@
 from application.core.datafetcher import DataGovClient, OneMapClient
 from application.features.ml_worker.models import ClaimJobResponse
 from ml.client import AppServerCallbackClient
-from ml.injest.core import IngestParameters
-from ml.injest.hdb import ingest_hdb
-from ml.injest.mrt import ingest_mrt
-from ml.injest.mrt_exits import ingest_mrt_exits
+from ml.ingest.core import IngestParameters
+from ml.ingest.hdb import ingest_hdb
+from ml.ingest.mrt import ingest_mrt
+from ml.ingest.mrt_exits import ingest_mrt_exits
 
 
 async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResponse):

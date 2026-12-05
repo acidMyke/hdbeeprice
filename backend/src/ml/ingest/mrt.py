@@ -5,7 +5,7 @@ from typing import cast
 import polars as pl
 
 from application.core.datafetcher import OneMapClient
-from ml.injest.core import IngestParameters, IngestReturn
+from ml.ingest.core import IngestParameters, IngestReturn
 
 # MARINE PARADE MRT STATION (TE26) extract TE26
 STATION_CODE_PATTERN = re.compile(
