@@ -8,7 +8,7 @@ class FeatureSpec:
 
     # Data definition
     dtype: Literal["numerical", "categorical"]
-    source: Literal["raw", "eng"]
+    source: Literal["raw", "eng"] = "eng"
 
     # For humans only
     unit: str | None = None
@@ -20,19 +20,16 @@ HDB_RESALE_FEATURE_SPECS: Final[tuple[FeatureSpec, ...]] = (
     FeatureSpec(
         id="transaction_month",
         dtype="numerical",
-        source="eng",
         unit="month",
     ),
     FeatureSpec(
         id="transaction_year",
         dtype="numerical",
-        source="eng",
         unit="year",
     ),
     FeatureSpec(
         id="transaction_quarter",
         dtype="numerical",
-        source="eng",
         unit="quarter",
     ),
     FeatureSpec(
@@ -48,7 +45,6 @@ HDB_RESALE_FEATURE_SPECS: Final[tuple[FeatureSpec, ...]] = (
     FeatureSpec(
         id="storey_mid",
         dtype="numerical",
-        source="eng",
         unit="storey",
     ),
     FeatureSpec(
@@ -71,7 +67,84 @@ HDB_RESALE_FEATURE_SPECS: Final[tuple[FeatureSpec, ...]] = (
     FeatureSpec(
         id="remaining_lease_years",
         dtype="numerical",
-        source="eng",
         unit="years",
+    ),
+    FeatureSpec(
+        id="block_latitude",
+        dtype="numerical",
+        unit="degrees",
+    ),
+    FeatureSpec(
+        id="block_longitude",
+        dtype="numerical",
+        unit="degrees",
+    ),
+)
+
+MRT__FEATURE_SPECS = (
+    FeatureSpec(
+        id="distance_to_nearest_mrt",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_lrt",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_interchange",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="mrt_station_count_1km",
+        dtype="numerical",
+        unit="count",
+    ),
+    FeatureSpec(
+        id="mrt_line_count_1km",
+        dtype="numerical",
+        unit="count",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_nsl",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_ewl",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_nel",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_ccl",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_dtl",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_tel",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_jrl",
+        dtype="numerical",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="distance_to_nearest_mrt_crl",
+        dtype="numerical",
+        unit="m",
     ),
 )

@@ -168,8 +168,8 @@ async def clean_hdb_resale(
         "year_completed",
         "max_floor_lvl",
         "postal_code",
-        "latitude",
-        "longitude",
+        "block_latitude",
+        "block_longitude",
         "geocode_source",
     )
     resale_lf = resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
