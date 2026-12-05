@@ -7,6 +7,7 @@ import polars as pl
 
 from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
+from application.features.ml_data.source import MRT_SOURCE_SPEC
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
@@ -99,17 +100,18 @@ async def ingest_mrt(
     ]
 
     cache = _read_station_cache()
-    missing_stations = [name for name in station_names if name not in cache]
+    if param.should_download(MRT_SOURCE_SPEC.id):
+        missing_stations = [name for name in station_names if name not in cache]
 
-    fetched = await asyncio.gather(
-        *[fetch_station_det(one_map_client, name) for name in missing_stations]
-    )
+        fetched = await asyncio.gather(
+            *[fetch_station_det(one_map_client, name) for name in missing_stations]
+        )
 
-    for name, result in zip(missing_stations, fetched):
-        if result is not None:
-            cache[name] = result
+        for name, result in zip(missing_stations, fetched):
+            if result is not None:
+                cache[name] = result
 
-    _write_station_cache(cache)
+        _write_station_cache(cache)
 
     empty_station = {"station_codes": [], "station_lats": [], "station_longs": []}
     station_results = [

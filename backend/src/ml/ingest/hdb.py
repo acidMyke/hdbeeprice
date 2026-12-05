@@ -7,6 +7,7 @@ import polars_hash as plh
 
 from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
+from application.features.ml_data.source import HDB_SOURCE_SPEC
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
@@ -86,24 +87,25 @@ async def _geocode_unverified_blocks(
     cache = _read_block_cache()
     targets = [(str(block), str(street)) for block, street in blocks_df.iter_rows()]
 
-    missing_targets = [
-        (block, street)
-        for block, street in targets
-        if _block_street(block, street) not in cache
-    ]
-
-    fetched = await asyncio.gather(
-        *[
-            fetch_block_det(param.one_map_client, block, street)
-            for block, street in missing_targets
+    if param.should_download(HDB_SOURCE_SPEC.id):
+        missing_targets = [
+            (block, street)
+            for block, street in targets
+            if _block_street(block, street) not in cache
         ]
-    )
 
-    for (block, street), result in zip(missing_targets, fetched):
-        if result is not None:
-            cache[_block_street(block, street)] = result
+        fetched = await asyncio.gather(
+            *[
+                fetch_block_det(param.one_map_client, block, street)
+                for block, street in missing_targets
+            ]
+        )
 
-    _write_block_cache(cache)
+        for (block, street), result in zip(missing_targets, fetched):
+            if result is not None:
+                cache[_block_street(block, street)] = result
+
+        _write_block_cache(cache)
 
     rows = [
         cache[_block_street(block, street)]
