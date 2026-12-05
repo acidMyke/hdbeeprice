@@ -28,6 +28,7 @@ from application.features.admin_auth.service import (
     create_admin_session,
     issue_admin_ephemeral_token,
     revoke_admin_session,
+    send_admin_login_otp_email,
     send_admin_registration_otp_email,
     verify_admin_otp,
 )
@@ -125,6 +126,9 @@ def login_admin(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
         )
 
+    otp_code = create_admin_otp(db, payload.email)
+    db.commit()
+
     issue_admin_ephemeral_token(
         response,
         AdminEphemeralTokenData(
@@ -133,6 +137,12 @@ def login_admin(
             name=admin.name,
             admin_id=admin.id,
         ),
+    )
+
+    send_admin_login_otp_email(
+        otp_code=otp_code,
+        recipient_name=admin.name,
+        recipient_email=admin.email.lower().strip(),
     )
 
 

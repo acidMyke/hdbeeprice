@@ -17,7 +17,10 @@ from application.core.security import (
 from application.core.settings.security import security_settings
 from application.features.admin.models import Admin
 from application.features.admin.service import get_admin_by_email
-from application.features.admin_auth.emails import build_admin_registration_otp_email
+from application.features.admin_auth.emails import (
+    build_admin_login_otp_email,
+    build_admin_registration_otp_email,
+)
 from application.features.admin_auth.models import (
     AdminEphemeralTokenData,
     AdminOtp,
@@ -133,6 +136,22 @@ def send_admin_registration_otp_email(
 ) -> None:
     send_email_sync(
         build_admin_registration_otp_email(
+            recipient_email=recipient_email,
+            otp_code=otp_code,
+            otp_validity_minutes=security_settings.OTP_MAX_AGE_MINUTE,
+        )
+    )
+
+
+def send_admin_login_otp_email(
+    *,
+    recipient_name: str,
+    recipient_email: str,
+    otp_code: str,
+) -> None:
+    send_email_sync(
+        build_admin_login_otp_email(
+            recipient_name=recipient_name,
             recipient_email=recipient_email,
             otp_code=otp_code,
             otp_validity_minutes=security_settings.OTP_MAX_AGE_MINUTE,
