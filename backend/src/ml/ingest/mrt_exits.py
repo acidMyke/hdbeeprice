@@ -37,5 +37,4 @@ async def ingest_mrt_exits(
 
     # TODO: Stream these mrt exits to Main app server
     save_dataframe_as_parquet(IngestSources.MRT_EXIT, df)
-
-    return IngestReturn(source=IngestSources.MRT_EXIT, is_success=True, dataframe=df)
+    return IngestReturn(IngestSources.MRT_EXIT, df)

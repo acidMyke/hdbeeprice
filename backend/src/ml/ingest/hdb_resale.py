@@ -10,6 +10,7 @@ from sqlmodel import Field
 
 from application.core.datafetcher import RESALE_2015_2016_ID, RESALE_2017_ONWARDS_ID
 from ml.ingest.core import (
+    IngestLazyReturn,
     IngestParameters,
     IngestReturn,
     IngestSources,
@@ -87,12 +88,7 @@ async def ingest_hdb_resale(
 
     # TODO: Stream these resale transaction to Main app server
     save_dataframe_as_parquet(IngestSources.HDB_RESALE, resale_df)
-
-    return IngestReturn(
-        source=IngestSources.HDB_RESALE,
-        is_success=True,
-        dataframe=resale_df,
-    )
+    return IngestReturn(IngestSources.HDB_RESALE, resale_df)
 
 
 TXN_KEY_COLS = [
@@ -113,7 +109,7 @@ async def clean_hdb_resale(
     param: IngestParameters,
     resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
     hdb_res: IngestReturn[Literal[IngestSources.HDB]],
-) -> IngestReturn[Literal[IngestSources.CLEANED_HDB_RESALE]]:
+) -> IngestLazyReturn[Literal[IngestSources.HDB_RESALE_CLEAN]]:
     resale_lf = resale_res.dataframe.lazy()
     story_rage_expr = pl.col("storey_range").cast(pl.String).str.strip_chars().str
     storey_min_expr = story_rage_expr.extract(r"^(\d+)\s+TO\s+\d+$", 1).cast(pl.Int32)
@@ -166,9 +162,20 @@ async def clean_hdb_resale(
         hash_expr.alias("transaction_hash"),
     )
 
-    # TODO: left join with hdb_res.dataframe
+    # left join with hdb_res.dataframe
+    hdb_lf = hdb_res.dataframe.lazy().select(
+        pl.col("id").alias("building_id"),
+        "block_norm",
+        "street_norm",
+        "year_completed",
+        "max_floor_lvl",
+        "postal_code",
+        "latitude",
+        "longitude",
+        "geocode_source",
+    )
+    resale_lf = resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
 
-    cleaned_resale_df = await resale_lf.collect_async()
-    save_dataframe_as_parquet(IngestSources.CLEANED_HDB_RESALE, cleaned_resale_df)
+    save_dataframe_as_parquet(IngestSources.HDB_RESALE_CLEAN, resale_lf)
 
-    return IngestReturn(IngestSources.CLEANED_HDB_RESALE, cleaned_resale_df, True)
+    return IngestLazyReturn(IngestSources.HDB_RESALE_CLEAN)

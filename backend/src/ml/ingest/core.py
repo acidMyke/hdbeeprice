@@ -4,7 +4,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from polars import DataFrame
+from polars import DataFrame, LazyFrame
 from pydantic import AwareDatetime
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field
@@ -31,7 +31,7 @@ class IngestSources(StrEnum):
     HDB = "hdb"
     MRT_EXIT = "mrt_exit"
     MRT = "mrt"
-    CLEANED_HDB_RESALE = "cleaned_hdb_resale"
+    HDB_RESALE_CLEAN = "hdb_resale_clean"
 
 
 @dataclass
@@ -48,16 +48,25 @@ class IngestParameters:
 
 
 @dataclass
-class IngestReturn[T: str = IngestSources]:
+class IngestLazyReturn[T: str = IngestSources]:
     source: T
+
+
+@dataclass
+class IngestReturn[T: str = IngestSources](IngestLazyReturn[T]):
     dataframe: DataFrame
-    is_success: bool = False
 
 
-def save_dataframe_as_parquet(source: IngestSources, dataframe: DataFrame) -> Path:
+def save_dataframe_as_parquet(
+    source: IngestSources,
+    someframe: DataFrame | LazyFrame,
+) -> Path:
     path = DATA_PROCESSED_DIR / f"{source}.parquet"
     path.parent.mkdir(parents=True, exist_ok=True)
-    dataframe.write_parquet(path)
+    if isinstance(someframe, DataFrame):
+        someframe.write_parquet(path, mkdir=True)
+    elif isinstance(someframe, LazyFrame):
+        someframe.sink_parquet(path, mkdir=True)
     return path
 
 

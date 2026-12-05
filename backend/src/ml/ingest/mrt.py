@@ -136,9 +136,4 @@ async def ingest_mrt(
 
     # TODO: Stream these mrt to Main app server
     save_dataframe_as_parquet(IngestSources.MRT, mrt_df)
-
-    return IngestReturn(
-        source=IngestSources.MRT,
-        dataframe=mrt_df,
-        is_success=True,
-    )
+    return IngestReturn(IngestSources.MRT, mrt_df)

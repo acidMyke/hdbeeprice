@@ -67,9 +67,4 @@ async def ingest_hdb_info(
 
     # TODO: Stream these resale transaction to Main app server
     save_dataframe_as_parquet(IngestSources.HDB_INFO, info_df)
-
-    return IngestReturn(
-        source=IngestSources.HDB_INFO,
-        is_success=True,
-        dataframe=info_df,
-    )
+    return IngestReturn(IngestSources.HDB_INFO, info_df)

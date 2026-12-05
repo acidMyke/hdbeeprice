@@ -83,9 +83,4 @@ async def ingest_hdb_existing_building(
 
     # TODO: Stream these building data to Main app server
     save_dataframe_as_parquet(IngestSources.HDB_BUILDING, bldg_df)
-
-    return IngestReturn(
-        source=IngestSources.HDB_BUILDING,
-        is_success=True,
-        dataframe=bldg_df,
-    )
+    return IngestReturn(IngestSources.HDB_BUILDING, bldg_df)

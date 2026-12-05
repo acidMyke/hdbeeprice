@@ -271,13 +271,8 @@ async def ingest_hdb(
         separator=":",
     )
     stable_id_expr = key_cols_expr.uuidhash.uuid5(plh.UUIDNamespace.URL)
-    hdb = hdb_with_coord_df.with_columns(stable_id_expr.alias("id"))
+    hdb_df = hdb_with_coord_df.with_columns(stable_id_expr.alias("id"))
 
     # TODO: Stream these hdb data to Main app server
-    save_dataframe_as_parquet(IngestSources.HDB, hdb)
-
-    return IngestReturn(
-        source=IngestSources.HDB,
-        is_success=True,
-        dataframe=hdb,
-    )
+    save_dataframe_as_parquet(IngestSources.HDB, hdb_df)
+    return IngestReturn(IngestSources.HDB, hdb_df)
