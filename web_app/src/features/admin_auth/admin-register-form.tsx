@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import {
@@ -13,6 +14,7 @@ import { queryClient } from '@/lib/query';
 
 type AdminRegisterFormProps = {
   navigateToDash: () => any;
+  navigateToLogin: () => any;
 };
 
 export function AdminRegisterForm({ navigateToDash }: AdminRegisterFormProps) {
@@ -67,6 +69,12 @@ function StepZeroForm({ nextStep }: AdminRegisterCommonProps) {
             </form.SubmitButton>
           </form.AppForm>
         </form>
+        <div className='text-center text-sm text-muted-foreground'>
+          Already have an admin account?{' '}
+          <Link to='/admin/login' className='font-medium text-foreground underline underline-offset-4'>
+            Sign in
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );

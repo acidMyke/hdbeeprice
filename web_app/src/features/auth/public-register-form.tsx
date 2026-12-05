@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 import { usePostAuthApiAuthRegister, useSetGetAuthApiAuthMeQueryData } from '@/api/generated/client';
@@ -75,6 +76,13 @@ export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormPr
             </form.SubmitButton>
           </form.AppForm>
         </form>
+
+        <p className='mt-4 text-center text-sm text-muted-foreground'>
+          Already have an account?{' '}
+          <Link to='/login' className='font-medium text-foreground underline underline-offset-4'>
+            Sign in
+          </Link>
+        </p>
       </CardContent>
     </Card>
   );

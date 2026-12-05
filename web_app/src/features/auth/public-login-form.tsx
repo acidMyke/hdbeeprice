@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 import {
@@ -62,6 +63,12 @@ export function PublicLoginForm({ navigateToHome, navigateToVerifyOtp }: PublicL
             </form.SubmitButton>
           </form.AppForm>
         </form>
+        <div className='text-center text-sm text-muted-foreground'>
+          Don't have an account?{' '}
+          <Link to='/register' className='font-medium text-foreground underline underline-offset-4'>
+            Create one
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );
