@@ -23,6 +23,8 @@ class DatasourceSettings(BaseAppSettings):
     ONEMAP_API_BASE: str = "https://www.onemap.gov.sg"
     ONEMAP_API_EMAIL: str | None = None
     ONEMAP_API_PASSWORD: str | None = None
+    ONEMAP_API_PRESET_TOKEN: str | None = None
+    ONEMAP_API_HAS_TOKEN_GATEWAY: bool = False
 
     @property
     def is_data_gov_configured(self) -> bool:
@@ -36,7 +38,11 @@ class DatasourceSettings(BaseAppSettings):
 
     @property
     def is_onemap_configured(self) -> bool:
-        return bool(self.ONEMAP_API_EMAIL) and bool(self.ONEMAP_API_PASSWORD)
+        return (
+            (bool(self.ONEMAP_API_EMAIL) and bool(self.ONEMAP_API_PASSWORD))
+            or bool(self.ONEMAP_API_PRESET_TOKEN)
+            or bool(self.ONEMAP_API_HAS_TOKEN_GATEWAY)
+        )
 
     @property
     def onemap_credentials(self) -> tuple[str, str]:

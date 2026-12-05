@@ -224,8 +224,14 @@ class OneMapClient(BaseHTTPClient):
             rate_limiter=AsyncLimiter(250, 60),
         )
 
-        self._access_token: str | None = None
-        self._token_expires_at: float = 0
+        if datasource_settings.ONEMAP_API_PRESET_TOKEN:
+            self._access_token: str | None = datasource_settings.ONEMAP_API_PRESET_TOKEN
+            self._token_expires_at = monotonic() + 3600
+            self._last_token_req_at = 0.0
+        else:
+            self._access_token = None
+            self._token_expires_at = 0.0
+            self._last_token_req_at = 0.0
         self._token_lock = Lock()
 
     async def authenticate(self) -> str:
@@ -235,7 +241,7 @@ class OneMapClient(BaseHTTPClient):
 
             email, password = datasource_settings.onemap_credentials
             payload = {"email": email, "password": password}
-            response = await super().request("POST", ONEMAP_AUTH_PATH, data=payload)
+            response = await super().request("POST", ONEMAP_AUTH_PATH, json=payload)
 
             result = response.json()
             token = result.get("access_token")
@@ -244,16 +250,30 @@ class OneMapClient(BaseHTTPClient):
                 raise Exception(f"OneMap authentication failed: {result}")
 
             self._access_token = token
+            self._last_token_req_at = monotonic()
             self._token_expires_at = monotonic() + ONEMAP_TOKEN_TTL_SECONDS - 60
             return token
 
     async def request(self, method: str, path: str, **kwargs: Any) -> Response:
-        token = await self.authenticate()
+        for attempt in range(2):
+            headers = kwargs.pop("headers", {})
+            if not datasource_settings.ONEMAP_API_HAS_TOKEN_GATEWAY:
+                token = await self.authenticate()
+                headers["Authorization"] = token
 
-        headers = kwargs.pop("headers", {})
-        headers["Authorization"] = token
-
-        return await super().request(method, path, headers=headers, **kwargs)
+            try:
+                return await super().request(method, path, headers=headers, **kwargs)
+            except HTTPStatusError as exc:
+                seconds_since_last_token = monotonic() - self._last_token_req_at
+                if (
+                    exc.response.status_code not in (401, 403)
+                    or seconds_since_last_token < 3600
+                    or datasource_settings.ONEMAP_API_HAS_TOKEN_GATEWAY
+                ):
+                    raise
+            except:
+                raise
+        raise Exception("Impossible code")
 
     async def get(self, path: str, **kwargs: Any) -> Response:
         return await self.request("GET", path, **kwargs)
