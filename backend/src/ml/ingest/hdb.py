@@ -5,6 +5,7 @@ import polars as pl
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
+    IngestSources,
     save_dataframe_as_parquet,
 )
 from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
@@ -146,11 +147,11 @@ async def ingest_hdb(
     )
 
     # TODO: Stream these hdb data to Main app server
-    save_dataframe_as_parquet("hdb", hdb)
+    save_dataframe_as_parquet(IngestSources.HDB_GEOCODE, hdb)
 
     return [
         resale_res,
         info_res,
         building_res,
-        IngestReturn(source="hdb", is_success=True, dataframe=hdb),
+        IngestReturn(source=IngestSources.HDB_GEOCODE, is_success=True, dataframe=hdb),
     ]

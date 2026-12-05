@@ -1,3 +1,5 @@
+from typing import Literal
+
 import geopandas as gpd
 import polars as pl
 from geoalchemy2 import Geography
@@ -9,6 +11,7 @@ from application.core.models import SpatialElement
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
+    IngestSources,
     RawRecordMixin,
     ensure_raw_dataset,
     save_dataframe_as_parquet,
@@ -35,10 +38,12 @@ class RawHDBExistingBuilding(RawRecordMixin, table=True):
     entity_id: int | None = Field(default=None)
 
 
-async def ingest_hdb_existing_building(param: IngestParameters) -> IngestReturn:
+async def ingest_hdb_existing_building(
+    param: IngestParameters,
+) -> IngestReturn[Literal[IngestSources.HDB_BUILDING]]:
     hdb_existing_building_path = await ensure_raw_dataset(
         param,
-        "hdb_building",
+        IngestSources.HDB_BUILDING,
         HDB_EXISTING_BUILDING_ID,
         "hdb_existing_building.geojson",
     )
@@ -77,10 +82,10 @@ async def ingest_hdb_existing_building(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these building data to Main app server
-    save_dataframe_as_parquet("hdb_building", bldg_df)
+    save_dataframe_as_parquet(IngestSources.HDB_BUILDING, bldg_df)
 
     return IngestReturn(
-        source="hdb_building",
+        source=IngestSources.HDB_BUILDING,
         is_success=True,
         dataframe=bldg_df,
     )

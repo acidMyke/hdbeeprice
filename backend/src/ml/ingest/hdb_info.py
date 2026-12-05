@@ -1,3 +1,5 @@
+from typing import Literal
+
 import polars as pl
 from sqlmodel import Field
 
@@ -5,6 +7,7 @@ from application.core.datafetcher import HDB_PROPERTY_INFO_ID
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
+    IngestSources,
     RawRecordMixin,
     ensure_raw_dataset,
     save_dataframe_as_parquet,
@@ -29,10 +32,12 @@ yes_no_cols = ["residential", "commercial", "market_hawker", "multistorey_carpar
 yes_no_plexp = [(pl.col(c).cast(pl.String) == "Y").alias(c) for c in yes_no_cols]
 
 
-async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
+async def ingest_hdb_info(
+    param: IngestParameters,
+) -> IngestReturn[Literal[IngestSources.HDB_INFO]]:
     hdb_property_information_path = await ensure_raw_dataset(
         param,
-        "hdb_info",
+        IngestSources.HDB_INFO,
         HDB_PROPERTY_INFO_ID,
         "hdb_property_information.csv",
     )
@@ -61,10 +66,10 @@ async def ingest_hdb_info(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these resale transaction to Main app server
-    save_dataframe_as_parquet("hdb_info", info_df)
+    save_dataframe_as_parquet(IngestSources.HDB_INFO, info_df)
 
     return IngestReturn(
-        source="hdb_info",
+        source=IngestSources.HDB_INFO,
         is_success=True,
         dataframe=info_df,
     )

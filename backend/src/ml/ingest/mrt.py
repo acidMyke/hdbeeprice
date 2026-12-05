@@ -1,7 +1,7 @@
 import asyncio
 import json
 import re
-from typing import cast
+from typing import Literal, cast
 
 import polars as pl
 
@@ -10,6 +10,7 @@ from application.core.pathings import DATA_RAW_DIR
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
+    IngestSources,
     save_dataframe_as_parquet,
 )
 
@@ -84,8 +85,9 @@ async def fetch_station_det(
 
 
 async def ingest_mrt(
-    param: IngestParameters, mrt_exit_res: IngestReturn
-) -> IngestReturn:
+    param: IngestParameters,
+    mrt_exit_res: IngestReturn[Literal[IngestSources.MRT_EXIT]],
+) -> IngestReturn[Literal[IngestSources.MRT_GEOCODE]]:
     one_map_client = param.one_map_client
 
     station_names = [
@@ -133,6 +135,8 @@ async def ingest_mrt(
     )
 
     # TODO: Stream these mrt to Main app server
-    save_dataframe_as_parquet("mrt", mrt_df)
+    save_dataframe_as_parquet(IngestSources.MRT_GEOCODE, mrt_df)
 
-    return IngestReturn(source="mrt", dataframe=mrt_df, is_success=True)
+    return IngestReturn(
+        source=IngestSources.MRT_GEOCODE, dataframe=mrt_df, is_success=True
+    )

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -23,27 +24,36 @@ class RawRecordMixin(MlIdMixin, MlTimestampMixin):
     payload: dict[str, Any] = Field(sa_type=JSONB, nullable=False)
 
 
+class IngestSources(StrEnum):
+    HDB_BUILDING = "hdb_building"
+    HDB_INFO = "hdb_info"
+    HDB_RESALE = "hdb_resale"
+    HDB_GEOCODE = "hdb_geocode"
+    MRT_EXIT = "mrt_exit"
+    MRT_GEOCODE = "mrt"
+
+
 @dataclass
 class IngestParameters:
     callback_client: AppServerCallbackClient
     data_gov_client: DataGovClient
     one_map_client: OneMapClient
-    need_download: bool | dict[str, bool] = True
+    need_download: bool | dict[IngestSources, bool] = True
 
-    def should_download(self, source: str) -> bool:
+    def should_download(self, source: IngestSources) -> bool:
         if isinstance(self.need_download, dict):
             return bool(self.need_download.get(source, True))
         return bool(self.need_download)
 
 
 @dataclass
-class IngestReturn:
-    source: str
+class IngestReturn[T: str = IngestSources]:
+    source: T
     dataframe: DataFrame
     is_success: bool = False
 
 
-def save_dataframe_as_parquet(source: str, dataframe: DataFrame) -> Path:
+def save_dataframe_as_parquet(source: IngestSources, dataframe: DataFrame) -> Path:
     path = DATA_PROCESSED_DIR / f"{source}.parquet"
     path.parent.mkdir(parents=True, exist_ok=True)
     dataframe.write_parquet(path)
@@ -52,7 +62,7 @@ def save_dataframe_as_parquet(source: str, dataframe: DataFrame) -> Path:
 
 async def ensure_raw_dataset(
     param: IngestParameters,
-    source: str,
+    source: IngestSources,
     dataset_id: str,
     filename: str,
 ) -> Path:

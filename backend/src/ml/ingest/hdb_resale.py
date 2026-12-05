@@ -1,6 +1,7 @@
 from asyncio import sleep
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 import polars as pl
 from polars._typing import PolarsDataType
@@ -10,6 +11,7 @@ from application.core.datafetcher import RESALE_2015_2016_ID, RESALE_2017_ONWARD
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
+    IngestSources,
     RawRecordMixin,
     ensure_raw_dataset,
     save_dataframe_as_parquet,
@@ -48,17 +50,19 @@ _schema_overrides: dict[str, PolarsDataType] = {
 }
 
 
-async def ingest_hdb_resale(param: IngestParameters) -> IngestReturn:
+async def ingest_hdb_resale(
+    param: IngestParameters,
+) -> IngestReturn[Literal[IngestSources.HDB_RESALE]]:
     resale_0_data_path = await ensure_raw_dataset(
         param,
-        "hdb_resale",
+        IngestSources.HDB_RESALE,
         RESALE_2015_2016_ID,
         "resale_prices_2015_2016.csv",
     )
     await sleep(0.3)
     resale_1_data_path = await ensure_raw_dataset(
         param,
-        "hdb_resale",
+        IngestSources.HDB_RESALE,
         RESALE_2017_ONWARDS_ID,
         "resale_prices_2017_onwards.csv",
     )
@@ -76,10 +80,10 @@ async def ingest_hdb_resale(param: IngestParameters) -> IngestReturn:
     )
 
     # TODO: Stream these resale transaction to Main app server
-    save_dataframe_as_parquet("hdb_resale", resale_df)
+    save_dataframe_as_parquet(IngestSources.HDB_RESALE, resale_df)
 
     return IngestReturn(
-        source="hdb_resale",
+        source=IngestSources.HDB_RESALE,
         is_success=True,
         dataframe=resale_df,
     )
