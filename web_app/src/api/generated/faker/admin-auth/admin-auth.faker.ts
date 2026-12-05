@@ -11,7 +11,8 @@ import type { AdminCheckAuthResponse } from '../../zod';
 export const getGetAdminAuthApiAdminAuthMeResponseMock = (
   overrideResponse: Partial<Extract<AdminCheckAuthResponse, object>> = {},
 ): AdminCheckAuthResponse => ({
-  email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  email: faker.helpers.arrayElement([faker.internet.email(), null]),
   is_authenticated: faker.datatype.boolean(),
+  name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });

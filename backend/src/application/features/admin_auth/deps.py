@@ -103,3 +103,12 @@ def get_admin_complete_registration_token(request: Request) -> AdminEphemeralTok
 AdminCompleteRegistrationToken = Annotated[
     AdminEphemeralTokenData, Depends(get_admin_complete_registration_token)
 ]
+
+
+def get_admin_complete_login_token(request: Request) -> AdminEphemeralTokenData:
+    return decode_admin_ephemeral_token(request, "admin_complete_login")
+
+
+AdminCompleteLoginToken = Annotated[
+    AdminEphemeralTokenData, Depends(get_admin_complete_login_token)
+]

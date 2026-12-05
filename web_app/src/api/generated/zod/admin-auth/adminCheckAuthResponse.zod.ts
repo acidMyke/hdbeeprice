@@ -7,8 +7,9 @@
 import * as zod from 'zod/mini';
 
 export const AdminCheckAuthResponse = /*#__PURE__*/ zod.object({
-  email: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()])),
+  email: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.email(), /*#__PURE__*/ zod.null()])),
   is_authenticated: /*#__PURE__*/ zod.boolean(),
+  name: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()])),
 });
 
 export type AdminCheckAuthResponse = zod.input<typeof AdminCheckAuthResponse>;

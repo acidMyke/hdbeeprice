@@ -34,7 +34,7 @@ import type {
   AdminCompleteRegistrationPayload,
   AdminLoginPayload,
   AdminRegisterPayload,
-  AdminRegisterVerifyOtpPayload,
+  AdminVerifyOtpPayload,
   HTTPValidationError,
 } from '../../zod';
 
@@ -177,6 +177,111 @@ export const usePostAdminAuthApiAdminAuthLogin = <
   TContext
 > => {
   return useMutation(getPostAdminAuthApiAdminAuthLoginMutationOptions(options), queryClient);
+};
+export const getPostAdminAuthApiAdminAuthLoginVerifyOtpUrl = () => {
+  return `/api/admin/auth/login/verify-otp`;
+};
+
+/**
+ * @summary Login Verify Otp Admin
+ */
+export const postAdminAuthApiAdminAuthLoginVerifyOtp = async (
+  adminVerifyOtpPayload: AdminVerifyOtpPayload,
+  options?: RequestInit,
+): Promise<void> => {
+  const res = await fetch(getPostAdminAuthApiAdminAuthLoginVerifyOtpUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminVerifyOtpPayload),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: void; status?: number } = new globalThis.Error();
+    const data: void = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
+};
+
+export const getPostAdminAuthApiAdminAuthLoginVerifyOtpMutationKey = () =>
+  ['postAdminAuthApiAdminAuthLoginVerifyOtp'] as const;
+
+export const getPostAdminAuthApiAdminAuthLoginVerifyOtpMutationOptions = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLoginVerifyOtp>>,
+    TError,
+    PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables,
+    TContext
+  >;
+  fetch?: RequestInit;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLoginVerifyOtp>>,
+  TError,
+  PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostAdminAuthApiAdminAuthLoginVerifyOtpMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLoginVerifyOtp>>,
+    PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables
+  > = props => {
+    const { data } = props ?? {};
+
+    return postAdminAuthApiAdminAuthLoginVerifyOtp(data, fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLoginVerifyOtp>>
+>;
+export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationBody = AdminVerifyOtpPayload;
+export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
+export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables = { data: AdminVerifyOtpPayload };
+
+/**
+ * @summary Login Verify Otp Admin
+ * @route POST /api/admin/auth/login/verify-otp
+ */
+export const usePostAdminAuthApiAdminAuthLoginVerifyOtp = <
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLoginVerifyOtp>>,
+      TError,
+      PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables,
+      TContext
+    >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof postAdminAuthApiAdminAuthLoginVerifyOtp>>,
+  TError,
+  PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables,
+  TContext
+> => {
+  return useMutation(getPostAdminAuthApiAdminAuthLoginVerifyOtpMutationOptions(options), queryClient);
 };
 export const getPostAdminAuthApiAdminAuthLogoutUrl = () => {
   return `/api/admin/auth/logout`;
@@ -726,14 +831,14 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpUrl = () => {
  * @summary Register Verify Otp Admin
  */
 export const postAdminAuthApiAdminAuthRegisterVerifyOtp = async (
-  adminRegisterVerifyOtpPayload: AdminRegisterVerifyOtpPayload,
+  adminVerifyOtpPayload: AdminVerifyOtpPayload,
   options?: RequestInit,
 ): Promise<void> => {
   const res = await fetch(getPostAdminAuthApiAdminAuthRegisterVerifyOtpUrl(), {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(adminRegisterVerifyOtpPayload),
+    body: JSON.stringify(adminVerifyOtpPayload),
   });
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
@@ -790,12 +895,12 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationOptions = <
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationResult = NonNullable<
   Awaited<ReturnType<typeof postAdminAuthApiAdminAuthRegisterVerifyOtp>>
 >;
-export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationBody = AdminRegisterVerifyOtpPayload;
+export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationBody = AdminVerifyOtpPayload;
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationError = globalThis.Error & {
   info?: HTTPValidationError;
   status?: number;
 };
-export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables = { data: AdminRegisterVerifyOtpPayload };
+export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables = { data: AdminVerifyOtpPayload };
 
 /**
  * @summary Register Verify Otp Admin

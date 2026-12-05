@@ -11,7 +11,7 @@ import type {
   AdminCompleteRegistrationPayload,
   AdminLoginPayload,
   AdminRegisterPayload,
-  AdminRegisterVerifyOtpPayload,
+  AdminVerifyOtpPayload,
   CheckAuthResponse,
   HTTPValidationError,
   LoginPayload,
@@ -51,11 +51,16 @@ export const getHTTPValidationErrorMock = (
   ...overrideResponse,
 });
 
+export const getAdminVerifyOtpPayloadMock = (
+  overrideResponse: Partial<AdminVerifyOtpPayload> = {},
+): AdminVerifyOtpPayload => ({ otp: faker.string.alpha({ length: { min: 6, max: 6 } }), ...overrideResponse });
+
 export const getAdminCheckAuthResponseMock = (
   overrideResponse: Partial<AdminCheckAuthResponse> = {},
 ): AdminCheckAuthResponse => ({
-  email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  email: faker.helpers.arrayElement([faker.internet.email(), null]),
   is_authenticated: faker.datatype.boolean(),
+  name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
 
@@ -74,10 +79,6 @@ export const getAdminCompleteRegistrationPayloadMock = (
   password: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
-
-export const getAdminRegisterVerifyOtpPayloadMock = (
-  overrideResponse: Partial<AdminRegisterVerifyOtpPayload> = {},
-): AdminRegisterVerifyOtpPayload => ({ otp: faker.string.alpha({ length: { min: 6, max: 6 } }), ...overrideResponse });
 
 export const getLoginPayloadMock = (overrideResponse: Partial<LoginPayload> = {}): LoginPayload => ({
   email: faker.string.alpha({ length: { min: 10, max: 20 } }),

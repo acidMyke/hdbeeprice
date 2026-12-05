@@ -6,6 +6,7 @@
           "email": {
             "anyOf": [
               {
+                "format": "email",
                 "type": "string"
               },
               {
@@ -17,6 +18,17 @@
           "is_authenticated": {
             "title": "Is Authenticated",
             "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "required": [
@@ -82,7 +94,7 @@
         "title": "AdminRegisterPayload",
         "type": "object"
       },
-      "AdminRegisterVerifyOtpPayload": {
+      "AdminVerifyOtpPayload": {
         "properties": {
           "otp": {
             "maxLength": 6,
@@ -94,7 +106,7 @@
         "required": [
           "otp"
         ],
-        "title": "AdminRegisterVerifyOtpPayload",
+        "title": "AdminVerifyOtpPayload",
         "type": "object"
       },
       "CheckAuthResponse": {
@@ -347,6 +359,40 @@
         ]
       }
     },
+    "/api/admin/auth/login/verify-otp": {
+      "post": {
+        "operationId": "login_verify_otp_admin_api_admin_auth_login_verify_otp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminVerifyOtpPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login Verify Otp Admin",
+        "tags": [
+          "Admin Auth"
+        ]
+      }
+    },
     "/api/admin/auth/logout": {
       "post": {
         "operationId": "logout_admin_api_admin_auth_logout_post",
@@ -457,7 +503,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminRegisterVerifyOtpPayload"
+                "$ref": "#/components/schemas/AdminVerifyOtpPayload"
               }
             }
           },

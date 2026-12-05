@@ -36,6 +36,7 @@ class AdminOtp(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
 AdminEphemeralTokenPurpose = Literal[
     "admin_registration",
     "admin_complete_registration",
+    "admin_complete_login",
 ]
 
 
@@ -47,8 +48,8 @@ class AdminEphemeralTokenData(SQLModel):
 
     @model_validator(mode="after")
     def validate_purpose_requirements(self) -> AdminEphemeralTokenData:
-        if self.purpose == "admin_mfa" and self.admin_id is None:
-            raise ValueError("'admin_mfa' tokens require an admin_id")
+        if self.purpose != "admin_registration" and self.admin_id is None:
+            raise ValueError("missing admin_id")
 
         return self
 
@@ -66,7 +67,7 @@ class AdminRegisterPayload(SQLModel):
         return value
 
 
-class AdminRegisterVerifyOtpPayload(SQLModel):
+class AdminVerifyOtpPayload(SQLModel):
     otp: str = Field(min_length=6, max_length=6)
 
 
@@ -95,4 +96,5 @@ class AdminLoginPayload(SQLModel):
 
 class AdminCheckAuthResponse(SQLModel):
     is_authenticated: bool
-    email: str | None = None
+    name: str | None = None
+    email: EmailStr | None = None
