@@ -47,12 +47,7 @@ async def fetch_station_det(
     one_map_client: OneMapClient, station_name: str
 ) -> dict | None:
     """Fetch station details from OneMap; returns ``None`` on failure."""
-    base_clean = (
-        station_name.replace(" MRT STATION", "")
-        .replace(" LRT STATION", "")
-        .strip()
-        .upper()
-    )
+    base_clean = station_name.strip().upper()
     try:
         resp = await one_map_client.elastic_search(
             search_val=station_name, return_geom="Y", get_addr_details="Y", page_num=1
@@ -66,16 +61,17 @@ async def fetch_station_det(
             contains_mrt = "MRT STATION" in search_val
             contains_lrt = "LRT STATION" in search_val
 
-            if base_clean in search_val and (contains_mrt or contains_lrt):
+            if search_val.upper().startswith(base_clean) and (
+                contains_mrt or contains_lrt
+            ):
                 matches = STATION_CODE_PATTERN.findall(search_val)
-                if len(matches) > 0 and item.LATITUDE and item.LONGITUDE:
-                    lats.append(float(item.LATITUDE))
-                    longs.append(float(item.LONGITUDE))
                 for match in matches:
                     for code in match.split("/"):
                         c = code.strip()
-                        if c and c not in codes:
+                        if c and c not in codes and item.LATITUDE and item.LONGITUDE:
                             codes.append(c)
+                            lats.append(float(item.LATITUDE))
+                            longs.append(float(item.LONGITUDE))
 
         return {
             "station": station_name,
