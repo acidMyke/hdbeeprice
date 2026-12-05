@@ -48,7 +48,7 @@ class AdminEphemeralTokenData(SQLModel):
 
     @model_validator(mode="after")
     def validate_purpose_requirements(self) -> AdminEphemeralTokenData:
-        if self.purpose != "admin_registration" and self.admin_id is None:
+        if self.purpose == "admin_complete_login" and self.admin_id is None:
             raise ValueError("missing admin_id")
 
         return self
