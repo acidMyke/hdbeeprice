@@ -9,7 +9,6 @@ export const Route = createFileRoute('/admin/_dash')({
   beforeLoad: async () => {
     const { is_authenticated } = await queryClient.query({
       ...getGetAdminAuthApiAdminAuthMeQueryOptions(),
-      staleTime: 'static',
     });
     if (!is_authenticated) {
       throw redirect({ to: '/admin/login' });

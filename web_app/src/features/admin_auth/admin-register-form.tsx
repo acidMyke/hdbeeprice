@@ -18,7 +18,7 @@ type AdminRegisterFormProps = {
 export function AdminRegisterForm({ navigateToDash }: AdminRegisterFormProps) {
   const [step, setStep] = useState<0 | 1 | 2>(0);
 
-  if (step === 2) return <StepTwoForm nextStep={() => navigateToDash()} />;
+  if (step === 2) return <StepTwoForm nextStep={async () => await navigateToDash()} />;
   if (step === 1) return <StepOneForm nextStep={() => setStep(2)} />;
   return <StepZeroForm nextStep={() => setStep(1)} />;
 }
@@ -113,7 +113,7 @@ function StepTwoForm({ nextStep }: AdminRegisterCommonProps) {
     mutation: {
       onSuccess: async () => {
         await invalidateGetAdminAuthApiAdminAuthMe(queryClient);
-        nextStep();
+        await nextStep();
       },
       onError: error => {
         console.error(error);
