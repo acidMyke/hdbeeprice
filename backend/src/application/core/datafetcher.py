@@ -27,6 +27,7 @@ from asyncio import Lock, sleep
 from time import monotonic
 from typing import Any, Self
 
+from aiolimiter import AsyncLimiter
 from httpx2 import (
     AsyncClient,
     HTTPStatusError,
@@ -45,6 +46,7 @@ class BaseHTTPClient:
         *,
         headers: dict[str, str] | None = None,
         client: AsyncClient | None = None,
+        rate_limiter: AsyncLimiter | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self._owns_client = client is None
@@ -58,6 +60,8 @@ class BaseHTTPClient:
             headers=headers,
         )
 
+        self.rate_limiter = rate_limiter
+
     async def __aenter__(self) -> Self:
         return self
 
@@ -68,6 +72,16 @@ class BaseHTTPClient:
         if self._owns_client:
             await self.client.aclose()
 
+    def _get_retry_delay(self, response: Response | None, attempt: int) -> float:
+        if response is not None and response.status_code == 429:
+            retry_after = response.headers.get("Retry-After")
+            if retry_after:
+                try:
+                    return float(retry_after)
+                except ValueError:
+                    pass
+        return datasource_settings.HTTP_RETRY_DELAY_SECONDS * (2 ** (attempt - 1))
+
     async def request(
         self, method: str, path: str, *, retry: bool = True, **kwargs: object
     ) -> Response:
@@ -75,13 +89,20 @@ class BaseHTTPClient:
 
         for attempt in range(1, max_attempts + 1):
             try:
+                if self.rate_limiter:
+                    await self.rate_limiter.acquire()
                 response = await self.client.request(method, path, **kwargs)  # type: ignore
 
                 if (
                     response.status_code in RETRYABLE_STATUS_CODES
                     and attempt < max_attempts
                 ):
-                    await sleep(datasource_settings.HTTP_RETRY_DELAY_SECONDS)
+                    retry_after = response.headers.get("Retry-After")
+                    await sleep(
+                        float(retry_after)
+                        if retry_after and retry_after.isdigit()
+                        else datasource_settings.HTTP_RETRY_DELAY_SECONDS
+                    )
                     continue
 
                 response.raise_for_status()

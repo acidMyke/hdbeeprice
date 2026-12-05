@@ -17,6 +17,15 @@ wheels = [
 ]
 
 [[package]]
+name = "aiolimiter"
+version = "1.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/26/60/0d16f90083a2f0ae9421d11ad98287f7942414f091ae9ad318389a764f85/aiolimiter-1.3.0.tar.gz", hash = "sha256:7343008c2228e89def7d4ce29ab98ee98822bf5db69018c09c90088929f7c104", size = 10051, upload-time = "2026-09-07T14:40:27.876Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/56/d8/9237b1d29e561bd37ffe9487ea1a4551d2df2902d9b79a6ea6b18e4fcc73/aiolimiter-1.3.0-py3-none-any.whl", hash = "sha256:c0c16c377049fb2e40cc3373770e29c063de32aa25d84e5db168c854da6462b7", size = 6955, upload-time = "2026-09-07T14:40:26.753Z" },
+]
+
+[[package]]
 name = "alembic"
 version = "1.20.0"
 source = { registry = "https://pypi.org/simple" }
@@ -69,6 +78,7 @@ dependencies = [
     { name = "boto3" },
     { name = "geoalchemy2" },
     { name = "geopandas" },
+    { name = "httpx-limiter", extra = ["aiolimiter", "httpx2"] },
     { name = "httpx2", extra = ["http2"] },
     { name = "joblib" },
     { name = "lightgbm" },
@@ -107,6 +117,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.44.18" },
     { name = "geoalchemy2", specifier = ">=0.21.0" },
     { name = "geopandas", specifier = ">=1.2.1" },
+    { name = "httpx-limiter", extras = ["aiolimiter", "httpx2"], specifier = ">=0.7.0" },
     { name = "httpx2", extras = ["http2"], specifier = ">=2.16.0" },
     { name = "joblib", specifier = ">=1.6.0" },
     { name = "lightgbm", specifier = ">=4.7.0" },
@@ -803,6 +814,23 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b1/df/48c586a5fe32a0f01324ee087459e112ebb7224f646c0b5023f5e79e9956/httpx-0.28.1.tar.gz", hash = "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc", size = 141406, upload-time = "2024-12-06T15:37:23.222Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2a/39/e50c7c3a983047577ee07d2a9e53faf5a69493943ec3f6a384bdc792deb2/httpx-0.28.1-py3-none-any.whl", hash = "sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad", size = 73517, upload-time = "2024-12-06T15:37:21.509Z" },
+]
+
+[[package]]
+name = "httpx-limiter"
+version = "0.7.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/54/4c/f911a5c9d1b15f361040ff5c820ad54b10150a78571de4b6630aeed17aed/httpx_limiter-0.7.0.tar.gz", hash = "sha256:aca4f2d0bcf8ba0f16795cccea33f6ded7e12c015a0080fe9e1349d6718ab24b", size = 17551, upload-time = "2026-11-13T01:38:52.482Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0b/c4/c8652098023ff3ac1e1ee8c94a7be023b35c928116a79093df83c5d899e1/httpx_limiter-0.7.0-py3-none-any.whl", hash = "sha256:a0fe252e0e55add943060d6a00c3a67d8d4ab922e4643290eefd4a1bc31d1004", size = 29920, upload-time = "2026-11-13T01:38:51.082Z" },
+]
+
+[package.optional-dependencies]
+aiolimiter = [
+    { name = "aiolimiter" },
+]
+httpx2 = [
+    { name = "httpx2" },
 ]
 
 [[package]]
