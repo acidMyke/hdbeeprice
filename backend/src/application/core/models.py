@@ -34,7 +34,7 @@ class SoftDeleteMixin(AppSQLModel):
     deleted_at: AwareDatetime | None = Field(default=None, nullable=True, index=True)
 
 
-class SystemFiles(IdMixin, TimestampMixin, table=True):
+class SystemFiles(IdMixin, TimestampMixin):
     # relative to "DATA_SYSTEM_FILES"
     path: str = Field()
     content_type: str | None = Field(default=None)
