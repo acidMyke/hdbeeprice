@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { Toaster } from 'sonner';
 
 import { PublicFooter } from '@/components/blocks/public-footer';
 import { PublicHeader } from '@/components/blocks/public-header';
@@ -15,6 +16,7 @@ function LayoutComponent() {
         <Outlet />
       </div>
       <PublicFooter />
+      <Toaster />
     </div>
   );
 }

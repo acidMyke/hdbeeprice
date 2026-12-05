@@ -10,13 +10,14 @@ export type PublicOtpFormProps = {
   navigateToHome: () => any;
 };
 
-export function PublicOtpForm({ email }: PublicOtpFormProps) {
+export function PublicOtpForm({ email, navigateToHome }: PublicOtpFormProps) {
   const setCheckAuthData = useSetGetAuthApiAuthMeQueryData();
   const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp({
     mutation: {
-      onSuccess: res => {
+      onSuccess: async res => {
         toast.success(res.message, { description: `Welcome to HDBee Price, ${res.username}` });
         setCheckAuthData({ is_authenticated: res.is_success, email: res.email, username: res.username });
+        await navigateToHome?.();
       },
       onError: async error => {
         console.error(error);
@@ -27,7 +28,7 @@ export function PublicOtpForm({ email }: PublicOtpFormProps) {
   const form = useAppForm({
     defaultValues: { otp: '' },
     validators: { onChange: RegisterVerifyOtpPayload },
-    onSubmit: ({ value }) => verifyOtpMutation.mutateAsync({ data: value }),
+    onSubmit: ({ value }) => verifyOtpMutation.mutate({ data: value }),
   });
 
   return (

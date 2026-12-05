@@ -129,11 +129,19 @@ def login_user(
         )
 
     if not user.is_verified:
+        otp_code = create_user_otp(db, user.id)
+        db.commit()
         issue_ephemeral_token(
             response,
             UserEphemeralTokenData(
-                purpose="registration", user_id=user.id, user_email=payload.email
+                purpose="registration",
+                user_id=user.id,
+                user_email=payload.email,
             ),
+        )
+        send_registration_otp_email(
+            recipient_email=payload.email.strip().lower(),
+            otp_code=otp_code,
         )
         return LoginResponse(requires_verify_otp=True)
 

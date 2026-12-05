@@ -27,7 +27,7 @@ export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormPr
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '', confirm_password: '' },
     validators: { onChange: RegisterPayload },
-    onSubmit: ({ value }) => registerMutation.mutateAsync({ data: value }),
+    onSubmit: ({ value }) => registerMutation.mutate({ data: value }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
