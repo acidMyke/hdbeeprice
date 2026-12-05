@@ -1,9 +1,9 @@
 import asyncio
 import json
 from typing import Literal
-from uuid import NAMESPACE_URL, uuid5
 
 import polars as pl
+import polars_hash as plh
 from backend.src.ml.ingest.plexp import norm_block, norm_street
 
 from application.core.datafetcher import OneMapClient
@@ -264,24 +264,14 @@ async def ingest_hdb(
     )
 
     # Create a stable ID
-    hdb = hdb_with_coord_df.with_columns(
-        pl.concat_str(
-            [
-                pl.lit("hdb-building:"),
-                pl.col("block_norm"),
-                pl.lit(":"),
-                pl.col("street_norm"),
-            ]
-        )
-        .map_batches(
-            lambda s: pl.Series(
-                [str(uuid5(NAMESPACE_URL, value)) for value in s],
-                dtype=pl.String,
-            ),
-            return_dtype=pl.String,
-        )
-        .alias("id")
+    key_cols_expr = plh.concat_str(
+        pl.lit("hdb-building"),
+        pl.col("block_norm").fill_null(""),
+        pl.col("street_norm").fill_null(""),
+        separator=":",
     )
+    stable_id_expr = key_cols_expr.uuidhash.uuid5(plh.UUIDNamespace.URL)
+    hdb = hdb_with_coord_df.with_columns(stable_id_expr.alias("id"))
 
     # TODO: Stream these hdb data to Main app server
     save_dataframe_as_parquet(IngestSources.HDB, hdb)

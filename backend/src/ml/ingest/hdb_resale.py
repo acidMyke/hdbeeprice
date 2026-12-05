@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Literal
 
 import polars as pl
+import polars_hash as plh
 from polars._typing import PolarsDataType
 from sqlmodel import Field
 
@@ -94,6 +95,20 @@ async def ingest_hdb_resale(
     )
 
 
+TXN_KEY_COLS = [
+    "month",
+    "town",
+    "flat_type",
+    "block_norm",
+    "street_norm",
+    "storey_range",
+    "floor_area_sqm",
+    "flat_model",
+    "lease_commence_year",
+    "resale_price",
+]
+
+
 async def clean_hdb_resale(
     param: IngestParameters,
     resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
@@ -136,9 +151,21 @@ async def clean_hdb_resale(
         sqm_per_room.alias("floor_area_per_room"),
         price_per_room.alias("price_per_room"),
         price_per_sqm.alias("price_per_sqm"),
+        # Make sure each transactions have a distinct uuid
+        pl.int_range(pl.len()).over(TXN_KEY_COLS).alias("txn_occurrence_idx"),
     )
 
-    # TODO: Generate a stable id using the uuidhash.uuid5, part of polars-hash, then dedup
+    # Generate a stable id using the uuidhash.uuid5, part of polars-hash
+    key_col_exprs = [pl.col(cn).fill_null("") for cn in TXN_KEY_COLS]
+    cc_txn_key_expr = plh.concat_str(key_col_exprs, "txn_occurrence_idx", separator="|")
+    stable_id_expr = cc_txn_key_expr.uuidhash.uuid5(plh.UUIDNamespace.URL)
+    hash_expr = cc_txn_key_expr.chash.sha2_256()
+
+    resale_lf = resale_lf.with_columns(
+        stable_id_expr.alias("id"),
+        hash_expr.alias("transaction_hash"),
+    )
+
     # TODO: left join with hdb_res.dataframe
 
     cleaned_resale_df = await resale_lf.collect_async()
