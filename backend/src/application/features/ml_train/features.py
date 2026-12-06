@@ -54,6 +54,11 @@ HDB_RESALE_FEATURE_SPECS: Final[tuple[FeatureSpec, ...]] = (
         unit="sqm",
     ),
     FeatureSpec(
+        id="floor_area_per_room",
+        dtype="numerical",
+        unit="sqm",
+    ),
+    FeatureSpec(
         id="flat_model",
         dtype="categorical",
         source="raw",
@@ -152,4 +157,9 @@ MRT__FEATURE_SPECS = (
         dtype="numerical",
         unit="m",
     ),
+)
+
+FULL_FEATURE_SPECS: Final[tuple[FeatureSpec, ...]] = (
+    *HDB_RESALE_FEATURE_SPECS,
+    *MRT__FEATURE_SPECS,
 )
