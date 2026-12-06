@@ -2,7 +2,7 @@ import polars as pl
 import polars_st as st
 
 from application.features.ml_data.source import IngestSources
-from ml.ingest.core import get_lazyframe_by_source
+from ml.ingest.core import get_dataframe_by_source, get_lazyframe_by_source
 
 
 def prepare_hdb_resale_lazyframe():
@@ -46,14 +46,14 @@ def prepare_hdb_block_lazyframe():
     )
 
 
-def prepare_mrt_station_lazyframe():
-    mrt_lf = get_lazyframe_by_source(IngestSources.MRT)
+def prepare_mrt_station_dataframe():
+    mrt_df = get_dataframe_by_source(IngestSources.MRT)
 
     mrt_wgs84_point_expr = pl.concat_arr(["longitude", "latitude"])
     mrt_svy21_point_expr = st.point(mrt_wgs84_point_expr, srid=4326).st.to_srid(3414)
-    mrt_lf = mrt_lf.with_columns(mrt_svy21_point_expr.alias("mrt_point"))
+    mrt_df = mrt_df.with_columns(mrt_svy21_point_expr.alias("mrt_point"))
 
-    return mrt_lf.select(
+    return mrt_df.select(
         pl.col("station_name"),
         pl.col("station_code"),
         pl.col("type"),
@@ -65,17 +65,21 @@ def prepare_mrt_station_lazyframe():
 def prepare_feature_frame():
     resale_lf = prepare_hdb_resale_lazyframe()
     hdb_lf = prepare_hdb_block_lazyframe()
-    mrt_lf = prepare_mrt_station_lazyframe()
+    mrt_df = prepare_mrt_station_dataframe()
 
-    hdb_x_stn_lf = hdb_lf.join(mrt_lf, how="cross").with_columns(
+    hdb_x_stn_lf = hdb_lf.join(mrt_df.lazy(), how="cross").with_columns(
         st.geom("hdb_point").st.distance(st.geom("mrt_point")).alias("hdb_stn_distance")
     )
 
     is_mrt_expr = pl.col("type") == "MRT"
+    mrt_lines: list[str] = (
+        mrt_df.filter(is_mrt_expr).select("line_code").unique().to_series().to_list()
+    )
+
     is_lrt_expr = pl.col("type") == "LRT"
     within_1km = pl.col("hdb_stn_distance") <= 1000
 
-    mrt_features = hdb_x_stn_lf.group_by(["block_norm", "street_norm"]).agg(
+    hdb_x_stn_features = hdb_x_stn_lf.group_by(["block_norm", "street_norm"]).agg(
         (
             pl.col("hdb_stn_distance")
             .filter(is_mrt_expr)
@@ -88,6 +92,15 @@ def prepare_feature_frame():
             .min()
             .alias("distance_to_nearest_lrt")
         ),
+        *[
+            (
+                pl.col("hdb_stn_distance")
+                .filter(pl.col("line_code") == line)
+                .min()
+                .alias(f"distance_to_nearest_mrt_{line.lower()}")
+            )
+            for line in mrt_lines
+        ],
         (
             pl.col("station_name")
             .filter(within_1km, is_mrt_expr)

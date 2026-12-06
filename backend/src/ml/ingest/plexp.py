@@ -99,8 +99,8 @@ def station_code_to_line_code(col_name) -> pl.Expr:
     prefix = pl.col(col_name).str.slice(0, 2)
     return (
         pl.when(prefix.is_in(JURONG_REGION_LINE_PREFIXES))
-        .then(pl.lit("JR"))
+        .then(pl.lit("JRL"))
         .when(prefix.is_in(CROSS_ISLAND_LINE_PREFIXES))
-        .then(pl.lit("CR"))
-        .otherwise(prefix)
+        .then(pl.lit("CRL"))
+        .otherwise(prefix + pl.lit("L"))
     )

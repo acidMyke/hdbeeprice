@@ -116,7 +116,7 @@ MRT__FEATURE_SPECS = (
         id="mrt_line_count_1km",
         dtype="numerical",
         unit="count",
-    ), # implemented until here
+    ),
     FeatureSpec(
         id="distance_to_nearest_mrt_nsl",
         dtype="numerical",
