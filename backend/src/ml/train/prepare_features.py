@@ -32,20 +32,66 @@ def prepare_hdb_block_lazyframe():
     hdb_svy21_y_expr = hdb_svy21_point_expr.st.y()
 
     hdb_lf = hdb_lf.with_columns(
-        hdb_svy21_x_expr.alias("svy21_x"), hdb_svy21_y_expr.alias("svy21_y")
+        hdb_svy21_point_expr.alias("hdb_point"),
+        hdb_svy21_x_expr.alias("svy21_x"),
+        hdb_svy21_y_expr.alias("svy21_y"),
     )
     return hdb_lf.select(
         pl.col("block_norm"),
         pl.col("street_norm"),
         pl.col("max_floor_lvl"),
+        pl.col("point").alias("hdb_point"),
         pl.col("svy21_x").alias("hdb_svy21_x"),
         pl.col("svy21_y").alias("hdb_svy21_y"),
     )
 
 
-async def prepare_feature_frame():
+def prepare_mrt_station_lazyframe():
+    mrt_lf = get_lazyframe_by_source(IngestSources.MRT)
+
+    mrt_wgs84_point_expr = pl.concat_arr(["longitude", "latitude"])
+    mrt_svy21_point_expr = st.point(mrt_wgs84_point_expr, srid=4326).st.to_srid(3414)
+    mrt_lf = mrt_lf.with_columns(mrt_svy21_point_expr.alias("mrt_point"))
+
+    return mrt_lf.select(
+        pl.col("station_name"),
+        pl.col("station_code"),
+        pl.col("type"),
+        pl.col("line_code"),
+        pl.col("mrt_point"),
+    )
+
+
+def prepare_feature_frame():
     resale_lf = prepare_hdb_resale_lazyframe()
     hdb_lf = prepare_hdb_block_lazyframe()
+    mrt_lf = prepare_mrt_station_lazyframe()
+
+    hdb_x_stn_lf = hdb_lf.join(mrt_lf, how="cross").with_columns(
+        st.geom("hdb_point").st.distance(st.geom("mrt_point")).alias("hdb_mrt_distance")
+    )
+
+    mrt_features = hdb_x_stn_lf.group_by(["block_norm", "street_norm"]).agg(
+        (
+            pl.col("hdb_mrt_distance")
+            .filter(pl.col("type") == "MRT")
+            .min()
+            .alias("distance_to_nearest_mrt")
+        ),
+        (
+            pl.col("station_name")
+            .filter(pl.col("hdb_mrt_distance") <= 1000, pl.col("type") == "MRT")
+            .n_unique()
+            .alias("mrt_station_count_1km")
+        ),
+        (
+            pl.col("line_code")
+            .filter(pl.col("hdb_mrt_distance") <= 1000, pl.col("type") == "MRT")
+            .n_unique()
+            .alias("mrt_line_count_1km"),
+        ),
+    )
+
+    # TODO: prevent data leakage by accounting for station announcement & opening date
 
     feature_lf = resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
-    
