@@ -68,25 +68,35 @@ def prepare_feature_frame():
     mrt_lf = prepare_mrt_station_lazyframe()
 
     hdb_x_stn_lf = hdb_lf.join(mrt_lf, how="cross").with_columns(
-        st.geom("hdb_point").st.distance(st.geom("mrt_point")).alias("hdb_mrt_distance")
+        st.geom("hdb_point").st.distance(st.geom("mrt_point")).alias("hdb_stn_distance")
     )
+
+    is_mrt_expr = pl.col("type") == "MRT"
+    is_lrt_expr = pl.col("type") == "LRT"
+    within_1km = pl.col("hdb_stn_distance") <= 1000
 
     mrt_features = hdb_x_stn_lf.group_by(["block_norm", "street_norm"]).agg(
         (
-            pl.col("hdb_mrt_distance")
-            .filter(pl.col("type") == "MRT")
+            pl.col("hdb_stn_distance")
+            .filter(is_mrt_expr)
             .min()
             .alias("distance_to_nearest_mrt")
         ),
         (
+            pl.col("hdb_stn_distance")
+            .filter(is_lrt_expr)
+            .min()
+            .alias("distance_to_nearest_lrt")
+        ),
+        (
             pl.col("station_name")
-            .filter(pl.col("hdb_mrt_distance") <= 1000, pl.col("type") == "MRT")
+            .filter(within_1km, is_mrt_expr)
             .n_unique()
             .alias("mrt_station_count_1km")
         ),
         (
             pl.col("line_code")
-            .filter(pl.col("hdb_mrt_distance") <= 1000, pl.col("type") == "MRT")
+            .filter(within_1km, is_mrt_expr)
             .n_unique()
             .alias("mrt_line_count_1km"),
         ),
