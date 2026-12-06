@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from polars import DataFrame, LazyFrame
+from polars import DataFrame, LazyFrame, scan_parquet
 from pydantic import AwareDatetime
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field
@@ -47,6 +47,11 @@ class IngestReturn[T: str = IngestSources](IngestLazyReturn[T]):
     dataframe: DataFrame
 
 
+def get_lazyframe_by_source(source: IngestSources):
+    path = DATA_PROCESSED_DIR / f"{source}.parquet"
+    return scan_parquet(path)
+
+
 def save_dataframe_as_parquet(
     source: IngestSources,
     someframe: DataFrame | LazyFrame,
@@ -58,7 +63,6 @@ def save_dataframe_as_parquet(
     elif isinstance(someframe, LazyFrame):
         someframe.sink_parquet(path, mkdir=True)
     return path
-
 
 
 async def ensure_datasets_by_spec(

@@ -104,9 +104,7 @@ TXN_KEY_COLS = [
 
 
 async def clean_hdb_resale(
-    param: IngestParameters,
-    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
-    hdb_res: IngestReturn[Literal[IngestSources.HDB]],
+    param: IngestParameters, resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]]
 ) -> IngestLazyReturn[Literal[IngestSources.HDB_RESALE_CLEAN]]:
     resale_lf = resale_res.dataframe.lazy()
     story_rage_expr = pl.col("storey_range").cast(pl.String).str.strip_chars().str
@@ -151,7 +149,8 @@ async def clean_hdb_resale(
 
     # Generate a stable id using the uuidhash.uuid5, part of polars-hash
     key_col_exprs = [pl.col(cn).fill_null("") for cn in TXN_KEY_COLS]
-    cc_txn_key_expr = plh.concat_str(key_col_exprs, "txn_occurrence_idx", separator="|")
+    key_col_exprs.append(pl.col("txn_occurrence_idx"))
+    cc_txn_key_expr = plh.concat_str(key_col_exprs, separator="|")
     stable_id_expr = cc_txn_key_expr.uuidhash.uuid5(plh.UUIDNamespace.URL)
     hash_expr = cc_txn_key_expr.chash.sha2_256()
 
@@ -159,20 +158,6 @@ async def clean_hdb_resale(
         stable_id_expr.alias("id"),
         hash_expr.alias("transaction_hash"),
     )
-
-    # left join with hdb_res.dataframe
-    hdb_lf = hdb_res.dataframe.lazy().select(
-        pl.col("id").alias("building_id"),
-        "block_norm",
-        "street_norm",
-        "year_completed",
-        "max_floor_lvl",
-        "postal_code",
-        "block_latitude",
-        "block_longitude",
-        "geocode_source",
-    )
-    resale_lf = resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
 
     save_dataframe_as_parquet(IngestSources.HDB_RESALE_CLEAN, resale_lf)
 

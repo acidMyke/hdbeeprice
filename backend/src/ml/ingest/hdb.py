@@ -9,6 +9,7 @@ from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
 from application.features.ml_data.source import HDB_SOURCE_SPEC
 from ml.ingest.core import (
+    IngestLazyReturn,
     IngestParameters,
     IngestReturn,
     IngestSources,
@@ -136,7 +137,7 @@ async def ingest_hdb(
     resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
     info_res: IngestReturn[Literal[IngestSources.HDB_INFO]],
     building_res: IngestReturn[Literal[IngestSources.HDB_BUILDING]],
-) -> IngestReturn[Literal[IngestSources.HDB]]:
+) -> IngestLazyReturn[Literal[IngestSources.HDB]]:
     normed_steet_blocks = pl.concat(
         [
             info_res.dataframe.select("street_norm", "block_norm"),
@@ -277,4 +278,4 @@ async def ingest_hdb(
 
     # TODO: Stream these hdb data to Main app server
     save_dataframe_as_parquet(IngestSources.HDB, hdb_df)
-    return IngestReturn(IngestSources.HDB, hdb_df)
+    return IngestLazyReturn(IngestSources.HDB)

@@ -70,14 +70,19 @@ HDB_RESALE_FEATURE_SPECS: Final[tuple[FeatureSpec, ...]] = (
         unit="years",
     ),
     FeatureSpec(
-        id="block_latitude",
+        id="max_floor_lvl",
         dtype="numerical",
-        unit="degrees",
+        unit="storey",
     ),
     FeatureSpec(
-        id="block_longitude",
+        id="hdb_svy21_x",
         dtype="numerical",
-        unit="degrees",
+        unit="m",
+    ),
+    FeatureSpec(
+        id="hdb_svy21_y",
+        dtype="numerical",
+        unit="m",
     ),
 )
 
