@@ -68,6 +68,8 @@ async def ensure_datasets_by_spec(
 ) -> Path:
     if dataset is None:
         dataset = source.datasets[0]
+
+    if dataset is None:
         raise ValueError(f"Source {source.id} no datasets")
 
     if dataset.filename is None:
