@@ -9,11 +9,13 @@ from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
 from application.features.ml_data.source import MRT_SOURCE_SPEC
 from ml.ingest.core import (
+    IngestLazyReturn,
     IngestParameters,
     IngestReturn,
     IngestSources,
     save_dataframe_as_parquet,
 )
+from ml.ingest.plexp import station_code_to_line_code, station_name_to_type
 
 # MARINE PARADE MRT STATION (TE26) extract TE26
 STATION_CODE_PATTERN = re.compile(
@@ -88,7 +90,7 @@ async def fetch_station_det(
 async def ingest_mrt(
     param: IngestParameters,
     mrt_exit_res: IngestReturn[Literal[IngestSources.MRT_EXIT]],
-) -> IngestReturn[Literal[IngestSources.MRT]]:
+) -> IngestLazyReturn[Literal[IngestSources.MRT]]:
     one_map_client = param.one_map_client
 
     station_names = [
@@ -133,9 +135,10 @@ async def ingest_mrt(
     mrt_df = mrt_df.filter(pl.col("station_code").is_not_null())
     mrt_df = mrt_df.with_columns(pl.col("station_code").cast(pl.String))
     mrt_df = mrt_df.with_columns(
-        pl.col("station_code").str.slice(0, 2).alias("line_code")
+        station_name_to_type("station_name").alias("type"),
+        station_code_to_line_code("station_code").alias("line_code"),
     )
 
     # TODO: Stream these mrt to Main app server
     save_dataframe_as_parquet(IngestSources.MRT, mrt_df)
-    return IngestReturn(IngestSources.MRT, mrt_df)
+    return IngestLazyReturn(IngestSources.MRT)

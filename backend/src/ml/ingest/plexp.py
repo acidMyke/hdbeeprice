@@ -80,3 +80,27 @@ def flat_type_to_room_count_expr(col_name: str) -> pl.Expr:
         .otherwise(4)
         .cast(pl.Int32)
     )
+
+
+def station_name_to_type(col_name) -> pl.Expr:
+    normalized = pl.col(col_name).cast(pl.String).str.strip_chars().str.to_uppercase()
+    return (
+        pl.when(normalized.str.ends_with("MRT STATION"))
+        .then(pl.lit("MRT"))
+        .otherwise(pl.lit("LRT"))
+    )
+
+
+JURONG_REGION_LINE_PREFIXES = ["JS", "JE", "JW"]
+CROSS_ISLAND_LINE_PREFIXES = ["CR", "CP"]
+
+
+def station_code_to_line_code(col_name) -> pl.Expr:
+    prefix = pl.col(col_name).str.slice(0, 2)
+    return (
+        pl.when(prefix.is_in(JURONG_REGION_LINE_PREFIXES))
+        .then(pl.lit("JR"))
+        .when(prefix.is_in(CROSS_ISLAND_LINE_PREFIXES))
+        .then(pl.lit("CR"))
+        .otherwise(prefix)
+    )
