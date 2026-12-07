@@ -27,7 +27,7 @@ class IngestSources(StrEnum):
     MRT_EXIT = "mrt_exit"
     MRT = "mrt"
     HDB_RESALE_CLEAN = "hdb_resale_clean"
-    MRT_STAGE = "MRT_STAGE"
+    MRT_STAGE = "mrt_stage"
 
 
 @dataclass(frozen=True, slots=True)

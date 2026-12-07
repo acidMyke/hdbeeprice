@@ -87,6 +87,9 @@ async def fetch_station_det(
         return None
 
 
+MRT_STAGE_BASELINE_DATE = pl.date(2015, 1, 1)
+
+
 async def ingest_mrt(
     param: IngestParameters,
     mrt_exit_res: IngestReturn[Literal[IngestSources.MRT_EXIT]],
@@ -139,9 +142,18 @@ async def ingest_mrt(
 
     mrt_df = mrt_df.with_columns(pl.col("station_code").cast(pl.String))
     mrt_df = mrt_df.join(stage_df, how="left", on="station_code")
+
+    announced_date_expr = pl.max_horizontal("announced_date", MRT_STAGE_BASELINE_DATE)
+    operation_date_expr = (
+        pl.when(pl.col("announced_date").is_null(), pl.col("operation_date").is_null())
+        .then(MRT_STAGE_BASELINE_DATE)
+        .otherwise(pl.col("operation_date"))
+    )
     mrt_df = mrt_df.with_columns(
         station_name_to_type("station_name").alias("type"),
         station_code_to_line_code("station_code").alias("line_code"),
+        announced_date_expr.alias("announced_date"),
+        operation_date_expr.alias("operation_date"),
     )
 
     # TODO: Stream these mrt to Main app server

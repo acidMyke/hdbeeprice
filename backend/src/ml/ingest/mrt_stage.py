@@ -46,16 +46,8 @@ async def ingest_mrt_stages(
     stage_df = stage_df.explode(["station_numbers"])
 
     station_code_expr = pl.col("line_prefix") + pl.col("station_numbers")
-    announced_date_expr = pl.max_horizontal("announced_date", MRT_STAGE_BASELINE_DATE)
-    operation_date_expr = (
-        pl.when(pl.col("announced_date").is_null(), pl.col("operation_date").is_null())
-        .then(MRT_STAGE_BASELINE_DATE)
-        .otherwise(pl.max_horizontal("operation_date", MRT_STAGE_BASELINE_DATE))
-    )
     stage_df = stage_df.with_columns(
         station_code_expr.alias("station_code"),
-        announced_date_expr.alias("announced_date"),
-        operation_date_expr.alias("operation_date"),
     )
     stage_df = stage_df.drop("line_prefix", "station_numbers")
 

@@ -21,6 +21,7 @@ async def test_ingest():
                         "hdb_info": False,
                         "hdb_building": False,
                         "mrt_exits": False,
+                        "mrt_stage": False,
                     }
                 },
             ),
