@@ -1,6 +1,7 @@
 from datetime import date
 
 from pydantic import AwareDatetime
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from application.core.models import IdMixin, TimestampMixin
@@ -14,15 +15,15 @@ class SourceState(IdMixin, TimestampMixin, table=True):
     row_count: int | None = Field(default=None)
 
 
-class MrtStage(IdMixin, TimestampMixin):
+class MrtStage(IdMixin, TimestampMixin, table=True):
     line_prefix: str = Field(max_length=4, index=True)
-    station_numbers: list[str] = Field(min_length=1)
+    station_numbers: list[str] = Field(nullable=False, sa_type=JSONB)
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
 
+
 class GetMrtStagesResponse(SQLModel):
     line_prefix: str = Field(max_length=4, index=True)
-    station_numbers: list[str] = Field(min_length=1)
+    station_numbers: list[str] = Field()
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
-    
