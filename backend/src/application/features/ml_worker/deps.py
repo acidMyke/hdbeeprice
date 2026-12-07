@@ -12,6 +12,7 @@ from application.features.ml_worker.models import (
     WorkerJob,
     WorkerMachine,
 )
+from application.features.ml_worker.paths import WORKER_MACHINE_ID_HEADER
 
 
 def _get_optional_worker_job_unsafe(request: Request, session: DatabaseSession):
@@ -33,10 +34,12 @@ def _get_worker_machine_unsafe(
 ) -> WorkerMachine:
     machine_id = request.path_params.get("machine_id")
 
+    if machine_id is None:
+        machine_id = request.headers.get(WORKER_MACHINE_ID_HEADER)
+
     if machine_id is not None:
         machine_id = UUID(machine_id)
-
-    if job is not None:
+    elif job is not None:
         if not job.claimed_by_machine_id:
             raise HTTPException(status_code=401, detail=f"Job ({job.id}) not claimed")
         machine_id = job.claimed_by_machine_id

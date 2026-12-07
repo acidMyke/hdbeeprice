@@ -11,15 +11,24 @@ from application.features.ml_worker.paths import (
     WORKER_CALLBACK_CLAIMJOB_PATH,
     WORKER_CALLBACK_HEARTBEAT_PATH,
     WORKER_CALLBACK_STATUS_PATH,
+    WORKER_GET_DATA_PATH,
+    WORKER_MACHINE_ID_HEADER,
 )
 
 
 class AppServerCallbackClient(BaseHTTPClient):
     def __init__(self, client: AsyncClient | None = None) -> None:
+        headers = {}
+        if worker_settings.TOKEN:
+            headers["Authorization"] = worker_settings.TOKEN
+
+        if worker_settings.MACHINE_ID:
+            headers[WORKER_MACHINE_ID_HEADER] = worker_settings.MACHINE_ID
+
         super().__init__(
             client=client,
             base_url=common_settings.SERVER_URL + "/" + WORKER_CALLBACK_BASE_PATH,
-            headers={"Authorization": worker_settings.TOKEN},
+            headers=headers,
         )
 
     async def post_heartbeat(self):
@@ -61,3 +70,9 @@ class AppServerCallbackClient(BaseHTTPClient):
 
     async def __aexit__(self, *args: object, **kwargs) -> None:
         await self.client.__aexit__(*args, **kwargs)  # pyright: ignore[reportArgumentType]
+
+    async def download_dataset(self, dataset_id: str) -> bytes:
+        path = WORKER_GET_DATA_PATH.format(dataset_id=dataset_id)
+        res = await self.get(path)
+        res.raise_for_status()
+        return res.content

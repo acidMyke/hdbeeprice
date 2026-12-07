@@ -1,7 +1,7 @@
 from datetime import date
 
 from pydantic import AwareDatetime
-from sqlmodel import Field
+from sqlmodel import Field, SQLModel
 
 from application.core.models import IdMixin, TimestampMixin
 
@@ -19,3 +19,10 @@ class MrtStage(IdMixin, TimestampMixin):
     station_numbers: list[str] = Field(min_length=1)
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
+
+class GetMrtStagesResponse(SQLModel):
+    line_prefix: str = Field(max_length=4, index=True)
+    station_numbers: list[str] = Field(min_length=1)
+    announced_date: date
+    operation_date: date | None = Field(default=None, index=True)
+    
