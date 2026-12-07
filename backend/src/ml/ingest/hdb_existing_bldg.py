@@ -1,7 +1,7 @@
 from typing import Literal
 
-import geopandas as gpd
 import polars as pl
+import polars_st as st
 
 from application.features.ml_data.source import HDB_EXISTING_BUILDING_SOURCE_SPEC
 from ml.ingest.core import (
@@ -22,35 +22,20 @@ async def ingest_hdb_existing_building(
         HDB_EXISTING_BUILDING_SOURCE_SPEC,
     )
 
-    gdf = gpd.read_file(hdb_existing_building_path)
-    gdf_svy21 = gdf.to_crs(epsg=3414)
-    centroids_wgs84 = gdf_svy21.geometry.centroid.to_crs(epsg=4326)
-    bldg_df = pl.DataFrame(
-        {
-            "BLK_NO": gdf["BLK_NO"].astype(str).tolist(),
-            "ST_COD": gdf["ST_COD"].astype(str).tolist(),
-            "POSTAL_COD": gdf["POSTAL_COD"].astype(str).tolist(),
-            "ENTITYID": gdf["ENTITYID"].tolist(),
-            "latitude": centroids_wgs84.y.tolist(),
-            "longitude": centroids_wgs84.x.tolist(),
-        }
-    )
+    stcod_expr = pl.col("ST_COD").cast(pl.String).str.strip_chars().str.to_uppercase()
     bldg_df = (
-        bldg_df.with_columns(
-            norm_block_expr("BLK_NO").alias("block_norm"),
-            pl.col("ST_COD").str.strip_chars().str.to_uppercase().alias("st_cod"),
-            norm_postal_expr("POSTAL_COD").alias("postal_code"),
-            pl.col("ENTITYID").cast(pl.Int64).alias("entity_id"),
-            pl.col("latitude").cast(pl.Float64),
-            pl.col("longitude").cast(pl.Float64),
+        st.read_file(hdb_existing_building_path)
+        .with_columns(
+            pl.col("BLK_NO", "POSTAL_COD").cast(pl.String),
+            centroids=st.geom().st.centroid(),
         )
         .select(
-            "block_norm",
-            "st_cod",
-            "postal_code",
-            "entity_id",
-            "latitude",
-            "longitude",
+            stcod_expr.alias("st_cod"),
+            norm_block_expr("BLK_NO").alias("block_norm"),
+            norm_postal_expr("POSTAL_COD").alias("postal_code"),
+            pl.col("ENTITYID").cast(pl.Int64).alias("entity_id"),
+            st.geom("centroids").st.y().alias("latitude"),
+            st.geom("centroids").st.x().alias("longitude"),
         )
         .unique(subset=["block_norm", "st_cod"], keep="first")
     )
