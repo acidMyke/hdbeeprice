@@ -28,7 +28,7 @@ async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResp
 
         await ingest_hdb(param, resale_res, info_res, building_res)
         mrt_exit_res = await ingest_mrt_exits(param)
-        await ingest_mrt_stages(param)
-        await ingest_mrt(param, mrt_exit_res)
+        mrt_stage_res = await ingest_mrt_stages(param)
+        await ingest_mrt(param, mrt_exit_res, mrt_stage_res)
 
         await clean_hdb_resale(param, resale_res)

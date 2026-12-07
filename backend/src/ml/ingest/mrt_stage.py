@@ -1,6 +1,7 @@
 from typing import Literal
 
 import polars as pl
+from polars._typing import PolarsDataType
 
 from application.features.ml_data.source import (
     MRT_STAGE_SOURCE_SPEC,
@@ -17,12 +18,30 @@ from ml.ingest.core import (
 MRT_STAGE_BASELINE_DATE = pl.date(2015, 1, 1)
 
 
+_schema_overrides: dict[str, PolarsDataType] = (
+    {
+        "line_prefix": pl.String,
+        "station_numbers": pl.List(pl.String),
+        "announced_date": pl.Date,
+        "operation_date": pl.Date,
+    },
+)
+
+
 async def ingest_mrt_stages(
     param: IngestParameters,
 ) -> IngestReturn[Literal[IngestSources.MRT_STAGE]]:
     mrt_stages_path = await ensure_datasets_by_spec(param, MRT_STAGE_SOURCE_SPEC)
 
-    stage_df = pl.read_json(mrt_stages_path)
+    stage_df = pl.read_json(
+        mrt_stages_path,
+        schema_overrides={
+            "line_prefix": pl.String,
+            "station_numbers": pl.List(pl.String),
+            "announced_date": pl.Date,
+            "operation_date": pl.Date,
+        },
+    )
 
     stage_df = stage_df.explode(["station_numbers"])
 
