@@ -20,7 +20,7 @@ class AppServerCallbackClient(BaseHTTPClient):
     def __init__(self, client: AsyncClient | None = None) -> None:
         headers = {}
         if worker_settings.TOKEN:
-            headers["Authorization"] = worker_settings.TOKEN
+            headers["Authorization"] = "Bearer " + worker_settings.TOKEN
 
         if worker_settings.MACHINE_ID:
             headers[WORKER_MACHINE_ID_HEADER] = str(worker_settings.MACHINE_ID)

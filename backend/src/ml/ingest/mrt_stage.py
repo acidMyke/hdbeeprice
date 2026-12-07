@@ -29,7 +29,7 @@ async def ingest_mrt_stages(
     station_code_expr = pl.col("line_prefix") + pl.col("station_numbers")
     announced_date_expr = pl.max_horizontal("announced_date", MRT_STAGE_BASELINE_DATE)
     operation_date_expr = (
-        pl.when(pl.col("announced_date").is_null(), pl.col(""))
+        pl.when(pl.col("announced_date").is_null(), pl.col("operation_date").is_null())
         .then(MRT_STAGE_BASELINE_DATE)
         .otherwise(pl.max_horizontal("operation_date", MRT_STAGE_BASELINE_DATE))
     )
