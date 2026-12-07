@@ -15,6 +15,9 @@ ECDA_ACTIVE_CENTRES_ID = "d_696c994c50745b079b3684f0e90ffc53"
 ECDA_CENTRE_SERVICES_ID = "d_44cfe12f2858ae503a093dfc075a28be"
 PRIVATE_EDUCATION_INSTITUTIONS_ID = "d_563451336616abdf5b2c36472c2afd8b"
 
+# internal dataset id
+MRT_STAGE_DATASET_ID = "MRT_STAGES"
+
 
 class IngestSources(StrEnum):
     HDB_BUILDING = "hdb_building"
@@ -24,6 +27,7 @@ class IngestSources(StrEnum):
     MRT_EXIT = "mrt_exit"
     MRT = "mrt"
     HDB_RESALE_CLEAN = "hdb_resale_clean"
+    MRT_STAGE = "MRT_STAGE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,8 +40,8 @@ class DatasetSpec:
 class SourceSpec:
     id: IngestSources
     kind: Literal["primary", "derived"]
-    provider: Literal["data.gov.sg", "onemap", "derived"]
-    format: Literal["csv", "geojson", "parquet"]
+    provider: Literal["data.gov.sg", "onemap", "derived", "internal"]
+    format: Literal["csv", "geojson", "parquet", "json"]
     description: str = ""
     datasets: tuple[DatasetSpec, ...] = ()
     depends_on: tuple[IngestSources, ...] = ()
@@ -79,6 +83,14 @@ LTA_MRT_EXIT_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     datasets=(DatasetSpec(LTA_MRT_EXIT_ID, "mrt_exits.geojson"),),
 )
 
+MRT_STAGE_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.MRT_STAGE,
+    kind="primary",
+    provider="internal",
+    format="json",
+    datasets=(DatasetSpec(MRT_STAGE_DATASET_ID, "mrt_stages.json"),),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -104,6 +116,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     HDB_PROPERTY_INFO_SOURCE_SPEC,
     HDB_EXISTING_BUILDING_SOURCE_SPEC,
     LTA_MRT_EXIT_SOURCE_SPEC,
+    MRT_STAGE_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )

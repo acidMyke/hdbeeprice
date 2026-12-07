@@ -87,5 +87,12 @@ async def ensure_datasets_by_spec(
     path = DATA_RAW_DIR / dataset.filename
     if param.should_download(source.id) or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(await param.data_gov_client.download_dataset(dataset.id))
+        if source.provider == "data.gov.sg":
+            content = await param.data_gov_client.download_dataset(dataset.id)
+        elif source.provider == "internal":
+            content = await param.callback_client.download_dataset(dataset.id)
+        else:
+            raise NotImplementedError(f"provider ${source.provider} not implemented")
+
+        path.write_bytes(content)
     return path

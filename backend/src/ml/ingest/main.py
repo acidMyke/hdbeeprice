@@ -8,6 +8,7 @@ from ml.ingest.hdb_info import ingest_hdb_info
 from ml.ingest.hdb_resale import clean_hdb_resale, ingest_hdb_resale
 from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
+from ml.ingest.mrt_stage import ingest_mrt_stages
 
 
 async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResponse):
@@ -27,6 +28,7 @@ async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResp
 
         await ingest_hdb(param, resale_res, info_res, building_res)
         mrt_exit_res = await ingest_mrt_exits(param)
+        await ingest_mrt_stages(param)
         await ingest_mrt(param, mrt_exit_res)
 
         await clean_hdb_resale(param, resale_res)
