@@ -1,17 +1,11 @@
-from fastapi import APIRouter, Depends
-from sqlmodel import select
+from sqlmodel import Session, select
 
-from application.core.database import DatabaseSession
 from application.features.ml_data.models import GetMrtStagesResponse, MrtStage
 from application.features.ml_data.source import MRT_STAGE_DATASET_ID
-from application.features.ml_worker.deps import get_worker_machine
-from application.features.ml_worker.paths import WORKER_GET_DATA_PATH
-
-router = APIRouter()
+from application.features.ml_worker.models import WorkerMachine
 
 
-@router.get(WORKER_GET_DATA_PATH, dependencies=[Depends(get_worker_machine)])
-def get_data(session: DatabaseSession, dataset_id: str):
+def get_internal_ml_data(session: Session, machine: WorkerMachine, dataset_id: str):
     if dataset_id == MRT_STAGE_DATASET_ID:
         stages = session.exec(select(MrtStage)).all()
         return [

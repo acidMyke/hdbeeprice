@@ -16,7 +16,7 @@ ECDA_CENTRE_SERVICES_ID = "d_44cfe12f2858ae503a093dfc075a28be"
 PRIVATE_EDUCATION_INSTITUTIONS_ID = "d_563451336616abdf5b2c36472c2afd8b"
 
 # internal dataset id
-MRT_STAGE_DATASET_ID = "MRT_STAGES"
+MRT_STAGE_DATASET_ID = "mrt_stages"
 
 
 class IngestSources(StrEnum):

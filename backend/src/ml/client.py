@@ -23,11 +23,11 @@ class AppServerCallbackClient(BaseHTTPClient):
             headers["Authorization"] = worker_settings.TOKEN
 
         if worker_settings.MACHINE_ID:
-            headers[WORKER_MACHINE_ID_HEADER] = worker_settings.MACHINE_ID
+            headers[WORKER_MACHINE_ID_HEADER] = str(worker_settings.MACHINE_ID)
 
         super().__init__(
             client=client,
-            base_url=common_settings.SERVER_URL + "/" + WORKER_CALLBACK_BASE_PATH,
+            base_url=common_settings.SERVER_URL + WORKER_CALLBACK_BASE_PATH,
             headers=headers,
         )
 
