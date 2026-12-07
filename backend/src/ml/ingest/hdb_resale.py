@@ -1,12 +1,9 @@
 from asyncio import sleep
-from datetime import date
-from decimal import Decimal
 from typing import Literal
 
 import polars as pl
 import polars_hash as plh
 from polars._typing import PolarsDataType
-from sqlmodel import Field
 
 from application.features.ml_data.source import HDB_RESALE_SOURCE_SPEC
 from ml.ingest.core import (
@@ -14,7 +11,6 @@ from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
     IngestSources,
-    RawRecordMixin,
     ensure_datasets_by_spec,
     save_dataframe_as_parquet,
 )
@@ -25,21 +21,8 @@ from ml.ingest.plexp import (
     parse_remaining_lease_expr,
 )
 
-
 # resale_prices_2015_2016.csv & resale_prices_2017_onwards.csv
 # motnh,town,flat_type,block,street_name,storey_range,floor_area_sqm,flat_model,lease_commence_date,remaining_lease,resale_price
-class RawHDBResaleTransaction(RawRecordMixin, table=True):
-    transaction_month: date = Field(index=True)
-    town: str = Field(index=True)
-    flat_type: str
-    block: str = Field(index=True)
-    street_name: str
-    storey_range: str
-    floor_area_sqm: Decimal = Field(max_digits=8, decimal_places=2, nullable=False)
-    flat_model: str
-    lease_commence_date: int
-    remaining_lease: str | None = Field(default=None)
-    resale_price: Decimal = Field(max_digits=14, decimal_places=2, nullable=False)
 
 
 _schema_overrides: dict[str, PolarsDataType] = {

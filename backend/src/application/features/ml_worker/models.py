@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from enum import StrEnum
 from uuid import UUID
 
 from pydantic import AwareDatetime
@@ -7,7 +6,8 @@ from sqlalchemy import Column, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field
 
-from application.core.models import AppSQLModel, IdMixin, TimestampMixin
+from application.core.models import IdMixin, TimestampMixin
+from application.features.ml_worker.slim_models import WorkerJobStatus
 
 
 class WorkerMachine(IdMixin, TimestampMixin, table=True):
@@ -17,14 +17,6 @@ class WorkerMachine(IdMixin, TimestampMixin, table=True):
 
     last_heartbeat: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
     suicide_at: AwareDatetime | None = Field(default=None)
-
-
-class WorkerJobStatus(StrEnum):
-    QUEUED = "queued"
-    PROCESSING = "processing"
-    SUCCEEDED = "succeeded"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
 
 
 class WorkerJob(IdMixin, TimestampMixin, table=True):
@@ -43,8 +35,3 @@ class WorkerJob(IdMixin, TimestampMixin, table=True):
 
     started_at: AwareDatetime | None = Field(default=None)
     completed_at: AwareDatetime | None = Field(default=None)
-
-
-class ClaimJobResponse(AppSQLModel):
-    job_type: str = Field()
-    configuration: dict = Field()

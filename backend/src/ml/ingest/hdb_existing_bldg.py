@@ -2,40 +2,16 @@ from typing import Literal
 
 import geopandas as gpd
 import polars as pl
-from geoalchemy2 import Geography
-from pydantic import ConfigDict
-from sqlmodel import Field
 
-from application.core.models import SpatialElement
 from application.features.ml_data.source import HDB_EXISTING_BUILDING_SOURCE_SPEC
 from ml.ingest.core import (
     IngestParameters,
     IngestReturn,
     IngestSources,
-    RawRecordMixin,
     ensure_datasets_by_spec,
     save_dataframe_as_parquet,
 )
 from ml.ingest.plexp import norm_block_expr, norm_postal_expr
-
-
-class RawHDBExistingBuilding(RawRecordMixin, table=True):
-    model_config = ConfigDict(arbitrary_types_allowed=True)  # type: ignore[assignment]
-
-    blk_no: str = Field(index=True)
-    st_cod: str = Field(index=True)
-    postal_code: str | None = Field(default=None, index=True)
-    latitude: float
-    longitude: float
-    location: SpatialElement = Field(
-        sa_type=Geography(
-            geometry_type="POINT",
-            srid=4326,
-            spatial_index=False,
-        )
-    )
-    object_id: int | None = Field(default=None)
-    entity_id: int | None = Field(default=None)
 
 
 async def ingest_hdb_existing_building(

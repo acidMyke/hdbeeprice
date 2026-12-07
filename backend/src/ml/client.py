@@ -5,7 +5,6 @@ from httpx2 import AsyncClient
 from application.core.datafetcher import BaseHTTPClient
 from application.core.settings.base import common_settings
 from application.core.settings.worker import worker_settings
-from application.features.ml_worker.models import ClaimJobResponse, WorkerJobStatus
 from application.features.ml_worker.paths import (
     WORKER_CALLBACK_BASE_PATH,
     WORKER_CALLBACK_CLAIMJOB_PATH,
@@ -13,6 +12,10 @@ from application.features.ml_worker.paths import (
     WORKER_CALLBACK_STATUS_PATH,
     WORKER_GET_DATA_PATH,
     WORKER_MACHINE_ID_HEADER,
+)
+from application.features.ml_worker.slim_models import (
+    ClaimJobResponse,
+    WorkerJobStatus,
 )
 
 

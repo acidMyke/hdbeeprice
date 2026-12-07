@@ -1,5 +1,5 @@
 from application.core.datafetcher import DataGovClient, OneMapClient
-from application.features.ml_worker.models import ClaimJobResponse
+from application.features.ml_worker.slim_models import ClaimJobResponse
 from ml.client import AppServerCallbackClient
 from ml.ingest.core import IngestParameters
 from ml.ingest.hdb import ingest_hdb
