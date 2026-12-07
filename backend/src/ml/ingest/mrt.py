@@ -90,6 +90,7 @@ async def fetch_station_det(
 async def ingest_mrt(
     param: IngestParameters,
     mrt_exit_res: IngestReturn[Literal[IngestSources.MRT_EXIT]],
+    mrt_stage_res: IngestReturn[Literal[IngestSources.MRT_STAGE]],
 ) -> IngestLazyReturn[Literal[IngestSources.MRT]]:
     one_map_client = param.one_map_client
 
@@ -133,7 +134,11 @@ async def ingest_mrt(
     )
     mrt_df = mrt_df.unique(subset=["station_code"], keep="first", maintain_order=True)
     mrt_df = mrt_df.filter(pl.col("station_code").is_not_null())
+
+    stage_df = mrt_stage_res.dataframe
+
     mrt_df = mrt_df.with_columns(pl.col("station_code").cast(pl.String))
+    mrt_df = mrt_df.join(stage_df, how="left", on="station_code")
     mrt_df = mrt_df.with_columns(
         station_name_to_type("station_name").alias("type"),
         station_code_to_line_code("station_code").alias("line_code"),
