@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import AwareDatetime
 from sqlalchemy import Column, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import Field, Relationship
+from sqlmodel import Field
 
 from application.core.models import AppSQLModel, IdMixin, TimestampMixin
 
@@ -17,8 +17,6 @@ class WorkerMachine(IdMixin, TimestampMixin, table=True):
 
     last_heartbeat: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
     suicide_at: AwareDatetime | None = Field(default=None)
-
-    jobs: list[WorkerJob] = Relationship(back_populates="machine_id")
 
 
 class WorkerJobStatus(StrEnum):
