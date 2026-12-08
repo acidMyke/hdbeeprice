@@ -91,71 +91,146 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
     annd_stn_df = anmds_df.join(mrt_df, how="cross").filter(
         pl.col("announced_date") < pl.col("anmds")
     )
-    hdb_dist_annd_stn_df = hdb_stn_dist_df.join(
-        annd_stn_df, on="station_code", how="inner"
-    )
 
-    hdb_dist_annd_stn_agg_df = hdb_dist_annd_stn_df.group_by(["hdb_id", "annds"]).agg(
-        (
-            pl.col("hdb_stn_distance")
-            .filter(is_mrt_expr)
-            .min()
-            .alias("distance_to_nearest_ann_mrt")
-        ),
-        (
-            pl.col("hdb_stn_distance")
-            .filter(is_lrt_expr)
-            .min()
-            .alias("distance_to_nearest_ann_lrt")
-        ),
-        *[
+    hdb_dist_annd_stn_agg_lf = (
+        hdb_stn_dist_df.lazy()
+        .join(annd_stn_df.lazy(), on="station_code", how="inner")
+        .group_by(["hdb_id", "annds"])
+        .agg(
             (
                 pl.col("hdb_stn_distance")
-                .filter(pl.col("line_code") == line)
+                .filter(is_mrt_expr)
                 .min()
-                .alias(f"distance_to_nearest_ann_{line.lower()}")
-            )
-            for line in mrt_line_codes
-        ],
-        (
-            pl.col("station_code")
-            .filter(within_0400m, is_mrt_expr)
-            .n_unique()
-            .alias("ann_mrt_station_count_0400m")
-        ),
-        (
-            pl.col("line_code")
-            .filter(within_0400m, is_mrt_expr)
-            .n_unique()
-            .alias("ann_mrt_line_count_0400m")
-        ),
-        (
-            pl.col("station_code")
-            .filter(within_0800m, is_mrt_expr)
-            .n_unique()
-            .alias("ann_mrt_station_count_0800m")
-        ),
-        (
-            pl.col("line_code")
-            .filter(within_0800m, is_mrt_expr)
-            .n_unique()
-            .alias("ann_mrt_line_count_0800m")
-        ),
-        (
-            pl.col("station_code")
-            .filter(within_1200m, is_mrt_expr)
-            .n_unique()
-            .alias("ann_mrt_station_count_1200m")
-        ),
-        (
-            pl.col("line_code")
-            .filter(within_1200m, is_mrt_expr)
-            .n_unique()
-            .alias("ann_mrt_line_count_1200m")
-        ),
+                .alias("distance_to_nearest_opn_mrt")
+            ),
+            (
+                pl.col("hdb_stn_distance")
+                .filter(is_lrt_expr)
+                .min()
+                .alias("distance_to_nearest_ann_lrt")
+            ),
+            *[
+                (
+                    pl.col("hdb_stn_distance")
+                    .filter(pl.col("line_code") == line)
+                    .min()
+                    .alias(f"distance_to_nearest_ann_{line.lower()}")
+                )
+                for line in mrt_line_codes
+            ],
+            (
+                pl.col("station_code")
+                .filter(within_0400m, is_mrt_expr)
+                .n_unique()
+                .alias("ann_mrt_station_count_0400m")
+            ),
+            (
+                pl.col("line_code")
+                .filter(within_0400m, is_mrt_expr)
+                .n_unique()
+                .alias("ann_mrt_line_count_0400m")
+            ),
+            (
+                pl.col("station_code")
+                .filter(within_0800m, is_mrt_expr)
+                .n_unique()
+                .alias("ann_mrt_station_count_0800m")
+            ),
+            (
+                pl.col("line_code")
+                .filter(within_0800m, is_mrt_expr)
+                .n_unique()
+                .alias("ann_mrt_line_count_0800m")
+            ),
+            (
+                pl.col("station_code")
+                .filter(within_1200m, is_mrt_expr)
+                .n_unique()
+                .alias("ann_mrt_station_count_1200m")
+            ),
+            (
+                pl.col("line_code")
+                .filter(within_1200m, is_mrt_expr)
+                .n_unique()
+                .alias("ann_mrt_line_count_1200m")
+            ),
+        )
     )
 
-    return hdb_dist_annd_stn_agg_df
+    # Operation date section
+    opnds_df = (
+        mrt_df.select(pl.col("operation_date").alias("opnds")).unique().sort("opnds")
+    )
+    opn_stn_df = opnds_df.join(mrt_df, how="cross").filter(
+        pl.col("operation_date") < pl.col("opnds")
+    )
+
+    hdb_dist_opnd_stn_agg_lf = (
+        hdb_stn_dist_df.lazy()
+        .join(opn_stn_df.lazy(), on="station_code", how="inner")
+        .group_by(["hdb_id", "opnds"])
+        .agg(
+            (
+                pl.col("hdb_stn_distance")
+                .filter(is_mrt_expr)
+                .min()
+                .alias("distance_to_nearest_opn_mrt")
+            ),
+            (
+                pl.col("hdb_stn_distance")
+                .filter(is_lrt_expr)
+                .min()
+                .alias("distance_to_nearest_opn_lrt")
+            ),
+            *[
+                (
+                    pl.col("hdb_stn_distance")
+                    .filter(pl.col("line_code") == line)
+                    .min()
+                    .alias(f"distance_to_nearest_opn_{line.lower()}")
+                )
+                for line in mrt_line_codes
+            ],
+            (
+                pl.col("station_code")
+                .filter(within_0400m, is_mrt_expr)
+                .n_unique()
+                .alias("opn_mrt_station_count_0400m")
+            ),
+            (
+                pl.col("line_code")
+                .filter(within_0400m, is_mrt_expr)
+                .n_unique()
+                .alias("opn_mrt_line_count_0400m")
+            ),
+            (
+                pl.col("station_code")
+                .filter(within_0800m, is_mrt_expr)
+                .n_unique()
+                .alias("opn_mrt_station_count_0800m")
+            ),
+            (
+                pl.col("line_code")
+                .filter(within_0800m, is_mrt_expr)
+                .n_unique()
+                .alias("opn_mrt_line_count_0800m")
+            ),
+            (
+                pl.col("station_code")
+                .filter(within_1200m, is_mrt_expr)
+                .n_unique()
+                .alias("opn_mrt_station_count_1200m")
+            ),
+            (
+                pl.col("line_code")
+                .filter(within_1200m, is_mrt_expr)
+                .n_unique()
+                .alias("opn_mrt_line_count_1200m")
+            ),
+        )
+    )
+
+    return hdb_dist_annd_stn_agg_lf, hdb_dist_opnd_stn_agg_lf
 
 
 def add_mrt_distances(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
