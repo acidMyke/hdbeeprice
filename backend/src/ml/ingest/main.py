@@ -1,5 +1,8 @@
 from application.core.datafetcher import DataGovClient, OneMapClient
-from application.features.ml_worker.slim_models import ClaimJobResponse
+from application.features.ml_worker.slim_models import (
+    ClaimJobResponse,
+    IngestingConfiguration,
+)
 from ml.client import AppServerCallbackClient
 from ml.ingest.core import IngestParameters
 from ml.ingest.hdb import ingest_hdb
@@ -12,14 +15,13 @@ from ml.ingest.mrt_stage import ingest_mrt_stages
 
 
 async def run_ingest(callback_client: AppServerCallbackClient, job: ClaimJobResponse):
+    config = IngestingConfiguration.model_validate(job.configuration)
     async with DataGovClient() as data_gov_client, OneMapClient() as one_map_client:
-        need_download = job.configuration.get("need_download", True)
-
         param = IngestParameters(
             callback_client,
             data_gov_client,
             one_map_client,
-            need_download=need_download,
+            need_download=config.need_download,
         )
 
         resale_res = await ingest_hdb_resale(param)

@@ -1,7 +1,9 @@
 import sys
+import time
 from asyncio import run
 
 from application.core.pathings import DATA_PROCESSED_DIR
+from application.features.ml_data.source import IngestSources
 
 
 async def test_ingest():
@@ -16,7 +18,7 @@ async def test_ingest():
             client,
             ClaimJobResponse(
                 job_type="test-ingest",
-                configuration={"need_download": False},
+                configuration={"need_download": {IngestSources.MRT_STAGE: False}},
             ),
         )
 
@@ -33,7 +35,10 @@ async def test_prepare_feature():
 def main():
     sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 32]
 
-    run(test_prepare_feature())
+    start = time.perf_counter()
+    run(test_ingest())
+    elapsed = time.perf_counter() - start
+    print(f"Elapsed: {elapsed:.4f}s")
 
 
 if __name__ == "__main__":

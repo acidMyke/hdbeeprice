@@ -1,6 +1,12 @@
 from enum import StrEnum
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic_core import ErrorDetails
+
+from application.features.ml_data.source import IngestSources
+
+# Try to keep import as slim as possible, no sqlalchemy, no sqlmodel
 
 
 class WorkerJobStatus(StrEnum):
@@ -14,3 +20,30 @@ class WorkerJobStatus(StrEnum):
 class ClaimJobResponse(BaseModel):
     job_type: str = Field()
     configuration: dict = Field()
+
+
+class SafeConfiguration(BaseModel):
+    validation_errors: list[ErrorDetails] = Field(default_factory=list, exclude=True)
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def catch_errors(cls, value: Any, handler: Any) -> SafeConfiguration:
+        try:
+            return handler(value)
+        except ValidationError as exc:
+            if not isinstance(value, dict):
+                raise
+
+            invalid_fields = {err["loc"][0] for err in exc.errors() if err["loc"]}
+            cleaned = {k: v for k, v in value.items() if k not in invalid_fields}
+            instance = handler(cleaned)
+            instance.validation_errors = exc.errors()
+            return instance
+
+
+class IngestingConfiguration(SafeConfiguration):
+    need_download: bool | dict[IngestSources, bool] = True
+
+
+class TrainingConfiguration(SafeConfiguration):
+    rebuilt_feature: bool = True
