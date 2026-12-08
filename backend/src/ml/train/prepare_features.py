@@ -23,15 +23,16 @@ def prepare_hdb_resale_lazyframe():
             pl.col("remaining_lease_years"),
             pl.col("block_norm"),
             pl.col("street_norm"),
+            pl.col("resale_price"),
         )
         .with_columns(
             pl.date(
                 year=pl.col("transaction_year"),
                 month=pl.col("transaction_month"),
                 day=1,
-            ).alias("transaction_date")
+            ).alias("_transaction_date")
         )
-        .sort("transaction_date")
+        .sort("_transaction_date")
     )
 
 
@@ -103,18 +104,18 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
     )
     # Announced date secition
     anmds_df = (
-        mrt_df.select(pl.col("announced_date").dt.month_end().alias("anmds"))
+        mrt_df.select(pl.col("announced_date").dt.month_end().alias("_anmds"))
         .unique()
-        .sort("anmds")
+        .sort("_anmds")
     )
     annd_stn_df = anmds_df.join(mrt_df, how="cross").filter(
-        pl.col("announced_date") < pl.col("anmds")
+        pl.col("announced_date") < pl.col("_anmds")
     )
 
     hdb_dist_annd_stn_agg_lf = (
         hdb_stn_dist_df.lazy()
         .join(annd_stn_df.lazy(), on="station_code", how="inner")
-        .group_by(["hdb_id", "anmds"])
+        .group_by(["hdb_id", "_anmds"])
         .agg(
             (
                 pl.col("hdb_stn_distance")
@@ -174,23 +175,23 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
                 .alias("ann_mrt_line_count_1200m")
             ),
         )
-        .sort(["hdb_id", "anmds"])
+        .sort(["hdb_id", "_anmds"])
     )
 
     # Operation date section
     opnds_df = (
-        mrt_df.select(pl.col("operation_date").dt.month_end().alias("opnds"))
+        mrt_df.select(pl.col("operation_date").dt.month_end().alias("_opnds"))
         .unique()
-        .sort("opnds")
+        .sort("_opnds")
     )
     opn_stn_df = opnds_df.join(mrt_df, how="cross").filter(
-        pl.col("operation_date") < pl.col("opnds")
+        pl.col("operation_date") < pl.col("_opnds")
     )
 
     hdb_dist_opnd_stn_agg_lf = (
         hdb_stn_dist_df.lazy()
         .join(opn_stn_df.lazy(), on="station_code", how="inner")
-        .group_by(["hdb_id", "opnds"])
+        .group_by(["hdb_id", "_opnds"])
         .agg(
             (
                 pl.col("hdb_stn_distance")
@@ -250,7 +251,7 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
                 .alias("opn_mrt_line_count_1200m")
             ),
         )
-        .sort(["hdb_id", "opnds"])
+        .sort(["hdb_id", "_opnds"])
     )
 
     return hdb_dist_annd_stn_agg_lf, hdb_dist_opnd_stn_agg_lf
@@ -268,22 +269,30 @@ async def prepare_feature_frame():
     resale_lf = prepare_hdb_resale_lazyframe()
     feature_lf = (
         resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
-        .sort(["hdb_id", "transaction_date"])
+        .sort(["hdb_id", "_transaction_date"])
         .join_asof(
             hdb_dist_annd_stn_agg_lf,
-            left_on="transaction_date",
-            right_on="anmds",
+            left_on="_transaction_date",
+            right_on="_anmds",
             by="hdb_id",
             strategy="backward",
         )
-        .sort(["hdb_id", "transaction_date"])
+        .sort(["hdb_id", "_transaction_date"])
         .join_asof(
             hdb_dist_opnd_stn_agg_lf,
-            left_on="transaction_date",
-            right_on="opnds",
+            left_on="_transaction_date",
+            right_on="_opnds",
             by="hdb_id",
             strategy="backward",
         )
     )
 
-    return feature_lf
+    return feature_lf.drop(
+        "hdb_id",
+        "hdb_point",
+        "block_norm",
+        "street_norm",
+        "_anmds",
+        "_opnds",
+        "_transaction_date",
+    )

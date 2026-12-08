@@ -10,4 +10,3 @@ async def run_train(callback_client: AppServerCallbackClient, job: ClaimJobRespo
     config = TrainingConfiguration.model_validate(job.configuration)
 
     feature_lf = await prepare_feature_frame()
-    feature_lf = feature_lf.drop("hdb_id", "hdb_point", "anmds", "opnds")
