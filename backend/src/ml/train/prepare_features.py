@@ -64,55 +64,98 @@ def prepare_mrt_station_dataframe():
     )
 
 
-def hdb_mrt_dists_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
-
-    hdb_x_stn_lf = hdb_lf.join(mrt_df.lazy(), how="cross").with_columns(
-        st.geom("hdb_point").st.distance(st.geom("mrt_point")).alias("hdb_stn_distance")
+async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
+    hdb_stn_distance_expr = st.geom("hdb_point").st.distance(st.geom("mrt_point"))
+    hdb_stn_dist_lf = (
+        hdb_lf.select("hdb_id", "hdb_point")
+        .join(mrt_df.select("station_code", "mrt_point").lazy(), how="cross")
+        .with_columns(hdb_stn_distance_expr.alias("hdb_stn_distance"))
+        .drop("hdb_point", "mrt_point")
     )
-
     is_mrt_expr = pl.col("type") == "MRT"
-    mrt_lines: list[str] = (
-        mrt_df.filter(is_mrt_expr).select("line_code").unique().to_series().to_list()
+    is_lrt_expr = pl.col("type") == "LRT"
+
+    within_0400m = pl.col("hdb_stn_distance") <= 400
+    within_0800m = pl.col("hdb_stn_distance") <= 800
+    within_1200m = pl.col("hdb_stn_distance") <= 1200
+
+    hdb_stn_dist_df = await hdb_stn_dist_lf.collect_async()
+
+    mrt_line_codes: list[str] = (
+        mrt_df.select("line_code").unique().to_series().to_list()
+    )
+    # Announced date secition
+    anmds_df = (
+        mrt_df.select(pl.col("announced_date").alias("anmds")).unique().sort("anmds")
+    )
+    annd_stn_df = anmds_df.join(mrt_df, how="cross").filter(
+        pl.col("announced_date") < pl.col("anmds")
+    )
+    hdb_dist_annd_stn_df = hdb_stn_dist_df.join(
+        annd_stn_df, on="station_code", how="inner"
     )
 
-    is_lrt_expr = pl.col("type") == "LRT"
-    within_1km = pl.col("hdb_stn_distance") <= 1000
-
-    hdb_x_stn_features = hdb_x_stn_lf.group_by(["block_norm", "street_norm"]).agg(
+    hdb_dist_annd_stn_agg_df = hdb_dist_annd_stn_df.group_by(["hdb_id", "annds"]).agg(
         (
             pl.col("hdb_stn_distance")
             .filter(is_mrt_expr)
             .min()
-            .alias("distance_to_nearest_mrt")
+            .alias("distance_to_nearest_ann_mrt")
         ),
         (
             pl.col("hdb_stn_distance")
             .filter(is_lrt_expr)
             .min()
-            .alias("distance_to_nearest_lrt")
+            .alias("distance_to_nearest_ann_lrt")
         ),
         *[
             (
                 pl.col("hdb_stn_distance")
                 .filter(pl.col("line_code") == line)
                 .min()
-                .alias(f"distance_to_nearest_mrt_{line.lower()}")
+                .alias(f"distance_to_nearest_ann_{line.lower()}")
             )
-            for line in mrt_lines
+            for line in mrt_line_codes
         ],
         (
-            pl.col("station_name")
-            .filter(within_1km, is_mrt_expr)
+            pl.col("station_code")
+            .filter(within_0400m, is_mrt_expr)
             .n_unique()
-            .alias("mrt_station_count_1km")
+            .alias("ann_mrt_station_count_0400m")
         ),
         (
             pl.col("line_code")
-            .filter(within_1km, is_mrt_expr)
+            .filter(within_0400m, is_mrt_expr)
             .n_unique()
-            .alias("mrt_line_count_1km"),
+            .alias("ann_mrt_line_count_0400m")
+        ),
+        (
+            pl.col("station_code")
+            .filter(within_0800m, is_mrt_expr)
+            .n_unique()
+            .alias("ann_mrt_station_count_0800m")
+        ),
+        (
+            pl.col("line_code")
+            .filter(within_0800m, is_mrt_expr)
+            .n_unique()
+            .alias("ann_mrt_line_count_0800m")
+        ),
+        (
+            pl.col("station_code")
+            .filter(within_1200m, is_mrt_expr)
+            .n_unique()
+            .alias("ann_mrt_station_count_1200m")
+        ),
+        (
+            pl.col("line_code")
+            .filter(within_1200m, is_mrt_expr)
+            .n_unique()
+            .alias("ann_mrt_line_count_1200m")
         ),
     )
+
+    return hdb_dist_annd_stn_agg_df
 
 
 def add_mrt_distances(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
