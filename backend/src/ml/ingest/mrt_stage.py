@@ -1,7 +1,6 @@
 from typing import Literal
 
 import polars as pl
-from polars._typing import PolarsDataType
 
 from application.features.ml_data.source import (
     MRT_STAGE_SOURCE_SPEC,
@@ -16,16 +15,6 @@ from ml.ingest.core import (
 
 # The internal dataset of mrt stages only have dates after 2015
 MRT_STAGE_BASELINE_DATE = pl.date(2015, 1, 1)
-
-
-_schema_overrides: dict[str, PolarsDataType] = (
-    {
-        "line_prefix": pl.String,
-        "station_numbers": pl.List(pl.String),
-        "announced_date": pl.Date,
-        "operation_date": pl.Date,
-    },
-)
 
 
 async def ingest_mrt_stages(

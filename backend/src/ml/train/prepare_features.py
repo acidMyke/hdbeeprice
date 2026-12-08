@@ -33,16 +33,16 @@ def prepare_hdb_block_lazyframe():
 
     hdb_lf = hdb_lf.with_columns(
         hdb_svy21_point_expr.alias("hdb_point"),
-        hdb_svy21_x_expr.alias("svy21_x"),
-        hdb_svy21_y_expr.alias("svy21_y"),
+        hdb_svy21_x_expr.alias("hdb_svy21_x"),
+        hdb_svy21_y_expr.alias("hdb_svy21_y"),
     )
     return hdb_lf.select(
         pl.col("block_norm"),
         pl.col("street_norm"),
         pl.col("max_floor_lvl"),
-        pl.col("point").alias("hdb_point"),
-        pl.col("svy21_x").alias("hdb_svy21_x"),
-        pl.col("svy21_y").alias("hdb_svy21_y"),
+        pl.col("hdb_point"),
+        pl.col("hdb_svy21_x"),
+        pl.col("hdb_svy21_y"),
     )
 
 
@@ -59,13 +59,12 @@ def prepare_mrt_station_dataframe():
         pl.col("type"),
         pl.col("line_code"),
         pl.col("mrt_point"),
+        pl.col("announced_date"),
+        pl.col("operation_date"),
     )
 
 
-def prepare_feature_frame():
-    resale_lf = prepare_hdb_resale_lazyframe()
-    hdb_lf = prepare_hdb_block_lazyframe()
-    mrt_df = prepare_mrt_station_dataframe()
+def hdb_mrt_dists_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
 
     hdb_x_stn_lf = hdb_lf.join(mrt_df.lazy(), how="cross").with_columns(
         st.geom("hdb_point").st.distance(st.geom("mrt_point")).alias("hdb_stn_distance")
@@ -115,6 +114,19 @@ def prepare_feature_frame():
         ),
     )
 
+
+def add_mrt_distances(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
+
+    return hdb_lf
+
+
+def prepare_feature_frame():
+    hdb_lf = prepare_hdb_block_lazyframe()
+    mrt_df = prepare_mrt_station_dataframe()
+
+    hdb_mrt_dist = hdb_lf.pipe(add_mrt_distances, mrt_df)
+
     # TODO: prevent data leakage by accounting for station announcement & opening date
 
+    resale_lf = prepare_hdb_resale_lazyframe()
     feature_lf = resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")

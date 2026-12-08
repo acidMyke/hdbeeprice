@@ -145,7 +145,7 @@ async def ingest_mrt(
 
     announced_date_expr = pl.max_horizontal("announced_date", MRT_STAGE_BASELINE_DATE)
     operation_date_expr = (
-        pl.when(pl.col("announced_date").is_null(), pl.col("operation_date").is_null())
+        pl.when(pl.col("announced_date").is_null() & pl.col("operation_date").is_null())
         .then(MRT_STAGE_BASELINE_DATE)
         .otherwise(pl.col("operation_date"))
     )
