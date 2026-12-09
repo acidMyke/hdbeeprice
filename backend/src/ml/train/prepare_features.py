@@ -8,18 +8,30 @@ from ml.ingest.core import get_dataframe_by_source, get_lazyframe_by_source
 def prepare_hdb_resale_lazyframe():
     hdb_resale_lf = get_lazyframe_by_source(IngestSources.HDB_RESALE_CLEAN)
 
-    return hdb_resale_lf.select(
-        pl.col("transaction_month"),
-        pl.col("transaction_year"),
-        pl.col("transaction_quarter"),
-        pl.col("town"),
-        pl.col("flat_type"),
-        pl.col("storey_mid"),
-        pl.col("floor_area_sqm"),
-        pl.col("floor_area_per_room"),
-        pl.col("flat_model"),
-        pl.col("lease_commence_year"),
-        pl.col("remaining_lease_years"),
+    return (
+        hdb_resale_lf.select(
+            pl.col("transaction_month"),
+            pl.col("transaction_year"),
+            pl.col("transaction_quarter"),
+            pl.col("town"),
+            pl.col("flat_type"),
+            pl.col("storey_mid"),
+            pl.col("floor_area_sqm"),
+            pl.col("floor_area_per_room"),
+            pl.col("flat_model"),
+            pl.col("lease_commence_year"),
+            pl.col("remaining_lease_years"),
+            pl.col("block_norm"),
+            pl.col("street_norm"),
+        )
+        .with_columns(
+            pl.date(
+                year=pl.col("transaction_year"),
+                month=pl.col("transaction_month"),
+                day=1,
+            ).alias("transaction_date")
+        )
+        .sort("transaction_date")
     )
 
 
@@ -32,11 +44,16 @@ def prepare_hdb_block_lazyframe():
     hdb_svy21_y_expr = hdb_svy21_point_expr.st.y()
 
     hdb_lf = hdb_lf.with_columns(
+        pl.col("id").alias("hdb_id"),
+    ).with_columns(
+        # polar_st dropping my id here so NEED TO SEPARATE
         hdb_svy21_point_expr.alias("hdb_point"),
         hdb_svy21_x_expr.alias("hdb_svy21_x"),
         hdb_svy21_y_expr.alias("hdb_svy21_y"),
     )
+
     return hdb_lf.select(
+        pl.col("hdb_id"),
         pl.col("block_norm"),
         pl.col("street_norm"),
         pl.col("max_floor_lvl"),
