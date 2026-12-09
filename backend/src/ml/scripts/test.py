@@ -1,9 +1,10 @@
 import sys
 from asyncio import run
 
+from application.core.pathings import DATA_PROCESSED_DIR
+
 
 async def test_ingest():
-    sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 32]
 
     from application.features.ml_worker.slim_models import ClaimJobResponse
     from ml.client import AppServerCallbackClient
@@ -20,8 +21,19 @@ async def test_ingest():
         )
 
 
+async def test_prepare_feature():
+    from ml.train.prepare_features import (
+        prepare_feature_frame,
+    )
+
+    feature_lf = await prepare_feature_frame()
+    feature_lf.sink_parquet(DATA_PROCESSED_DIR / "feature_test.parquet")
+
+
 def main():
-    run(test_ingest())
+    sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 32]
+
+    run(test_prepare_feature())
 
 
 if __name__ == "__main__":

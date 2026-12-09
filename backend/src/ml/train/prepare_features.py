@@ -103,7 +103,9 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
     )
     # Announced date secition
     anmds_df = (
-        mrt_df.select(pl.col("announced_date").alias("anmds")).unique().sort("anmds")
+        mrt_df.select(pl.col("announced_date").dt.month_end().alias("anmds"))
+        .unique()
+        .sort("anmds")
     )
     annd_stn_df = anmds_df.join(mrt_df, how="cross").filter(
         pl.col("announced_date") < pl.col("anmds")
@@ -112,13 +114,13 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
     hdb_dist_annd_stn_agg_lf = (
         hdb_stn_dist_df.lazy()
         .join(annd_stn_df.lazy(), on="station_code", how="inner")
-        .group_by(["hdb_id", "annds"])
+        .group_by(["hdb_id", "anmds"])
         .agg(
             (
                 pl.col("hdb_stn_distance")
                 .filter(is_mrt_expr)
                 .min()
-                .alias("distance_to_nearest_opn_mrt")
+                .alias("distance_to_nearest_ann_mrt")
             ),
             (
                 pl.col("hdb_stn_distance")
@@ -149,34 +151,37 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
             ),
             (
                 pl.col("station_code")
-                .filter(within_0800m, is_mrt_expr)
+                .filter(~within_0400m, within_0800m, is_mrt_expr)
                 .n_unique()
                 .alias("ann_mrt_station_count_0800m")
             ),
             (
                 pl.col("line_code")
-                .filter(within_0800m, is_mrt_expr)
+                .filter(~within_0400m, within_0800m, is_mrt_expr)
                 .n_unique()
                 .alias("ann_mrt_line_count_0800m")
             ),
             (
                 pl.col("station_code")
-                .filter(within_1200m, is_mrt_expr)
+                .filter(~within_0800m, within_1200m, is_mrt_expr)
                 .n_unique()
                 .alias("ann_mrt_station_count_1200m")
             ),
             (
                 pl.col("line_code")
-                .filter(within_1200m, is_mrt_expr)
+                .filter(~within_0800m, within_1200m, is_mrt_expr)
                 .n_unique()
                 .alias("ann_mrt_line_count_1200m")
             ),
         )
+        .sort(["hdb_id", "anmds"])
     )
 
     # Operation date section
     opnds_df = (
-        mrt_df.select(pl.col("operation_date").alias("opnds")).unique().sort("opnds")
+        mrt_df.select(pl.col("operation_date").dt.month_end().alias("opnds"))
+        .unique()
+        .sort("opnds")
     )
     opn_stn_df = opnds_df.join(mrt_df, how="cross").filter(
         pl.col("operation_date") < pl.col("opnds")
@@ -222,46 +227,63 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
             ),
             (
                 pl.col("station_code")
-                .filter(within_0800m, is_mrt_expr)
+                .filter(~within_0400m, within_0800m, is_mrt_expr)
                 .n_unique()
                 .alias("opn_mrt_station_count_0800m")
             ),
             (
                 pl.col("line_code")
-                .filter(within_0800m, is_mrt_expr)
+                .filter(~within_0400m, within_0800m, is_mrt_expr)
                 .n_unique()
                 .alias("opn_mrt_line_count_0800m")
             ),
             (
                 pl.col("station_code")
-                .filter(within_1200m, is_mrt_expr)
+                .filter(~within_0800m, within_1200m, is_mrt_expr)
                 .n_unique()
                 .alias("opn_mrt_station_count_1200m")
             ),
             (
                 pl.col("line_code")
-                .filter(within_1200m, is_mrt_expr)
+                .filter(~within_0800m, within_1200m, is_mrt_expr)
                 .n_unique()
                 .alias("opn_mrt_line_count_1200m")
             ),
         )
+        .sort(["hdb_id", "opnds"])
     )
 
     return hdb_dist_annd_stn_agg_lf, hdb_dist_opnd_stn_agg_lf
 
 
-def add_mrt_distances(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
-
-    return hdb_lf
-
-
-def prepare_feature_frame():
+async def prepare_feature_frame():
     hdb_lf = prepare_hdb_block_lazyframe()
     mrt_df = prepare_mrt_station_dataframe()
 
-    hdb_mrt_dist = hdb_lf.pipe(add_mrt_distances, mrt_df)
-
-    # TODO: prevent data leakage by accounting for station announcement & opening date
+    (
+        hdb_dist_annd_stn_agg_lf,
+        hdb_dist_opnd_stn_agg_lf,
+    ) = await calculate_hdb_mrt_dist_lazyframe(hdb_lf, mrt_df)
 
     resale_lf = prepare_hdb_resale_lazyframe()
-    feature_lf = resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
+    feature_lf = (
+        resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
+        .sort(["hdb_id", "transaction_date"])
+        .join_asof(
+            hdb_dist_annd_stn_agg_lf,
+            left_on="transaction_date",
+            right_on="anmds",
+            by="hdb_id",
+            strategy="backward",
+        )
+        .sort(["hdb_id", "transaction_date"])
+        .join_asof(
+            hdb_dist_opnd_stn_agg_lf,
+            left_on="transaction_date",
+            right_on="opnds",
+            by="hdb_id",
+            strategy="backward",
+        )
+    )
+
+    return feature_lf
