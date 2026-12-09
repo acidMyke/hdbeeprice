@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 from pydantic_core import ErrorDetails
@@ -46,4 +46,4 @@ class IngestingConfiguration(SafeConfiguration):
 
 
 class TrainingConfiguration(SafeConfiguration):
-    rebuilt_feature: bool = True
+    algorithm: Literal["xgboost"] = "xgboost"
