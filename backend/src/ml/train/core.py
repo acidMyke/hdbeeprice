@@ -18,7 +18,6 @@ NOT_FINAL_TEMPORARY_FEATURES = [
     "lease_commence_year",
     "remaining_lease_years",
     "max_floor_lvl",
-    "hdb_point",
     "hdb_svy21_x",
     "hdb_svy21_y",
     "distance_to_nearest_ann_mrt",
