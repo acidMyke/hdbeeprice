@@ -133,4 +133,29 @@ def get_mrt_stage_seed_data() -> list[MrtStage]:
             announced_date=date(2022, 9, 20),
             operation_date=None,
         ),
+        # LRT Stages
+        MrtStage(
+            line_prefix="PW",
+            station_numbers=["1"],
+            announced_date=date(2016, 2, 18),
+            operation_date=date(2016, 2, 29),
+        ),
+        MrtStage(
+            line_prefix="PW",
+            station_numbers=["3"],
+            announced_date=date(2016, 12, 19),
+            operation_date=date(2016, 12, 29),
+        ),
+        MrtStage(
+            line_prefix="PW",
+            station_numbers=["4"],
+            announced_date=date(2017, 3, 20),
+            operation_date=date(2017, 3, 31),
+        ),
+        MrtStage(
+            line_prefix="PW",
+            station_numbers=["2"],
+            announced_date=date(2024, 7, 31),
+            operation_date=date(2024, 8, 15),
+        ),
     ]
