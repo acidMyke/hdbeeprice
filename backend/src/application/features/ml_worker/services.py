@@ -1,8 +1,15 @@
+from uuid import UUID
+
 from sqlmodel import Session, desc, select
 
 from application.core.security import generate_session_token, get_password_hash
 from application.core.settings.flyio import flyio_settings
-from application.features.ml_worker.models import WorkerJob, WorkerMachine
+from application.features.ml_worker.models import (
+    WorkerJob,
+    WorkerJobArtifect,
+    WorkerMachine,
+)
+from application.features.ml_worker.slim_models import RegisterWorkerJobArtifect
 
 
 def generate_worker_token():
@@ -50,3 +57,12 @@ def create_job(session: Session, job_type: str, configuration: dict):
         machine = _create_worker_machine(session)
 
     return job
+
+
+def register_artifect(
+    session: Session, job_id: UUID, det: RegisterWorkerJobArtifect
+) -> UUID:
+    artifect = WorkerJobArtifect(job_id=job_id, key=det.key, checksum=det.checksum)
+    session.add(artifect)
+    session.commit()
+    return artifect.id

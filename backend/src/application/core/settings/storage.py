@@ -59,3 +59,6 @@ class StorageSettings(BaseAppSettings):
 
         self.LOCAL_STORAGE_PATH.mkdir(parents=True, exist_ok=True)
         return LocalStore(prefix=self.LOCAL_STORAGE_PATH, mkdir=True)
+
+
+storage_settings = StorageSettings()  # pyright: ignore[reportCallIssue]

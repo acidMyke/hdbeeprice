@@ -1,10 +1,16 @@
 from typing import Self
+from uuid import UUID
 
 from httpx2 import AsyncClient
 
 from application.core.datafetcher import BaseHTTPClient
 from application.core.settings.base import common_settings
 from application.core.settings.worker import worker_settings
+from application.features.ml_train.paths import WORKER_MODEL_VERSION_PATH
+from application.features.ml_train.slim_models import (
+    RegisterTrainedModelPayload,
+    RegisterTrainedModelResponse,
+)
 from application.features.ml_worker.paths import (
     WORKER_CALLBACK_BASE_PATH,
     WORKER_CALLBACK_CLAIMJOB_PATH,
@@ -79,3 +85,12 @@ class AppServerCallbackClient(BaseHTTPClient):
         res = await self.get(path)
         res.raise_for_status()
         return res.content
+
+    async def register_trained_model(
+        self, job_id: UUID, payload: RegisterTrainedModelPayload
+    ) -> RegisterTrainedModelResponse:
+        path = WORKER_MODEL_VERSION_PATH.format(job_id=job_id)
+        data = payload.model_dump(mode="json")
+        res = await self.post(path, json=data)
+        res.raise_for_status()
+        return RegisterTrainedModelResponse.model_validate(res.json())

@@ -1,5 +1,6 @@
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 from pydantic_core import ErrorDetails
@@ -18,8 +19,12 @@ class WorkerJobStatus(StrEnum):
 
 
 class ClaimJobResponse(BaseModel):
+    id: UUID = Field()
     job_type: str = Field()
     configuration: dict = Field()
+
+    def get_store_path(self, path: str):
+        return f"{self.job_type}/{self.id}/{path}"
 
 
 class SafeConfiguration(BaseModel):
@@ -51,3 +56,8 @@ class ModelAlgorithm(StrEnum):
 
 class TrainingConfiguration(SafeConfiguration):
     algorithm: ModelAlgorithm = ModelAlgorithm.XGBoost
+
+
+class RegisterWorkerJobArtifect(BaseModel):
+    key: str
+    checksum: str

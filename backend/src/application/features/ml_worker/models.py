@@ -35,3 +35,9 @@ class WorkerJob(IdMixin, TimestampMixin, table=True):
 
     started_at: AwareDatetime | None = Field(default=None)
     completed_at: AwareDatetime | None = Field(default=None)
+
+
+class WorkerJobArtifect(IdMixin, TimestampMixin, table=True):
+    job_id: UUID = Field(foreign_key="workerjob.id")
+    key: str = Field(nullable=False, index=True)
+    checksum: str = Field(max_length=64, nullable=False)

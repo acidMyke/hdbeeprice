@@ -49,7 +49,7 @@ def train_xgboost_model(df: pl.DataFrame) -> list[TrainingReturn]:
 
     predictions = model.predict(dtest, iteration_range=(0, model.best_iteration + 1))
     metrics = evaluate_metric(test_y, predictions)
-    model_path = DATA_MODEL_DIR / "resale_xgboost.ubj"
+    model_path = DATA_MODEL_DIR / "xgboost_0.ubj"
     model.save_model(model_path)
     return [
         TrainingReturn(
