@@ -10,6 +10,10 @@ def main():
         reload_excludes=[
             "openapi.json",
             "openapi.json.sha256",
+            "scripts/*",
+            "flyio_machines_client/*",
+            "mailjet_send_client/*",
+            "ml/*",
         ],
     )
 

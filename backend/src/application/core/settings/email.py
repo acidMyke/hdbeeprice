@@ -7,6 +7,7 @@ from application.core.settings.base import BaseAppSettings
 class EmailSettings(BaseAppSettings):
     MAILPIT_HOST: str = "localhost"
     MAILPIT_PORT: int = 8025
+    MAILPIT_SMTP_PORT: int = 1025
     MAILJET_API_KEY: str | None = None
     MAILJET_API_SECRET: str | None = None
     FROM_EMAIL: str = "no-reply-for-fyp@acidmyke.link"

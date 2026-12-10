@@ -15,6 +15,11 @@ from application.core.pathings import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    openapi_gen_with_orval(app)
+    yield
+
+
+def openapi_gen_with_orval(app: FastAPI):
     spec_changed = write_openapi_spec_and_hash(app)
     client_api_empty = not FRONTEND_CLIENT_PATH.is_dir() or not any(
         FRONTEND_CLIENT_PATH.iterdir()
@@ -22,8 +27,6 @@ async def lifespan(app: FastAPI):
     if spec_changed or client_api_empty:
         print("openapi spec changed: regenerating ovral client")
         generate_orval_client()
-
-    yield
 
 
 def write_openapi_spec_and_hash(app: FastAPI) -> bool:

@@ -73,6 +73,21 @@
   "python.analysis.typeCheckingMode": "standard",
   "python.terminal.useEnvFile": true,
   "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
+  "python.analysis.packageIndexDepths": [
+    {
+      "name": "select",
+      "depth": 0
+    },
+    {
+      "name": "sqlalchemy",
+      "depth": 0
+    },
+    {
+      "name": "sqlmodel",
+      "depth": 3,
+      "includeAllSymbols": true
+    }
+  ],
   "vitest.vitestPackagePath": "./web_app/node_modules/vitest/package.json",
   "js/ts.preferences.importModuleSpecifier": "shortest",
   "editor.formatOnSave": true,
@@ -82,14 +97,17 @@
   },
   "files.readonlyInclude": {
     "web_app/src/routeTree.gen.ts": true,
-    "web_app/src/api/**": true,
+    "web_app/src/api/generated/**": true,
     "backend/openapi/spec.json": true,
     "backend/openapi/spec.json.sha256": true,
     "backend/src/mailjet_send_client/**": true,
     "backend/src/flyio_machines_client/**": true
   },
   "search.exclude": {
-    "**/routeTree.gen.ts": true
+    "**/routeTree.gen.ts": true,
+    "web_app/src/api/generated/**": true,
+    "backend/src/mailjet_send_client": true,
+    "backend/src/flyio_machines_client": true
   },
   "files.exclude": {
     "**/__pycache__": true,

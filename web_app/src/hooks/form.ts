@@ -2,6 +2,7 @@ import { createFormHook } from '@tanstack/react-form';
 
 import { CheckboxField } from '@/components/fields/checkbox-field';
 import { NumberField } from '@/components/fields/number-field';
+import { OtpField } from '@/components/fields/otp-field';
 import { SelectField } from '@/components/fields/select-field';
 import { SubmitButton } from '@/components/fields/submit-button';
 import { SwitchField } from '@/components/fields/switch-field';
@@ -20,6 +21,7 @@ export const { useAppForm, withForm, withFieldGroup, useTypedAppFormContext, ext
     SelectField,
     CheckboxField,
     SwitchField,
+    OtpField,
   },
   formComponents: {
     SubmitButton,

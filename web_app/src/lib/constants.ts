@@ -8,16 +8,19 @@ export const PUBLIC_NAVIGATIONS = linkOptions([
     showHeader: true,
     showFooter: true,
   },
+]);
+
+export const PUBLIC_AUTH_NAVIGATIONS = linkOptions([
   {
     to: '/login',
     label: 'Login',
-    showHeader: true,
+    showHeader: false,
     showFooter: false,
   },
   {
     to: '/register',
     label: 'Register',
-    showHeader: true,
+    showHeader: false,
     showFooter: false,
   },
 ]);

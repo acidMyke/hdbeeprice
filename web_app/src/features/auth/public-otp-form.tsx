@@ -1,0 +1,55 @@
+import { toast } from 'sonner';
+
+import { usePostAuthApiAuthRegisterVerifyOtp, useSetGetAuthApiAuthMeQueryData } from '@/api/generated/client';
+import { RegisterVerifyOtpPayload } from '@/api/generated/zod';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { useAppForm } from '@/hooks/form';
+
+export type PublicOtpFormProps = {
+  email: string;
+  navigateToHome: () => any;
+};
+
+export function PublicOtpForm({ email, navigateToHome }: PublicOtpFormProps) {
+  const setCheckAuthData = useSetGetAuthApiAuthMeQueryData();
+  const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp({
+    mutation: {
+      onSuccess: async res => {
+        toast.success(res.message, { description: `Welcome to HDBee Price, ${res.username}` });
+        setCheckAuthData({ is_authenticated: res.is_success, email: res.email, username: res.username });
+        await navigateToHome?.();
+      },
+      onError: async error => {
+        console.error(error);
+        // TODO: Handle error
+      },
+    },
+  });
+  const form = useAppForm({
+    defaultValues: { otp: '' },
+    validators: { onChange: RegisterVerifyOtpPayload },
+    onSubmit: ({ value }) => verifyOtpMutation.mutate({ data: value }),
+  });
+
+  return (
+    <Card className='mx-auto w-full max-w-sm'>
+      <CardHeader>
+        <CardTitle>Verify your email</CardTitle>
+        <CardDescription>
+          We sent a 6-digit code to <span className='font-medium text-foreground'>{email}</span>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className='flex flex-col gap-4' action={() => form.handleSubmit()}>
+          <form.AppForm>
+            <form.AppField name='otp' children={field => <field.OtpField label='Verification code' autoFocus />} />
+            <form.SubmitButton className='w-full' pendingLabel='Verifying...'>
+              Verify email
+            </form.SubmitButton>
+            {/* Resend OTP not part of requirements, kill me, i dont wanna do*/}
+          </form.AppForm>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

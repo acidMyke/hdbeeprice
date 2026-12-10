@@ -1,13 +1,11 @@
 # If there is any changes that needed to be done here, please discuss with JJ
 # Otherwise, the changes you made may be refactored/excluded
-import base64
 import hashlib
 import hmac
 import secrets
-import struct
 from datetime import UTC, datetime, timedelta
+from re import search
 from typing import Any
-from urllib.parse import quote
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -55,58 +53,45 @@ def jwt_decode(token: str):
     )
 
 
-def generate_otp(length=6):
-    otp = "".join(secrets.choice("0123456789") for _ in range(length))
-    return otp
+def generate_otp_code() -> str:
+    return "".join(secrets.choice("0123456789") for _ in range(6))
 
 
-def generate_totp_secret(length: int = 20) -> str:
-    return base64.b32encode(secrets.token_bytes(length)).decode("ascii").rstrip("=")
+def hash_otp_code(otp_code: str) -> str:
+    return hmac.new(
+        settings.OTP_HMAC_SECRET_KEY.encode("utf-8"),
+        otp_code.strip().encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
 
 
-def build_otpauth_uri(secret: str, account: str, issuer: str = "estatimator") -> str:
-    label = quote(f"{issuer}:{account}")
-    return (
-        f"otpauth://totp/{label}?secret={secret}"
-        f"&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
-    )
-
-
-def generate_totp(
-    secret: str,
-    for_time: datetime | None = None,
-    *,
-    period: int = 30,
-    digits: int = 6,
-) -> str:
-    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    counter = int((for_time or datetime.now(UTC)).timestamp()) // period
-    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
-    offset = digest[-1] & 0x0F
-    code = (struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF) % (
-        10**digits
-    )
-    return str(code).zfill(digits)
-
-
-def verify_totp(
-    secret: str,
-    code: str,
-    *,
-    valid_window: int = 1,
-    period: int = 30,
-) -> bool:
-    if not code or not code.isdigit():
+def verify_otp_code(otp_code: str, hashed_otp_code: str) -> bool:
+    if not otp_code or not otp_code.isdigit() or len(otp_code) != 6:
         return False
 
-    now = datetime.now(UTC)
-    for offset in range(-valid_window, valid_window + 1):
-        candidate = generate_totp(
-            secret,
-            now + timedelta(seconds=period * offset),
-            period=period,
-        )
-        if hmac.compare_digest(candidate, code):
-            return True
+    return hmac.compare_digest(hash_otp_code(otp_code), hashed_otp_code)
 
-    return False
+
+MAX_PASSWORD_LENGTH = 128
+
+
+def enforce_password_policy(password: str, is_admin: bool) -> None:
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise ValueError(f"Maximum length is {MAX_PASSWORD_LENGTH}")
+
+    policy = (
+        settings.ADMIN_PASSWORD_POLICY if is_admin else settings.USER_PASSWORD_POLICY
+    )
+    for rule, val in policy.items():
+        if rule == "min_length" and len(password) < int(val):
+            raise ValueError(f"Minimum length is {val}")
+        elif rule == "letter" and val and not search(r"[A-Za-z]", password):
+            raise ValueError("Letter required")
+        elif rule == "uppercase" and val and not search(r"[A-Z]", password):
+            raise ValueError("Uppercase letter required")
+        elif rule == "lowercase" and val and not search(r"[a-z]", password):
+            raise ValueError("Lowercase letter required")
+        elif rule == "digit" and val and not search(r"\d", password):
+            raise ValueError("Digit required")
+        elif rule == "special" and val and not search(r"[^A-Za-z0-9]", password):
+            raise ValueError("Special character required")

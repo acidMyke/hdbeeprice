@@ -1,101 +1,100 @@
-from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import model_validator
+from pydantic import AwareDatetime, EmailStr, field_validator, model_validator
 from sqlmodel import Field, Relationship, SQLModel
 
-from application.core.models import IdMixin, TimestampMixin
+from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
+from application.core.security import enforce_password_policy
+from application.core.settings.security import security_settings as settings
 from application.features.admin.models import Admin
-from application.features.auth.models import (
-    AuthOtpBase,
-    AuthPasskeyBase,
-    AuthPasswordBase,
-    AuthSessionBase,
-)
 
 
-class AdminPassword(AuthPasswordBase, table=True):
+class AdminPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
+    hashed_password: str = Field(nullable=False)
+    last_used_at: AwareDatetime | None = Field(default=None)
+
     admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
     admin: Admin = Relationship(back_populates="passwords")
 
 
-class AdminPasskey(AuthPasskeyBase, table=True):
-    admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
-    admin: Admin = Relationship(back_populates="passkeys")
+class AdminSession(IdMixin, TimestampMixin, table=True):
+    session_token: str = Field(index=True, unique=True, nullable=False)
+    expires_at: AwareDatetime = Field()
 
-
-class AdminSession(AuthSessionBase, table=True):
     admin_id: UUID = Field(nullable=False, foreign_key="admin.id")
     admin: Admin = Relationship(back_populates="sessions")
 
 
-class AdminOtp(AuthOtpBase, table=True):
+class AdminOtp(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     email: str = Field(nullable=False, index=True)
-
-
-class AdminTotpSecret(IdMixin, TimestampMixin, table=True):
-    admin_id: UUID = Field(nullable=False, unique=True, foreign_key="admin.id")
-    secret: str = Field(nullable=False)
-    is_enabled: bool = Field(default=False, nullable=False)
-    verified_at: datetime | None = Field(default=None)
-    last_used_at: datetime | None = Field(default=None)
-
-    admin: Admin = Relationship()
+    hashed_code: str = Field(nullable=False)
+    expires_at: AwareDatetime = Field()
+    used_at: AwareDatetime | None = Field(default=None)
 
 
 AdminEphemeralTokenPurpose = Literal[
     "admin_registration",
     "admin_complete_registration",
-    "admin_mfa",
+    "admin_complete_login",
 ]
 
 
 class AdminEphemeralTokenData(SQLModel):
     purpose: AdminEphemeralTokenPurpose = Field()
-    email: str = Field()
+    email: EmailStr = Field()
     name: str = Field()
     admin_id: UUID | None = Field(default=None)
 
     @model_validator(mode="after")
     def validate_purpose_requirements(self) -> AdminEphemeralTokenData:
-        if self.purpose == "admin_mfa" and self.admin_id is None:
-            raise ValueError("'admin_mfa' tokens require an admin_id")
+        if self.purpose == "admin_complete_login" and self.admin_id is None:
+            raise ValueError("missing admin_id")
 
         return self
 
 
 class AdminRegisterPayload(SQLModel):
-    email: str = Field()
+    email: EmailStr = Field()
     name: str = Field()
 
+    @field_validator("email")
+    @classmethod
+    def check_allowed_domain(cls, value: str) -> str:
+        domain = value.split("@")[1].lower()
+        if domain not in settings.ADMIN_ALLOWED_EMAIL_DOMAINS:
+            raise ValueError("Email domain is not allowed for admin registration")
+        return value
 
-class AdminRegisterVerifyOtpPayload(SQLModel):
-    otp: str = Field()
+
+class AdminVerifyOtpPayload(SQLModel):
+    otp: str = Field(min_length=6, max_length=6)
 
 
 class AdminCompleteRegistrationPayload(SQLModel):
     password: str = Field()
+    confirm_password: str = Field()
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, password: str) -> str:
+        enforce_password_policy(password, is_admin=True)
+        return password
+
+    @model_validator(mode="after")
+    def validate_passwords_match(self) -> Self:
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+
+        return self
 
 
 class AdminLoginPayload(SQLModel):
-    email: str = Field()
-    password: str = Field()
-
-
-class AdminLoginResponse(SQLModel):
-    mfa_required: bool
-
-
-class AdminTotpCodePayload(SQLModel):
-    code: str = Field()
-
-
-class AdminTotpSetupResponse(SQLModel):
-    secret: str
-    otpauth_uri: str
+    email: EmailStr = Field()
+    password: str = Field(min_length=1)
 
 
 class AdminCheckAuthResponse(SQLModel):
     is_authenticated: bool
-    email: str | None = None
+    name: str | None = None
+    email: EmailStr | None = None

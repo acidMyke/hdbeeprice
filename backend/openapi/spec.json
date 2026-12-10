@@ -6,6 +6,7 @@
           "email": {
             "anyOf": [
               {
+                "format": "email",
                 "type": "string"
               },
               {
@@ -17,6 +18,17 @@
           "is_authenticated": {
             "title": "Is Authenticated",
             "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "required": [
@@ -27,13 +39,18 @@
       },
       "AdminCompleteRegistrationPayload": {
         "properties": {
+          "confirm_password": {
+            "title": "Confirm Password",
+            "type": "string"
+          },
           "password": {
             "title": "Password",
             "type": "string"
           }
         },
         "required": [
-          "password"
+          "password",
+          "confirm_password"
         ],
         "title": "AdminCompleteRegistrationPayload",
         "type": "object"
@@ -41,10 +58,12 @@
       "AdminLoginPayload": {
         "properties": {
           "email": {
+            "format": "email",
             "title": "Email",
             "type": "string"
           },
           "password": {
+            "minLength": 1,
             "title": "Password",
             "type": "string"
           }
@@ -56,22 +75,10 @@
         "title": "AdminLoginPayload",
         "type": "object"
       },
-      "AdminLoginResponse": {
-        "properties": {
-          "mfa_required": {
-            "title": "Mfa Required",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "mfa_required"
-        ],
-        "title": "AdminLoginResponse",
-        "type": "object"
-      },
       "AdminRegisterPayload": {
         "properties": {
           "email": {
+            "format": "email",
             "title": "Email",
             "type": "string"
           },
@@ -87,9 +94,11 @@
         "title": "AdminRegisterPayload",
         "type": "object"
       },
-      "AdminRegisterVerifyOtpPayload": {
+      "AdminVerifyOtpPayload": {
         "properties": {
           "otp": {
+            "maxLength": 6,
+            "minLength": 6,
             "title": "Otp",
             "type": "string"
           }
@@ -97,38 +106,7 @@
         "required": [
           "otp"
         ],
-        "title": "AdminRegisterVerifyOtpPayload",
-        "type": "object"
-      },
-      "AdminTotpCodePayload": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code"
-        ],
-        "title": "AdminTotpCodePayload",
-        "type": "object"
-      },
-      "AdminTotpSetupResponse": {
-        "properties": {
-          "otpauth_uri": {
-            "title": "Otpauth Uri",
-            "type": "string"
-          },
-          "secret": {
-            "title": "Secret",
-            "type": "string"
-          }
-        },
-        "required": [
-          "secret",
-          "otpauth_uri"
-        ],
-        "title": "AdminTotpSetupResponse",
+        "title": "AdminVerifyOtpPayload",
         "type": "object"
       },
       "CheckAuthResponse": {
@@ -136,6 +114,7 @@
           "email": {
             "anyOf": [
               {
+                "format": "email",
                 "type": "string"
               },
               {
@@ -144,28 +123,41 @@
             ],
             "title": "Email"
           },
+          "ephemeral_purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "registration",
+                  "complete_registration"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ephemeral Purpose"
+          },
           "is_authenticated": {
             "title": "Is Authenticated",
             "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
           "is_authenticated"
         ],
         "title": "CheckAuthResponse",
-        "type": "object"
-      },
-      "CompleteRegistrationPayload": {
-        "properties": {
-          "password": {
-            "title": "Password",
-            "type": "string"
-          }
-        },
-        "required": [
-          "password"
-        ],
-        "title": "CompleteRegistrationPayload",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -199,22 +191,82 @@
         "title": "LoginPayload",
         "type": "object"
       },
+      "LoginResponse": {
+        "properties": {
+          "requires_verify_otp": {
+            "title": "Requires Verify Otp",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requires_verify_otp"
+        ],
+        "title": "LoginResponse",
+        "type": "object"
+      },
       "RegisterPayload": {
         "properties": {
+          "confirm_password": {
+            "title": "Confirm Password",
+            "type": "string"
+          },
           "email": {
+            "format": "email",
             "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
             "type": "string"
           }
         },
         "required": [
-          "email"
+          "email",
+          "name",
+          "password",
+          "confirm_password"
         ],
         "title": "RegisterPayload",
         "type": "object"
       },
-      "RegisterationVerifyOtpPayload": {
+      "RegisterResponse": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "is_success": {
+            "title": "Is Success",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "email",
+          "username",
+          "is_success"
+        ],
+        "title": "RegisterResponse",
+        "type": "object"
+      },
+      "RegisterVerifyOtpPayload": {
         "properties": {
           "otp": {
+            "maxLength": 6,
+            "minLength": 6,
             "title": "Otp",
             "type": "string"
           }
@@ -222,7 +274,7 @@
         "required": [
           "otp"
         ],
-        "title": "RegisterationVerifyOtpPayload",
+        "title": "RegisterVerifyOtpPayload",
         "type": "object"
       },
       "ValidationError": {
@@ -287,14 +339,7 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminLoginResponse"
-                }
-              }
-            },
+          "204": {
             "description": "Successful Response"
           },
           "422": {
@@ -314,28 +359,21 @@
         ]
       }
     },
-    "/api/admin/auth/login/totp": {
+    "/api/admin/auth/login/verify-otp": {
       "post": {
-        "operationId": "login_admin_totp_api_admin_auth_login_totp_post",
+        "operationId": "login_verify_otp_admin_api_admin_auth_login_verify_otp_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminTotpCodePayload"
+                "$ref": "#/components/schemas/AdminVerifyOtpPayload"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminLoginResponse"
-                }
-              }
-            },
+          "204": {
             "description": "Successful Response"
           },
           "422": {
@@ -349,7 +387,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Login Admin Totp",
+        "summary": "Login Verify Otp Admin",
         "tags": [
           "Admin Auth"
         ]
@@ -465,7 +503,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminRegisterVerifyOtpPayload"
+                "$ref": "#/components/schemas/AdminVerifyOtpPayload"
               }
             }
           },
@@ -492,61 +530,6 @@
         ]
       }
     },
-    "/api/admin/auth/totp/setup": {
-      "post": {
-        "operationId": "setup_admin_totp_api_admin_auth_totp_setup_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminTotpSetupResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Setup Admin Totp",
-        "tags": [
-          "Admin Auth"
-        ]
-      }
-    },
-    "/api/admin/auth/totp/verify": {
-      "post": {
-        "operationId": "verify_admin_totp_setup_api_admin_auth_totp_verify_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTotpCodePayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Verify Admin Totp Setup",
-        "tags": [
-          "Admin Auth"
-        ]
-      }
-    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_user_api_auth_login_post",
@@ -564,7 +547,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -581,6 +566,20 @@
           }
         },
         "summary": "Login User",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "logout_user_api_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout User",
         "tags": [
           "Auth"
         ]
@@ -641,40 +640,6 @@
         ]
       }
     },
-    "/api/auth/register/complete": {
-      "post": {
-        "operationId": "register_complete_user_api_auth_register_complete_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CompleteRegistrationPayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Register Complete User",
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
     "/api/auth/register/verify-otp": {
       "post": {
         "operationId": "register_verify_otp_user_api_auth_register_verify_otp_post",
@@ -682,14 +647,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegisterationVerifyOtpPayload"
+                "$ref": "#/components/schemas/RegisterVerifyOtpPayload"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponse"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {

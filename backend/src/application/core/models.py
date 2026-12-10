@@ -1,23 +1,42 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from pydantic import AwareDatetime
+from sqlalchemy import MetaData
 from sqlmodel import Field, SQLModel
 
 
-class IdMixin(SQLModel):
+class AppSQLModel(SQLModel):
+    metadata = MetaData()
+
+
+class MLSQLModel(SQLModel):
+    metadata = MetaData()
+
+
+class IdMixin(AppSQLModel):
     id: UUID = Field(default_factory=uuid4, nullable=False, primary_key=True)
 
 
-class TimestampMixin(SQLModel):
-    created_at: datetime = Field(
+class TimestampMixin(AppSQLModel):
+    created_at: AwareDatetime = Field(
         nullable=False, default_factory=lambda: datetime.now(UTC)
     )
-    updated_at: datetime = Field(
+    updated_at: AwareDatetime = Field(
         nullable=False,
         default_factory=lambda: datetime.now(UTC),
         sa_column_kwargs={"onupdate": lambda: datetime.now(UTC)},
     )
 
 
-class SoftDeleteMixin(SQLModel):
-    deleted_at: datetime | None = Field(default=None, nullable=True, index=True)
+class SoftDeleteMixin(AppSQLModel):
+    deleted_at: AwareDatetime | None = Field(default=None, nullable=True, index=True)
+
+
+class SystemFiles(IdMixin, TimestampMixin, table=True):
+    # relative to "DATA_SYSTEM_FILES"
+    path: str = Field()
+    content_type: str | None = Field(default=None)
+    kind: str | None = Field(default=None)
+    source: str | None = Field(default=None)
+    sourceId: UUID | None = Field(default=None)

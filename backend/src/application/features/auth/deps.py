@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -8,53 +9,83 @@ from sqlalchemy.exc import NoResultFound
 
 from application.core.database import DatabaseSession
 from application.core.security import jwt_decode
-from application.features.auth.models import EphemeralTokenData, User
+from application.features.auth.models import (
+    User,
+    UserEphemeralTokenData,
+    UserEphemeralTokenPurpose,
+    UserSession,
+)
 from application.features.auth.service import (
+    USER_EPHEMERAL_COOKIE,
+    USER_SESSION_COOKIE,
+    clear_ephemeral_token,
     get_session_data_by_token,
     refresh_session,
     revoke_session,
 )
 
+SESSION_REFRESH_THRESHOLD = timedelta(days=1)
 
-def get_optional_current_user(
-    request: Request, response: Response, db: DatabaseSession
-):
-    session_token = request.cookies.get("session_token")
-    user_agent = request.headers.get("user-agent")
 
-    if not session_token or not user_agent:
-        return None, None
+@dataclass
+class UserSessionState:
+    session: UserSession | None
+    user: User | None
+    ephemeral_token_data: UserEphemeralTokenData | None = None
 
-    ip_address = request.headers.get("x-forwarded-for")
-    if ip_address:
-        ip_address = ip_address.split(",")[0].strip()
 
-    if (not ip_address or ip_address == "") and request.client:
-        ip_address = request.client.host
+def get_session_state(
+    request: Request,
+    response: Response,
+    db: DatabaseSession,
+) -> UserSessionState:
+    ephemeral_token = request.cookies.get(USER_EPHEMERAL_COOKIE)
 
-    now = datetime.now(UTC)
+    if ephemeral_token:
+        try:
+            raw_token_data = jwt_decode(ephemeral_token)
+            token_data = UserEphemeralTokenData.model_validate(raw_token_data)
+            return UserSessionState(None, None, token_data)
+        except PyJWTError, ValidationError:
+            clear_ephemeral_token(response)
+
+    session_token = request.cookies.get(USER_SESSION_COOKIE)
+
+    if not session_token:
+        return UserSessionState(None, None)
 
     try:
-        session = get_session_data_by_token(db, session_token, user_agent)
+        session = get_session_data_by_token(db, session_token)
     except NoResultFound:
         revoke_session(response=response)
-        return None
+        return UserSessionState(None, None)
 
-    if now + timedelta(days=1) > session.expires_at:
-        refresh_session(db, session, ip_address=ip_address, response=response)
+    if datetime.now(UTC) + SESSION_REFRESH_THRESHOLD > session.expires_at:
+        session = refresh_session(db, session, response=response)
 
     user = db.get(User, session.user_id)
     if not user or user.deleted_at is not None:
-        return None
+        return UserSessionState(None, None)
 
-    return None, None
+    return UserSessionState(session, user)
 
 
-def get_current_user(session_user=Depends(get_optional_current_user)) -> User:
-    session, user = session_user
+SessionStateDep = Annotated[UserSessionState, Depends(get_session_state)]
 
-    if session is None or user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+
+def get_current_user(
+    session_user: Annotated[
+        UserSessionState,
+        Depends(get_session_state),
+    ],
+) -> User:
+    user = session_user.user
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
 
     return user
 
@@ -62,17 +93,29 @@ def get_current_user(session_user=Depends(get_optional_current_user)) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def get_ephemeral_token(request: Request):
-    ephemeral_token = request.cookies.get("ephemeral_token")
+def decode_ephemeral_token(
+    request: Request,
+    expected_purpose: UserEphemeralTokenPurpose,
+) -> UserEphemeralTokenData:
+    ephemeral_token = request.cookies.get(USER_EPHEMERAL_COOKIE)
 
     if not ephemeral_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
     try:
         raw_token_data = jwt_decode(ephemeral_token)
-        return EphemeralTokenData.model_validate(raw_token_data)
-    except PyJWTError, ValidationError:
+        token_data = UserEphemeralTokenData.model_validate(raw_token_data)
+    except (PyJWTError, ValidationError) as error:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED) from error
+
+    if token_data.purpose != expected_purpose:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
+    return token_data
 
-EphemeralToken = Annotated[EphemeralTokenData, Depends(get_ephemeral_token)]
+
+def get_registration_token(request: Request) -> UserEphemeralTokenData:
+    return decode_ephemeral_token(request, "registration")
+
+
+RegistrationToken = Annotated[UserEphemeralTokenData, Depends(get_registration_token)]

@@ -6,3 +6,5 @@ pgdata
 .env.*
 !.env.example
 .current_version
+
+data
