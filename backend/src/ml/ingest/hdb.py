@@ -245,10 +245,35 @@ async def ingest_hdb(
 
     onemap_df = await _geocode_unverified_blocks(param, unverified_blocks_df)
 
+    town_code_to_town_df = (
+        info_res.dataframe.join(resale_res.dataframe, on=["block_norm", "street_norm"])
+        .select("bldg_contract_town", "town")
+        .unique()
+    )
+
+    known_leases_df = resale_res.dataframe.group_by(["block_norm", "street_norm"]).agg(
+        pl.col("lease_commence_date").mode().first().alias("lease_commence_year")
+    )
+
+    lease_offset_expr = pl.col("lease_commence_year") - pl.col("year_completed")
+    lease_offset_df = info_res.dataframe.join(
+        known_leases_df, on=["block_norm", "street_norm"]
+    ).with_columns(lease_offset_expr.alias("lease_offset"))
+    estimated_offset_cols = ["bldg_contract_town", "year_completed"]
+    estimated_offset_by_town_df = lease_offset_df.group_by(estimated_offset_cols).agg(
+        pl.col("lease_offset")
+        .median()
+        .cast(pl.Int32)
+        .alias("_estimated_lease_offset_by_town")
+    )
+
     hdb_with_coord_df = (
         normed_steet_blocks.join(
             info_res.dataframe, on=["block_norm", "street_norm"], how="left"
         )
+        .join(town_code_to_town_df, on="bldg_contract_town")
+        .join(known_leases_df, on=["block_norm", "street_norm"], how="left")
+        .join(estimated_offset_by_town_df, on=estimated_offset_cols, how="left")
         .join(verified_street_map_df, on="street_norm", how="left")
         .join(building_res.dataframe, on=["block_norm", "st_cod"], how="left")
         .join(onemap_df, on=["block_norm", "street_norm"], how="left")
@@ -256,14 +281,28 @@ async def ingest_hdb(
             pl.coalesce("latitude", "latitude_onemap").alias("latitude"),
             pl.coalesce("longitude", "longitude_onemap").alias("longitude"),
             pl.coalesce("postal_code", "postal_code_onemap").alias("postal_code"),
-            pl.when(
-                pl.col("latitude").is_null() & pl.col("latitude_onemap").is_not_null()
-            )
-            .then(pl.lit("onemap"))
-            .otherwise(pl.lit("hdb_existing_building"))
-            .alias("geocode_source"),
+            (
+                pl.when(
+                    pl.col("latitude").is_null()
+                    & pl.col("latitude_onemap").is_not_null()
+                )
+                .then(pl.lit("onemap"))
+                .otherwise(pl.lit("hdb_existing_building"))
+            ).alias("geocode_source"),
+            (
+                pl.coalesce(
+                    pl.col("lease_commence_year"),
+                    pl.col("year_completed")
+                    + pl.col("_estimated_lease_offset_by_town").fill_null(1),
+                )
+            ).alias("lease_commence_year"),
         )
-        .drop("latitude_onemap", "longitude_onemap", "postal_code_onemap")
+        .drop(
+            "latitude_onemap",
+            "longitude_onemap",
+            "postal_code_onemap",
+            "_estimated_lease_offset_by_town",
+        )
     )
 
     # Create a stable ID
