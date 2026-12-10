@@ -33,6 +33,9 @@ async def run_train(callback_client: AppServerCallbackClient, job: ClaimJobRespo
     df = clean_feature(df)
 
     if config.algorithm == "xgboost":
-        await train_xgboost_model(df)
+        result = train_xgboost_model(df)
     else:
         raise NotImplementedError()
+
+    # TODO upload to storage
+    # TODO register with app server

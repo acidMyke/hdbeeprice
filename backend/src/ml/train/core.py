@@ -1,6 +1,10 @@
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import polars as pl
+
+from application.features.ml_worker.slim_models import ModelAlgorithm
 
 # TODO: fix the list of features via the list in
 # application.features.ml_train.features.FULL_FEATURE_SPECS
@@ -69,6 +73,14 @@ NOT_FINAL_TEMPORARY_FEATURES = [
 ]
 
 THE_ONLY_TARGET = ["resale_price"]
+
+
+@dataclass(frozen=True, slots=True)
+class TrainingReturn:
+    algorithm: ModelAlgorithm
+    model_path: Path
+    metrics: dict[str, float]
+    parameters: dict[str, Any]
 
 
 def train_test_xy_split(

@@ -45,5 +45,9 @@ class IngestingConfiguration(SafeConfiguration):
     need_download: bool | dict[IngestSources, bool] = True
 
 
+class ModelAlgorithm(StrEnum):
+    XGBoost = "xgboost"
+
+
 class TrainingConfiguration(SafeConfiguration):
-    algorithm: Literal["xgboost"] = "xgboost"
+    algorithm: ModelAlgorithm = ModelAlgorithm.XGBoost
