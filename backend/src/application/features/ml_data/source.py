@@ -93,6 +93,14 @@ MRT_STAGE_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     datasets=(DatasetSpec(MRT_STAGE_DATASET_ID, "mrt_stages.json"),),
 )
 
+POI_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.POI,
+    kind="primary",
+    provider="internal",
+    format="json",
+    datasets=(DatasetSpec(POI_DATASET_ID, "poi.json"),),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -119,6 +127,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     HDB_EXISTING_BUILDING_SOURCE_SPEC,
     LTA_MRT_EXIT_SOURCE_SPEC,
     MRT_STAGE_SOURCE_SPEC,
+    POI_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )
