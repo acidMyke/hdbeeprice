@@ -82,6 +82,16 @@ def prepare_mrt_station_dataframe():
     )
 
 
+def prepare_poi_dataframe():
+    poi_df = get_dataframe_by_source(IngestSources.POI)
+
+    poi_wgs84_point_expr = pl.concat_arr(["longitude", "latitude"])
+    poi_svy21_point_expr = st.point(poi_wgs84_point_expr, srid=4326).st.to_srid(3414)
+    poi_df = poi_df.with_columns(poi_svy21_point_expr.alias("poi_point"))
+
+    return poi_df.select(pl.col("name"), pl.col("poi_point"))
+
+
 async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
     hdb_stn_distance_expr = st.geom("hdb_point").st.distance(st.geom("mrt_point"))
     hdb_stn_dist_lf = (
@@ -257,14 +267,46 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
     return hdb_dist_annd_stn_agg_lf, hdb_dist_opnd_stn_agg_lf
 
 
+def calculate_hdb_poi_dist_lazyframe(hdb_lf: pl.LazyFrame, poi_df: pl.DataFrame):
+    hdb_poi_distance_expr = st.geom("hdb_point").st.distance(st.geom("poi_point"))
+    hdb_poi_dist_lf = (
+        hdb_lf.select("hdb_id", "hdb_point")
+        .join(poi_df.select("name", "poi_point").lazy(), how="cross")
+        .with_columns(hdb_poi_distance_expr.alias("hdb_poi_distance"))
+        .drop("hdb_point", "poi_point")
+    )
+
+    poi_names: list[str] = (
+        poi_df.select("name").unique().sort("name").to_series().to_list()
+    )
+
+    return (
+        hdb_poi_dist_lf.group_by("hdb_id")
+        .agg(
+            pl.col("hdb_poi_distance").min().alias("distance_to_nearest_poi"),
+            *[
+                pl.col("hdb_poi_distance")
+                .filter(pl.col("name") == name)
+                .first()
+                .alias(f"distance_to_poi_{name.lower().replace(' ', '_')}")
+                for name in poi_names
+            ],
+        )
+        .sort("hdb_id")
+    )
+
+
 async def prepare_feature_frame():
     hdb_lf = prepare_hdb_block_lazyframe()
     mrt_df = prepare_mrt_station_dataframe()
+    poi_df = prepare_poi_dataframe()
 
     (
         hdb_dist_annd_stn_agg_lf,
         hdb_dist_opnd_stn_agg_lf,
     ) = await calculate_hdb_mrt_dist_lazyframe(hdb_lf, mrt_df)
+
+    hdb_poi_dist_agg_lf = calculate_hdb_poi_dist_lazyframe(hdb_lf, poi_df)
 
     resale_lf = prepare_hdb_resale_lazyframe()
     feature_lf = (
@@ -285,6 +327,7 @@ async def prepare_feature_frame():
             by="hdb_id",
             strategy="backward",
         )
+        .join(hdb_poi_dist_agg_lf, on="hdb_id", how="left")
     )
 
     return feature_lf.drop(

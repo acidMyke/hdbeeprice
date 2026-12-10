@@ -1,7 +1,12 @@
 from sqlmodel import Session, select
 
-from application.features.ml_data.models import GetMrtStagesResponse, MrtStage
-from application.features.ml_data.source import MRT_STAGE_DATASET_ID
+from application.features.ml_data.models import (
+    GetMrtStagesResponse,
+    GetPoisResponse,
+    MrtStage,
+    PointOfInterest,
+)
+from application.features.ml_data.source import MRT_STAGE_DATASET_ID, POI_DATASET_ID
 from application.features.ml_worker.models import WorkerMachine
 
 
@@ -16,6 +21,17 @@ def get_internal_ml_data(session: Session, machine: WorkerMachine, dataset_id: s
                 operation_date=s.operation_date,
             )
             for s in stages
+        ]
+    elif dataset_id == POI_DATASET_ID:
+        pois = session.exec(select(PointOfInterest)).all()
+        return [
+            GetPoisResponse(
+                name=p.name,
+                category=p.category,
+                latitude=p.latitude,
+                longitude=p.longitude,
+            )
+            for p in pois
         ]
     else:
         raise NotImplementedError()
