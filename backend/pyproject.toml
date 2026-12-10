@@ -12,6 +12,7 @@ dependencies = [
     "httpx2[http2]>=2.16.0",
     "joblib>=1.6.0",
     "lightgbm>=4.7.0",
+    "obstore>=0.12.1",
     "polars>=2.2.0",
     "polars-hash>=0.9.3",
     "polars-st>=0.11.0",
