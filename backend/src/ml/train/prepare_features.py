@@ -1,6 +1,10 @@
+from dataclasses import dataclass
+from pathlib import Path
+
 import polars as pl
 import polars_st as st
 
+from application.core.pathings import DATA_MODEL_DIR
 from application.features.ml_data.source import IngestSources
 from ml.ingest.core import get_dataframe_by_source, get_lazyframe_by_source
 
@@ -36,7 +40,7 @@ def prepare_hdb_resale_lazyframe():
     )
 
 
-def prepare_hdb_block_lazyframe():
+def prepare_hdb_block_dataframe():
     hdb_lf = get_lazyframe_by_source(IngestSources.HDB)
 
     hdb_wgs84_point_expr = pl.concat_arr(["longitude", "latitude"])
@@ -61,7 +65,9 @@ def prepare_hdb_block_lazyframe():
         pl.col("hdb_point"),
         pl.col("hdb_svy21_x"),
         pl.col("hdb_svy21_y"),
-    )
+        pl.col("lease_commence_year"),
+        pl.col("town"),
+    ).collect()
 
 
 def prepare_mrt_station_dataframe():
@@ -92,11 +98,11 @@ def prepare_poi_dataframe():
     return poi_df.select(pl.col("name"), pl.col("poi_point"))
 
 
-async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.DataFrame):
+def calculate_hdb_mrt_dist_frame(hdb_df: pl.DataFrame, mrt_df: pl.DataFrame):
     hdb_stn_distance_expr = st.geom("hdb_point").st.distance(st.geom("mrt_point"))
-    hdb_stn_dist_lf = (
-        hdb_lf.select("hdb_id", "hdb_point")
-        .join(mrt_df.select("station_code", "mrt_point").lazy(), how="cross")
+    hdb_stn_dist_df = (
+        hdb_df.select("hdb_id", "hdb_point")
+        .join(mrt_df.select("station_code", "mrt_point"), how="cross")
         .with_columns(hdb_stn_distance_expr.alias("hdb_stn_distance"))
         .drop("hdb_point", "mrt_point")
     )
@@ -106,8 +112,6 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
     within_0400m = pl.col("hdb_stn_distance") <= 400
     within_0800m = pl.col("hdb_stn_distance") <= 800
     within_1200m = pl.col("hdb_stn_distance") <= 1200
-
-    hdb_stn_dist_df = await hdb_stn_dist_lf.collect_async()
 
     mrt_line_codes: list[str] = (
         mrt_df.select("line_code").unique().to_series().to_list()
@@ -264,13 +268,26 @@ async def calculate_hdb_mrt_dist_lazyframe(hdb_lf: pl.LazyFrame, mrt_df: pl.Data
         .sort(["hdb_id", "_opnds"])
     )
 
-    return hdb_dist_annd_stn_agg_lf, hdb_dist_opnd_stn_agg_lf
+    hdb_dist_annd_stn_agg_latest_lf = hdb_dist_annd_stn_agg_lf.filter(
+        pl.col("_anmds") == pl.col("_anmds").max()
+    ).drop("_anmds")
+
+    hdb_dist_opnd_stn_agg_latest_lf = hdb_dist_opnd_stn_agg_lf.filter(
+        pl.col("_opnds") == pl.col("_opnds").max()
+    ).drop("_opnds")
+
+    hdb_stn_dist_agg_lf = hdb_dist_annd_stn_agg_latest_lf.join(
+        hdb_dist_opnd_stn_agg_latest_lf, on="hdb_id", how="left"
+    )
+
+    return hdb_dist_annd_stn_agg_lf, hdb_dist_opnd_stn_agg_lf, hdb_stn_dist_agg_lf
 
 
-def calculate_hdb_poi_dist_lazyframe(hdb_lf: pl.LazyFrame, poi_df: pl.DataFrame):
+def calculate_hdb_poi_dist_dataframe(hdb_lf: pl.DataFrame, poi_df: pl.DataFrame):
     hdb_poi_distance_expr = st.geom("hdb_point").st.distance(st.geom("poi_point"))
     hdb_poi_dist_lf = (
         hdb_lf.select("hdb_id", "hdb_point")
+        .lazy()
         .join(poi_df.select("name", "poi_point").lazy(), how="cross")
         .with_columns(hdb_poi_distance_expr.alias("hdb_poi_distance"))
         .drop("hdb_point", "poi_point")
@@ -293,24 +310,41 @@ def calculate_hdb_poi_dist_lazyframe(hdb_lf: pl.LazyFrame, poi_df: pl.DataFrame)
             ],
         )
         .sort("hdb_id")
+        .collect()
     )
 
 
+@dataclass(frozen=True, slots=True)
+class FeaturePrepReturn:
+    hdb_ref_parquet_path: Path
+    hdb_stn_ref_parquet_path: Path
+    hdb_poi_ref_parquet_path: Path
+    feature_lazyframe: pl.LazyFrame
+
+
 async def prepare_feature_frame():
-    hdb_lf = prepare_hdb_block_lazyframe()
+    hdb_df = prepare_hdb_block_dataframe()
     mrt_df = prepare_mrt_station_dataframe()
-    poi_df = prepare_poi_dataframe()
+    # poi_df = prepare_poi_dataframe()
 
     (
         hdb_dist_annd_stn_agg_lf,
         hdb_dist_opnd_stn_agg_lf,
-    ) = await calculate_hdb_mrt_dist_lazyframe(hdb_lf, mrt_df)
+        hdb_stn_dist_agg_lf,
+    ) = calculate_hdb_mrt_dist_frame(hdb_df, mrt_df)
 
-    hdb_poi_dist_agg_lf = calculate_hdb_poi_dist_lazyframe(hdb_lf, poi_df)
+    # hdb_poi_dist_agg_df = calculate_hdb_poi_dist_dataframe(hdb_df, poi_df)
 
     resale_lf = prepare_hdb_resale_lazyframe()
     feature_lf = (
-        resale_lf.join(hdb_lf, on=["block_norm", "street_norm"], how="left")
+        resale_lf.join(hdb_df.lazy(), on=["block_norm", "street_norm"], how="left")
+        .with_columns(
+            pl.coalesce("town", "town_right").alias("town"),
+            pl.coalesce("lease_commence_year", "lease_commence_year_right").alias(
+                "lease_commence_year"
+            ),
+        )
+        .drop("town_right", "lease_commence_year_right")
         .sort(["hdb_id", "_transaction_date"])
         .join_asof(
             hdb_dist_annd_stn_agg_lf,
@@ -327,8 +361,24 @@ async def prepare_feature_frame():
             by="hdb_id",
             strategy="backward",
         )
-        .join(hdb_poi_dist_agg_lf, on="hdb_id", how="left")
+        # .join(hdb_poi_dist_agg_df.lazy(), on="hdb_id", how="left")
     )
+
+    hdb_ref_parquet_path = DATA_MODEL_DIR / "hdb_ref.parquet"
+    hdb_df.select(
+        "hdb_id",
+        "block_norm",
+        "street_norm",
+        "town",
+        "lease_commence_year",
+        "max_floor_lvl",
+        "hdb_svy21_x",
+        "hdb_svy21_y",
+    ).write_parquet(hdb_ref_parquet_path)
+    hdb_stn_ref_parquet_path = DATA_MODEL_DIR / "hdb_stn_ref.parquet"
+    hdb_stn_dist_agg_lf.sink_parquet(hdb_stn_ref_parquet_path)
+    # hdb_poi_ref_parquet_path = DATA_MODEL_DIR / "hdb_poi_ref.parquet"
+    # hdb_poi_dist_agg_df.write_parquet(hdb_poi_ref_parquet_path)
 
     return feature_lf.drop(
         "hdb_id",
