@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 import polars as pl
 
@@ -75,17 +75,20 @@ def train_test_xy_split(
     df: pl.DataFrame,
     test_size: float = 0.2,
     seed: int = 42,
-    mode: Literal["rand"] = "rand",
+    mode: Literal["rand", "time"] = "rand",
 ):
+    split_idx = int(df.height * (1 - test_size))
     if mode == "rand":
-        shuffled = df.sample(fraction=1.0, shuffle=True, seed=seed)
-        split_idx = int(df.height * (1 - test_size))
+        df = df.sample(fraction=1.0, shuffle=True, seed=seed)
 
-        train_df = shuffled.slice(0, split_idx)
-        test_df = shuffled.slice(split_idx)
+    elif mode == "time":
+        df = df.sort("transaction_year", "transaction_month")
 
     else:
         raise NotImplementedError()
+
+    train_df = df.slice(0, split_idx)
+    test_df = df.slice(split_idx)
 
     train_x = train_df.select(NOT_FINAL_TEMPORARY_FEATURES)
     train_y = train_df.select(THE_ONLY_TARGET)
@@ -94,3 +97,23 @@ def train_test_xy_split(
     test_y = test_df.select(THE_ONLY_TARGET)
 
     return (train_x, train_y, test_x, test_y)
+
+
+def evaluate_metric(acutal: Any, predicted: Any):
+    evaluation_df = pl.DataFrame({"actual": acutal, "predicted": predicted})
+    residual_expr = pl.col("actual") - pl.col("predicted")
+    deviation_from_mean_expr = pl.col("actual") - pl.col("actual").mean()
+
+    mae_expr = residual_expr.abs().mean()
+    rmse_expr = residual_expr.pow(2).mean().sqrt()
+
+    unexplained_variance_expr = residual_expr.pow(2).sum()
+    total_variance_expr = deviation_from_mean_expr.pow(2).sum()
+    unexplained_ratio = unexplained_variance_expr / total_variance_expr
+    r2_expr = 1 - unexplained_ratio
+
+    metrics = evaluation_df.select(
+        mae_expr.alias("mae"), rmse_expr.alias("rmse"), r2_expr.alias("r2")
+    ).row(0, named=True)
+
+    return metrics
