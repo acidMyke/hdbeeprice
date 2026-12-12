@@ -5,7 +5,10 @@ from pathlib import Path
 import polars as pl
 from obstore.store import ObjectStore
 
-from application.features.ml_train.slim_models import RegisterTrainedModelPayload
+from application.features.ml_train.slim_models import (
+    RegisterModelReferenceFile,
+    RegisterTrainedModelPayload,
+)
 from application.features.ml_worker.slim_models import (
     ClaimJobResponse,
     RegisterWorkerJobArtifect,
@@ -13,29 +16,34 @@ from application.features.ml_worker.slim_models import (
 )
 from ml.client import AppServerCallbackClient
 from ml.train.core import NOT_FINAL_TEMPORARY_FEATURES
-from ml.train.prepare_features import prepare_feature_frame
+from ml.train.prepare_features import RefDataFiles, prepare_feature_frame
 from ml.train.xgboost import train_xgboost_model
 
 
-def clean_feature(df: pl.DataFrame):
-    distinct_town = df.select("town").drop_nulls().unique().to_series()
-    distinct_flat_type = df.select("flat_type").drop_nulls().unique().to_series()
-    distinct_flat_model = df.select("flat_model").drop_nulls().unique().to_series()
-
-    town_enum_type = pl.Enum(distinct_town)
-    flat_type_enum_type = pl.Enum(distinct_flat_type)
-    flat_model_enum_type = pl.Enum(distinct_flat_model)
-
-    return df.with_columns(
-        pl.col("town").cast(town_enum_type),
-        pl.col("flat_type").cast(flat_type_enum_type),
-        pl.col("flat_model").cast(flat_model_enum_type),
-    )
-
-
-def get_file_checksum(file_path: Path) -> str:
+def get_file_checksum_n_size(file_path: Path) -> tuple[str, int]:
+    size = file_path.stat().st_size
     with file_path.open("rb") as f:
-        return file_digest(f, "sha256").hexdigest()
+        checksum = file_digest(f, "sha256").hexdigest()
+    return checksum, size
+
+
+async def upload_ref_files_and_prep_reg(
+    store: ObjectStore, job: ClaimJobResponse, rf: RefDataFiles
+):
+    store_path = job.get_store_path(rf.path.name)
+    checksum, size = get_file_checksum_n_size(rf.path)
+    await store.put_async(store_path, rf.path)
+
+    return RegisterModelReferenceFile(
+        kind=rf.kind,
+        columns=rf.columns,
+        join_keys=rf.join_keys,
+        artifect=RegisterWorkerJobArtifect(
+            key=store_path,
+            checksum=checksum,
+            file_size=size,
+        ),
+    )
 
 
 async def run_train(
@@ -45,22 +53,28 @@ async def run_train(
 
     feat_prep = await prepare_feature_frame()
 
-    async with TaskGroup() as task_group:
+    async with TaskGroup() as tg:
 
         async def collect_feature_frame():
-            return feat_prep.feature_lazyframe.collect_async()
+            return await feat_prep.feature_lazyframe.collect_async()
 
-        async def upload_and_register(path: Path):
-            store_path = job.get_store_path(path.name)
-            await store.put_async(store_path, path)
-            # TODO register the the file with app server
+        df_task = tg.create_task(collect_feature_frame())
+        upload_ref_tasks = [
+            tg.create_task(upload_ref_files_and_prep_reg(store, job, rf))
+            for rf in feat_prep.ref_files
+        ]
 
-        df_task = task_group.create_task(collect_feature_frame())
-        task_group.create_task(upload_and_register(feat_prep.hdb_ref_parquet_path))
-        task_group.create_task(upload_and_register(feat_prep.hdb_stn_ref_parquet_path))
-        task_group.create_task(upload_and_register(feat_prep.hdb_poi_ref_parquet_path))
+    df = df_task.result()
 
-    df = clean_feature(await df_task.result())
+    distinct_town = df.select("town").drop_nulls().unique().to_series()
+    distinct_flat_type = df.select("flat_type").drop_nulls().unique().to_series()
+    distinct_flat_model = df.select("flat_model").drop_nulls().unique().to_series()
+
+    df = df.with_columns(
+        pl.col("town").cast(pl.Enum(distinct_town)),
+        pl.col("flat_type").cast(pl.Enum(distinct_flat_type)),
+        pl.col("flat_model").cast(pl.Enum(distinct_flat_model)),
+    )
 
     if config.algorithm == "xgboost":
         results = train_xgboost_model(df)
@@ -70,18 +84,24 @@ async def run_train(
     for res in results:
         store_path = job.get_store_path(res.model_path.name)
         await store.put_async(store_path, res.model_path)
-
+        checksum, size = get_file_checksum_n_size(res.model_path)
         await callback_client.register_trained_model(
             job.id,
             RegisterTrainedModelPayload(
                 artifect=RegisterWorkerJobArtifect(
                     key=store_path,
-                    checksum=get_file_checksum(res.model_path),
+                    checksum=checksum,
+                    file_size=size,
                 ),
                 algorithm=res.algorithm,
                 features=NOT_FINAL_TEMPORARY_FEATURES,
-                enum_constrains={},  # TODO: Track enum constrain
+                enum_constrains={
+                    "town": distinct_town.to_list(),
+                    "flat_type": distinct_flat_type.to_list(),
+                    "flat_model": distinct_flat_model.to_list(),
+                },
                 metrics=res.metrics,
                 parameters=res.parameters,
+                ref_files=[t.result() for t in upload_ref_tasks],
             ),
         )

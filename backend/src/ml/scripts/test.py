@@ -59,7 +59,7 @@ def main():
     sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 32]
 
     start = time.perf_counter()
-    run(test_train())
+    run(test_prepare_feature())
     elapsed = time.perf_counter() - start
     print(f"Elapsed: {elapsed:.4f}s")
 

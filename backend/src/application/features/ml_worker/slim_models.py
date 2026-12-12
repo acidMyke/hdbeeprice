@@ -61,3 +61,4 @@ class TrainingConfiguration(SafeConfiguration):
 class RegisterWorkerJobArtifect(BaseModel):
     key: str
     checksum: str
+    file_size: int

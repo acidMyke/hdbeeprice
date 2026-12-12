@@ -60,9 +60,19 @@ def create_job(session: Session, job_type: str, configuration: dict):
 
 
 def register_artifect(
-    session: Session, job_id: UUID, det: RegisterWorkerJobArtifect
+    session: Session,
+    job_id: UUID,
+    det: RegisterWorkerJobArtifect,
+    *,
+    commit=False,
 ) -> UUID:
-    artifect = WorkerJobArtifect(job_id=job_id, key=det.key, checksum=det.checksum)
+    artifect = WorkerJobArtifect(
+        job_id=job_id,
+        key=det.key,
+        checksum=det.checksum,
+        file_size=det.file_size,
+    )
     session.add(artifect)
-    session.commit()
+    if commit:
+        session.commit()
     return artifect.id

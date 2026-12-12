@@ -41,3 +41,4 @@ class WorkerJobArtifect(IdMixin, TimestampMixin, table=True):
     job_id: UUID = Field(foreign_key="workerjob.id")
     key: str = Field(nullable=False, index=True)
     checksum: str = Field(max_length=64, nullable=False)
+    file_size: int = Field()

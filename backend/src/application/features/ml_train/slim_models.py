@@ -12,14 +12,25 @@ from application.features.ml_worker.slim_models import (
 
 
 class RegisterTrainedModelPayload(BaseModel):
-    artifect: RegisterWorkerJobArtifect
     algorithm: ModelAlgorithm = Field()
-    features: list[str] = Field(default_factory=list)
-    enum_constrains: dict[str, list[str]] = Field(default_factory=dict)
-    metrics: dict[str, float] = Field(default_factory=dict)
-    parameters: dict[str, Any] = Field(default_factory=dict)
+    features: list[str] = Field()
+    enum_constrains: dict[str, list[str]] = Field()
+    metrics: dict[str, float] = Field()
+    parameters: dict[str, Any] = Field()
+
+    artifect: RegisterWorkerJobArtifect
+    ref_files: list[RegisterModelReferenceFile]
+
+
+class RegisterModelReferenceFile(BaseModel):
+    kind: str = Field()
+    columns: list[str]
+    join_keys: list[str]
+
+    artifect: RegisterWorkerJobArtifect
 
 
 class RegisterTrainedModelResponse(BaseModel):
     id: UUID
     artifect_id: UUID
+    ref_file_ids: dict[UUID, UUID]

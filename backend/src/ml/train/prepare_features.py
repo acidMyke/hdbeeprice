@@ -314,11 +314,18 @@ def calculate_hdb_poi_dist_dataframe(hdb_lf: pl.DataFrame, poi_df: pl.DataFrame)
     )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass()
+class RefDataFiles:
+    kind: str
+    columns: list[str]
+    primary_keys: list[str]
+    join_keys: list[str]
+    path: Path
+
+
+@dataclass()
 class FeaturePrepReturn:
-    hdb_ref_parquet_path: Path
-    hdb_stn_ref_parquet_path: Path
-    hdb_poi_ref_parquet_path: Path
+    ref_files: list[RefDataFiles]
     feature_lazyframe: pl.LazyFrame
 
 
@@ -364,8 +371,10 @@ async def prepare_feature_frame():
         .join(hdb_poi_dist_agg_df.lazy(), on="hdb_id", how="left")
     )
 
+    ref_files: list[RefDataFiles] = []
+
     hdb_ref_parquet_path = DATA_MODEL_DIR / "hdb_ref.parquet"
-    hdb_df.select(
+    hdb_ref_df = hdb_df.select(
         "hdb_id",
         "block_norm",
         "street_norm",
@@ -374,11 +383,43 @@ async def prepare_feature_frame():
         "max_floor_lvl",
         "hdb_svy21_x",
         "hdb_svy21_y",
-    ).write_parquet(hdb_ref_parquet_path)
+    )
+    hdb_ref_df.write_parquet(hdb_ref_parquet_path)
+    ref_files.append(
+        RefDataFiles(
+            kind="hdb",
+            columns=hdb_ref_df.columns,
+            primary_keys=["hdb_id"],
+            join_keys=["hdb_id"],
+            path=hdb_ref_parquet_path,
+        )
+    )
+
     hdb_stn_ref_parquet_path = DATA_MODEL_DIR / "hdb_stn_ref.parquet"
     hdb_stn_dist_agg_lf.sink_parquet(hdb_stn_ref_parquet_path)
+
+    ref_files.append(
+        RefDataFiles(
+            kind="hdb_stn",
+            columns=hdb_stn_dist_agg_lf.collect_schema().names(),
+            primary_keys=["hdb_id"],
+            join_keys=["hdb_id"],
+            path=hdb_stn_ref_parquet_path,
+        )
+    )
+
     hdb_poi_ref_parquet_path = DATA_MODEL_DIR / "hdb_poi_ref.parquet"
     hdb_poi_dist_agg_df.write_parquet(hdb_poi_ref_parquet_path)
+    ref_files.append(
+        RefDataFiles(
+            kind="hdb_poi",
+            columns=hdb_poi_dist_agg_df.columns,
+            primary_keys=["hdb_id"],
+            join_keys=["hdb_id"],
+            path=hdb_poi_ref_parquet_path,
+        )
+    )
+
     feature_lf = feature_lf.drop(
         "hdb_id",
         "hdb_point",
@@ -390,8 +431,6 @@ async def prepare_feature_frame():
     )
 
     return FeaturePrepReturn(
-        hdb_ref_parquet_path=hdb_ref_parquet_path,
-        hdb_stn_ref_parquet_path=hdb_stn_ref_parquet_path,
-        hdb_poi_ref_parquet_path=hdb_poi_ref_parquet_path,
+        ref_files=ref_files,
         feature_lazyframe=feature_lf,
     )
