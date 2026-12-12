@@ -1,3 +1,4 @@
+from asyncio import TaskGroup
 from hashlib import file_digest
 from pathlib import Path
 
@@ -42,9 +43,24 @@ async def run_train(
 ):
     config = TrainingConfiguration.model_validate(job.configuration)
 
-    feature_lf = await prepare_feature_frame()
-    df = await feature_lf.collect_async()
-    df = clean_feature(df)
+    feat_prep = await prepare_feature_frame()
+
+    async with TaskGroup() as task_group:
+
+        async def collect_feature_frame():
+            return feat_prep.feature_lazyframe.collect_async()
+
+        async def upload_and_register(path: Path):
+            store_path = job.get_store_path(path.name)
+            await store.put_async(store_path, path)
+            # TODO register the the file with app server
+
+        df_task = task_group.create_task(collect_feature_frame())
+        task_group.create_task(upload_and_register(feat_prep.hdb_ref_parquet_path))
+        task_group.create_task(upload_and_register(feat_prep.hdb_stn_ref_parquet_path))
+        task_group.create_task(upload_and_register(feat_prep.hdb_poi_ref_parquet_path))
+
+    df = clean_feature(await df_task.result())
 
     if config.algorithm == "xgboost":
         results = train_xgboost_model(df)
@@ -53,10 +69,7 @@ async def run_train(
 
     for res in results:
         store_path = job.get_store_path(res.model_path.name)
-        await store.put_async(
-            job.get_store_path(res.model_path.name),
-            res.model_path,
-        )
+        await store.put_async(store_path, res.model_path)
 
         await callback_client.register_trained_model(
             job.id,

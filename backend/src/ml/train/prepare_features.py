@@ -325,7 +325,7 @@ class FeaturePrepReturn:
 async def prepare_feature_frame():
     hdb_df = prepare_hdb_block_dataframe()
     mrt_df = prepare_mrt_station_dataframe()
-    # poi_df = prepare_poi_dataframe()
+    poi_df = prepare_poi_dataframe()
 
     (
         hdb_dist_annd_stn_agg_lf,
@@ -333,7 +333,7 @@ async def prepare_feature_frame():
         hdb_stn_dist_agg_lf,
     ) = calculate_hdb_mrt_dist_frame(hdb_df, mrt_df)
 
-    # hdb_poi_dist_agg_df = calculate_hdb_poi_dist_dataframe(hdb_df, poi_df)
+    hdb_poi_dist_agg_df = calculate_hdb_poi_dist_dataframe(hdb_df, poi_df)
 
     resale_lf = prepare_hdb_resale_lazyframe()
     feature_lf = (
@@ -361,7 +361,7 @@ async def prepare_feature_frame():
             by="hdb_id",
             strategy="backward",
         )
-        # .join(hdb_poi_dist_agg_df.lazy(), on="hdb_id", how="left")
+        .join(hdb_poi_dist_agg_df.lazy(), on="hdb_id", how="left")
     )
 
     hdb_ref_parquet_path = DATA_MODEL_DIR / "hdb_ref.parquet"
@@ -377,10 +377,9 @@ async def prepare_feature_frame():
     ).write_parquet(hdb_ref_parquet_path)
     hdb_stn_ref_parquet_path = DATA_MODEL_DIR / "hdb_stn_ref.parquet"
     hdb_stn_dist_agg_lf.sink_parquet(hdb_stn_ref_parquet_path)
-    # hdb_poi_ref_parquet_path = DATA_MODEL_DIR / "hdb_poi_ref.parquet"
-    # hdb_poi_dist_agg_df.write_parquet(hdb_poi_ref_parquet_path)
-
-    return feature_lf.drop(
+    hdb_poi_ref_parquet_path = DATA_MODEL_DIR / "hdb_poi_ref.parquet"
+    hdb_poi_dist_agg_df.write_parquet(hdb_poi_ref_parquet_path)
+    feature_lf = feature_lf.drop(
         "hdb_id",
         "hdb_point",
         "block_norm",
@@ -388,4 +387,11 @@ async def prepare_feature_frame():
         "_anmds",
         "_opnds",
         "_transaction_date",
+    )
+
+    return FeaturePrepReturn(
+        hdb_ref_parquet_path=hdb_ref_parquet_path,
+        hdb_stn_ref_parquet_path=hdb_stn_ref_parquet_path,
+        hdb_poi_ref_parquet_path=hdb_poi_ref_parquet_path,
+        feature_lazyframe=feature_lf,
     )

@@ -1,9 +1,10 @@
 import sys
 import time
 from asyncio import run
+from uuid import uuid4
 
 from application.core.pathings import DATA_PROCESSED_DIR
-from application.features.ml_data.source import IngestSources
+from application.core.settings.storage import storage_settings
 
 
 async def test_ingest():
@@ -17,8 +18,9 @@ async def test_ingest():
         await run_ingest(
             client,
             ClaimJobResponse(
+                id=uuid4(),
                 job_type="test-ingest",
-                configuration={"need_download": {IngestSources.MRT_STAGE: False}},
+                configuration={"need_download": False},
             ),
         )
 
@@ -28,8 +30,10 @@ async def test_prepare_feature():
         prepare_feature_frame,
     )
 
-    feature_lf = await prepare_feature_frame()
-    feature_lf.sink_parquet(DATA_PROCESSED_DIR / "feature_test.parquet")
+    feat_prep = await prepare_feature_frame()
+    feat_prep.feature_lazyframe.sink_parquet(
+        DATA_PROCESSED_DIR / "feature_test.parquet"
+    )
 
 
 async def test_train():
@@ -37,11 +41,14 @@ async def test_train():
     from ml.client import AppServerCallbackClient
 
     async with AppServerCallbackClient() as client:
+        store = storage_settings.create_store()
         from ml.train.main import run_train
 
         await run_train(
             client,
+            store,
             ClaimJobResponse(
+                id=uuid4(),
                 job_type="train",
                 configuration={},
             ),
