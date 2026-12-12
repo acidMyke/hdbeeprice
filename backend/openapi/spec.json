@@ -6,6 +6,7 @@
           "email": {
             "anyOf": [
               {
+                "format": "email",
                 "type": "string"
               },
               {
@@ -17,6 +18,17 @@
           "is_authenticated": {
             "title": "Is Authenticated",
             "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "required": [
@@ -82,7 +94,7 @@
         "title": "AdminRegisterPayload",
         "type": "object"
       },
-      "AdminRegisterVerifyOtpPayload": {
+      "AdminVerifyOtpPayload": {
         "properties": {
           "otp": {
             "maxLength": 6,
@@ -94,7 +106,7 @@
         "required": [
           "otp"
         ],
-        "title": "AdminRegisterVerifyOtpPayload",
+        "title": "AdminVerifyOtpPayload",
         "type": "object"
       },
       "CheckAuthResponse": {
@@ -102,6 +114,7 @@
           "email": {
             "anyOf": [
               {
+                "format": "email",
                 "type": "string"
               },
               {
@@ -110,9 +123,35 @@
             ],
             "title": "Email"
           },
+          "ephemeral_purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "registration",
+                  "complete_registration"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ephemeral Purpose"
+          },
           "is_authenticated": {
             "title": "Is Authenticated",
             "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
@@ -152,6 +191,19 @@
         "title": "LoginPayload",
         "type": "object"
       },
+      "LoginResponse": {
+        "properties": {
+          "requires_verify_otp": {
+            "title": "Requires Verify Otp",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requires_verify_otp"
+        ],
+        "title": "LoginResponse",
+        "type": "object"
+      },
       "RegisterPayload": {
         "properties": {
           "confirm_password": {
@@ -163,6 +215,11 @@
             "title": "Email",
             "type": "string"
           },
+          "name": {
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
           "password": {
             "title": "Password",
             "type": "string"
@@ -170,6 +227,7 @@
         },
         "required": [
           "email",
+          "name",
           "password",
           "confirm_password"
         ],
@@ -182,14 +240,24 @@
             "title": "Email",
             "type": "string"
           },
+          "is_success": {
+            "title": "Is Success",
+            "type": "boolean"
+          },
           "message": {
             "title": "Message",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
             "type": "string"
           }
         },
         "required": [
           "message",
-          "email"
+          "email",
+          "username",
+          "is_success"
         ],
         "title": "RegisterResponse",
         "type": "object"
@@ -286,6 +354,40 @@
           }
         },
         "summary": "Login Admin",
+        "tags": [
+          "Admin Auth"
+        ]
+      }
+    },
+    "/api/admin/auth/login/verify-otp": {
+      "post": {
+        "operationId": "login_verify_otp_admin_api_admin_auth_login_verify_otp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminVerifyOtpPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login Verify Otp Admin",
         "tags": [
           "Admin Auth"
         ]
@@ -401,7 +503,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminRegisterVerifyOtpPayload"
+                "$ref": "#/components/schemas/AdminVerifyOtpPayload"
               }
             }
           },
@@ -442,7 +544,14 @@
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {

@@ -1,7 +1,7 @@
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { formDevtoolsPlugin } from '@tanstack/react-form-devtools';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools';
 import { Outlet, createRootRoute } from '@tanstack/react-router';
 
 import '../styles.css';
@@ -28,7 +28,7 @@ function RootComponent() {
           },
           {
             name: 'TanStack Query',
-            render: <ReactQueryDevtools />,
+            render: <ReactQueryDevtoolsPanel />,
           },
           formDevtoolsPlugin(),
         ]}

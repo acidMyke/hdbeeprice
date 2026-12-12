@@ -6,7 +6,7 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 from application.core.security import enforce_password_policy
-from application.features.users.models import User
+from application.features.users.models import CreateUser, User
 
 
 class UserPassword(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
@@ -38,11 +38,11 @@ UserEphemeralTokenPurpose = Literal["registration", "complete_registration"]
 
 class UserEphemeralTokenData(SQLModel):
     user_id: UUID = Field()
+    user_email: EmailStr = Field()
     purpose: UserEphemeralTokenPurpose = Field()
 
 
-class RegisterPayload(SQLModel):
-    email: EmailStr = Field()
+class RegisterPayload(CreateUser):
     password: str = Field()
     confirm_password: str = Field()
 
@@ -67,6 +67,8 @@ class RegisterVerifyOtpPayload(SQLModel):
 class RegisterResponse(SQLModel):
     message: str
     email: str
+    username: str
+    is_success: bool
 
 
 class LoginPayload(SQLModel):
@@ -74,6 +76,12 @@ class LoginPayload(SQLModel):
     password: str = Field()
 
 
+class LoginResponse(SQLModel):
+    requires_verify_otp: bool = Field()
+
+
 class CheckAuthResponse(SQLModel):
     is_authenticated: bool
-    email: str | None = None
+    ephemeral_purpose: UserEphemeralTokenPurpose | None = None
+    email: EmailStr | None = None
+    username: str | None = None

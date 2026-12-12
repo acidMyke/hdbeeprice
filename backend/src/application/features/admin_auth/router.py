@@ -1,8 +1,12 @@
+from typing import cast
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from application.core.database import DatabaseSession
 from application.features.admin.service import create_admin, get_admin_by_email
 from application.features.admin_auth.deps import (
+    AdminCompleteLoginToken,
     AdminCompleteRegistrationToken,
     AdminRegistrationToken,
     get_optional_current_admin,
@@ -13,7 +17,7 @@ from application.features.admin_auth.models import (
     AdminEphemeralTokenData,
     AdminLoginPayload,
     AdminRegisterPayload,
-    AdminRegisterVerifyOtpPayload,
+    AdminVerifyOtpPayload,
 )
 from application.features.admin_auth.service import (
     ADMIN_EPHEMERAL_COOKIE,
@@ -24,6 +28,7 @@ from application.features.admin_auth.service import (
     create_admin_session,
     issue_admin_ephemeral_token,
     revoke_admin_session,
+    send_admin_login_otp_email,
     send_admin_registration_otp_email,
     verify_admin_otp,
 )
@@ -63,7 +68,7 @@ def register_admin(
 @router.post("/register/verify-otp", status_code=status.HTTP_204_NO_CONTENT)
 def register_verify_otp_admin(
     db: DatabaseSession,
-    payload: AdminRegisterVerifyOtpPayload,
+    payload: AdminVerifyOtpPayload,
     registration_token: AdminRegistrationToken,
     response: Response,
 ) -> None:
@@ -121,7 +126,44 @@ def login_admin(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
         )
 
-    create_admin_session(db, admin_id=admin.id, response=response)
+    otp_code = create_admin_otp(db, payload.email)
+    db.commit()
+
+    issue_admin_ephemeral_token(
+        response,
+        AdminEphemeralTokenData(
+            purpose="admin_complete_login",
+            email=admin.email,
+            name=admin.name,
+            admin_id=admin.id,
+        ),
+    )
+
+    send_admin_login_otp_email(
+        otp_code=otp_code,
+        recipient_name=admin.name,
+        recipient_email=admin.email.lower().strip(),
+    )
+
+
+@router.post("/login/verify-otp", status_code=status.HTTP_204_NO_CONTENT)
+def login_verify_otp_admin(
+    db: DatabaseSession,
+    payload: AdminVerifyOtpPayload,
+    login_token: AdminCompleteLoginToken,
+    response: Response,
+) -> None:
+    if not verify_admin_otp(db, login_token.email, payload.otp):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP",
+        )
+
+    create_admin_session(
+        db,
+        admin_id=cast(UUID, login_token.admin_id),
+        response=response,
+    )
     clear_admin_ephemeral_token(response)
 
 

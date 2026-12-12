@@ -14,7 +14,9 @@ import { Route as AdminLayoutRouteImport } from './routes/admin/layout'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
+import { Route as PublicPredictRouteImport } from './routes/_public/predict'
 import { Route as PublicRegisterRouteImport } from './routes/_public/register'
+import { Route as PublicVerifyOtpRouteImport } from './routes/_public/verify-otp'
 import { Route as AdminDashLayoutRouteImport } from './routes/admin/_dash/layout'
 import { Route as AdminWhoareyouLayoutRouteImport } from './routes/admin/_whoareyou/layout'
 import { Route as AdminDashIndexRouteImport } from './routes/admin/_dash/index'
@@ -50,9 +52,19 @@ const PublicLoginRoute = PublicLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => PublicLayoutRoute,
 } as any)
+const PublicPredictRoute = PublicPredictRouteImport.update({
+  id: '/predict',
+  path: '/predict',
+  getParentRoute: () => PublicLayoutRoute,
+} as any)
 const PublicRegisterRoute = PublicRegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => PublicLayoutRoute,
+} as any)
+const PublicVerifyOtpRoute = PublicVerifyOtpRouteImport.update({
+  id: '/verify-otp',
+  path: '/verify-otp',
   getParentRoute: () => PublicLayoutRoute,
 } as any)
 const AdminDashLayoutRoute = AdminDashLayoutRouteImport.update({
@@ -113,7 +125,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminLayoutRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
+  '/predict': typeof PublicPredictRoute
   '/register': typeof PublicRegisterRoute
+  '/verify-otp': typeof PublicVerifyOtpRoute
   '/admin/compare-and-deploy': typeof AdminDashCompareAndDeployRoute
   '/admin/data-management': typeof AdminDashDataManagementRoute
   '/admin/training-studio': typeof AdminDashTrainingStudioRoute
@@ -127,7 +141,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminDashIndexRoute
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
+  '/predict': typeof PublicPredictRoute
   '/register': typeof PublicRegisterRoute
+  '/verify-otp': typeof PublicVerifyOtpRoute
   '/': typeof PublicIndexRoute
   '/admin/compare-and-deploy': typeof AdminDashCompareAndDeployRoute
   '/admin/data-management': typeof AdminDashDataManagementRoute
@@ -145,7 +161,9 @@ export interface FileRoutesById {
   '/admin/_whoareyou': typeof AdminWhoareyouLayoutRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
   '/_public/login': typeof PublicLoginRoute
+  '/_public/predict': typeof PublicPredictRoute
   '/_public/register': typeof PublicRegisterRoute
+  '/_public/verify-otp': typeof PublicVerifyOtpRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/_dash/compare-and-deploy': typeof AdminDashCompareAndDeployRoute
   '/admin/_dash/data-management': typeof AdminDashDataManagementRoute
@@ -163,7 +181,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/about'
     | '/login'
+    | '/predict'
     | '/register'
+    | '/verify-otp'
     | '/admin/compare-and-deploy'
     | '/admin/data-management'
     | '/admin/training-studio'
@@ -177,7 +197,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/about'
     | '/login'
+    | '/predict'
     | '/register'
+    | '/verify-otp'
     | '/'
     | '/admin/compare-and-deploy'
     | '/admin/data-management'
@@ -194,7 +216,9 @@ export interface FileRouteTypes {
     | '/admin/_whoareyou'
     | '/_public/about'
     | '/_public/login'
+    | '/_public/predict'
     | '/_public/register'
+    | '/_public/verify-otp'
     | '/_public/'
     | '/admin/_dash/compare-and-deploy'
     | '/admin/_dash/data-management'
@@ -250,11 +274,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicLoginRouteImport
       parentRoute: typeof PublicLayoutRoute
     }
+    '/_public/predict': {
+      id: '/_public/predict'
+      path: '/predict'
+      fullPath: '/predict'
+      preLoaderRoute: typeof PublicPredictRouteImport
+      parentRoute: typeof PublicLayoutRoute
+    }
     '/_public/register': {
       id: '/_public/register'
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof PublicRegisterRouteImport
+      parentRoute: typeof PublicLayoutRoute
+    }
+    '/_public/verify-otp': {
+      id: '/_public/verify-otp'
+      path: '/verify-otp'
+      fullPath: '/verify-otp'
+      preLoaderRoute: typeof PublicVerifyOtpRouteImport
       parentRoute: typeof PublicLayoutRoute
     }
     '/admin/_dash': {
@@ -333,14 +371,18 @@ declare module '@tanstack/react-router' {
 interface PublicLayoutRouteChildren {
   PublicAboutRoute: typeof PublicAboutRoute
   PublicLoginRoute: typeof PublicLoginRoute
+  PublicPredictRoute: typeof PublicPredictRoute
   PublicRegisterRoute: typeof PublicRegisterRoute
+  PublicVerifyOtpRoute: typeof PublicVerifyOtpRoute
   PublicIndexRoute: typeof PublicIndexRoute
 }
 
 const PublicLayoutRouteChildren: PublicLayoutRouteChildren = {
   PublicAboutRoute: PublicAboutRoute,
   PublicLoginRoute: PublicLoginRoute,
+  PublicPredictRoute: PublicPredictRoute,
   PublicRegisterRoute: PublicRegisterRoute,
+  PublicVerifyOtpRoute: PublicVerifyOtpRoute,
   PublicIndexRoute: PublicIndexRoute,
 }
 
