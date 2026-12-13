@@ -26,7 +26,8 @@ mailjet_client = cast(
     MailjetClient,
     MailjetClient(
         base_url="https://api.mailjet.com",
-        auth_header_name="Basic",
+        auth_header_name="Authorization",
+        prefix="Basic",
         token=settings.mailjet_auth_token,
     )
     if settings.is_mailjet_configured
@@ -45,20 +46,22 @@ class RawHtmlEmailPayload:
 
 async def send_email_asyncio(payload: RawHtmlEmailPayload):
     if settings.is_mailjet_configured:
-        await post_send_v31.asyncio(
+        res = await post_send_v31.asyncio(
             client=mailjet_client,
             body=_build_mailjet_body(payload),
         )
+        print(res)
     else:
         await asyncio.to_thread(_send_via_mailpit_smtp, payload)
 
 
 def send_email_sync(payload: RawHtmlEmailPayload) -> None:
     if settings.is_mailjet_configured:
-        post_send_v31.sync(
+        res = post_send_v31.sync(
             client=mailjet_client,
             body=_build_mailjet_body(payload),
         )
+        print(res)
     else:
         _send_via_mailpit_smtp(payload)
 
