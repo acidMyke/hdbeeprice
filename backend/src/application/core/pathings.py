@@ -15,3 +15,6 @@ DATA_RAW_DIR = DATA_DIR / "raw"
 DATA_PROCESSED_DIR = DATA_DIR / "processed"
 DATA_MODEL_DIR = DATA_DIR / "model"
 DATA_STORAGE_DIR = DATA_DIR / "storage"
+
+TMP_DIR = REPO_ROOT / "tmp"
+TMP_DIR.mkdir(parents=True, exist_ok=True)
