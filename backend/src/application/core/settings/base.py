@@ -15,9 +15,9 @@ class CommonSettings(BaseAppSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
-    IS_PROD: bool = False
-    DEBUG: bool = True
-    SERVER_URL: str = "http://localhost:5000"
+    IS_PROD: bool = True
+    DEBUG: bool = False
+    SERVER_URL: str = "https://hdbeeprice.acidmyke.link"
 
 
 common_settings = CommonSettings()  # pyright: ignore[reportCallIssue]
