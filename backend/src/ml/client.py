@@ -21,6 +21,7 @@ from application.features.ml_worker.paths import (
 )
 from application.features.ml_worker.slim_models import (
     ClaimJobResponse,
+    StatusPayload,
     WorkerJobStatus,
 )
 
@@ -59,18 +60,23 @@ class AppServerCallbackClient(BaseHTTPClient):
 
         return ClaimJobResponse.model_validate(res.json())
 
-    async def post_status(self, job_id: str, status: WorkerJobStatus):
+    async def post_status(
+        self,
+        job_id: UUID,
+        status: WorkerJobStatus,
+        *,
+        error: Exception | None = None,
+    ):
         path = WORKER_CALLBACK_STATUS_PATH.format(job_id=job_id, status=status)
-        res = await self.post(path)
+        if error:
+            payload = StatusPayload.from_exception(error)
+        else:
+            payload = StatusPayload()
+
+        res = await self.post(path, json=payload.model_dump(mode="json"))
         res.raise_for_status()
 
     async def post_progress(self, progress: str):
-        raise NotImplementedError()
-
-    async def get_artifacts(self):
-        raise NotImplementedError()
-
-    async def stream_artifact(self, filepath: str):
         raise NotImplementedError()
 
     async def __aenter__(self) -> Self:

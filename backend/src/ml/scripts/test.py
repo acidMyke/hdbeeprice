@@ -56,7 +56,7 @@ async def test_train():
 
 
 def main():
-    sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 32]
+    sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 43]
 
     start = time.perf_counter()
     run(test_prepare_feature())

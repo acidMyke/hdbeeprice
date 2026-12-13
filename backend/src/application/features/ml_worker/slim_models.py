@@ -1,5 +1,6 @@
 from enum import StrEnum
-from typing import Any
+from traceback import format_exc
+from typing import Any, Self
 from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -25,6 +26,20 @@ class ClaimJobResponse(BaseModel):
 
     def get_store_path(self, path: str):
         return f"{self.job_type}/{self.id}/{path}"
+
+
+class StatusPayload(BaseModel):
+    error_msg: str | None = None
+    error: dict[str, Any] | None = None
+
+    @classmethod
+    def from_exception(cls, err: Exception) -> Self:
+        error_details: dict[str, Any] = {
+            "type": type(err).__name__,
+            "args": [str(arg) for arg in err.args],
+        }
+        error_details["traceback"] = format_exc()
+        return cls(error_msg=str(err) or type(err).__name__, error=error_details)
 
 
 class SafeConfiguration(BaseModel):

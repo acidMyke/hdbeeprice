@@ -32,8 +32,9 @@ def worker_callback_status(
     session: DatabaseSession, job: WorkerJobDep, status: WorkerJobStatus
 ):
     job.status = status
+    job.completed_at = datetime.now(UTC)
     session.add(job)
-    print(f"{job.id} = {status}")
+    session.commit()
 
 
 @router.post(WORKER_CALLBACK_CLAIMJOB_PATH)

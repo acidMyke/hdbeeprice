@@ -1,8 +1,8 @@
 from asyncio import create_task, run, sleep
 
-from application.core.settings.base import common_settings
+from application.core.settings.storage import storage_settings
+from application.features.ml_worker.slim_models import WorkerJobStatus
 from ml.client import AppServerCallbackClient
-from ml.database import prepare_ml_database
 
 
 async def heart(client: AppServerCallbackClient):
@@ -16,23 +16,28 @@ async def heart(client: AppServerCallbackClient):
 
 
 async def process_jobs(client: AppServerCallbackClient):
+    storage = storage_settings.create_store()
     while True:
+        job_det = await client.claim_job()
+
+        if job_det is None:
+            break
+
         try:
-            job_det = await client.claim_job()
-
-            if job_det is None:
-                raise SystemExit()
-
             if job_det.job_type == "ingest":
                 from ml.ingest.main import run_ingest
 
                 await run_ingest(client, job_det)
-            # TODO: run job
-            # TODO: callback status done
+            elif job_det.job_type == "train":
+                from ml.train.main import run_train
+
+                await run_train(client, storage, job_det)
+            else:
+                raise NotImplementedError()
+
+            await client.post_status(job_det.id, WorkerJobStatus.SUCCEEDED)
         except Exception as error:
-            if isinstance(error, SystemExit):
-                raise
-            # TODO: callback failed
+            await client.post_status(job_det.id, WorkerJobStatus.FAILED, error=error)
 
 
 async def async_main():
@@ -45,8 +50,6 @@ async def async_main():
 
 
 def main():
-    if not common_settings.IS_PROD:
-        prepare_ml_database()
     run(async_main())
 
 
