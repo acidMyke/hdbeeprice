@@ -21,3 +21,17 @@ def __get_session():
 
 
 DatabaseSession = Annotated[Session, Depends(__get_session)]
+
+# ML Database
+ml_database_engine = create_engine(
+    settings.sync_ml_connection_string,
+    echo=settings.SQL_ECHO,
+)
+
+
+def __get_ml_session():
+    with Session(ml_database_engine) as ml_session:
+        yield ml_session
+
+
+MLDatabaseSession = Annotated[Session, Depends(__get_ml_session)]
