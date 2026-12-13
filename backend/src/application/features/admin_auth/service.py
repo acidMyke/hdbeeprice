@@ -30,7 +30,9 @@ from application.features.admin_auth.models import (
 
 ADMIN_SESSION_COOKIE = "admin_session_token"
 ADMIN_EPHEMERAL_COOKIE = "admin_ephemeral_token"
-ADMIN_SESSION_MAX_AGE = timedelta(days=security_settings.USER_SESSION_TOKEN_EXPIRE_DAYS)
+ADMIN_SESSION_MAX_AGE = timedelta(
+    minutes=security_settings.ADMIN_SESSION_TOKEN_EXPIRE_MINUTES
+)
 
 
 def get_admin_session_data_by_token(db: Session, session_token: str) -> AdminSession:
