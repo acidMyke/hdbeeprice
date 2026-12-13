@@ -56,6 +56,8 @@ def create_job(session: Session, job_type: str, configuration: dict):
     if machine is None:
         machine = _create_worker_machine(session)
 
+    session.add(job)
+    session.commit()
     return job
 
 

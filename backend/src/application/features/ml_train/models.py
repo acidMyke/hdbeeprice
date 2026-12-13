@@ -32,5 +32,5 @@ class ModelReferenceFile(IdMixin, TimestampMixin, table=True):
     model_id: UUID = Field(foreign_key="trainedmodel.id")
     artifect_id: UUID = Field(foreign_key="workerjobartifect.id")
 
-    model: TrainedModel = Relationship(back_populates="reference_frames")
+    model: TrainedModel = Relationship(back_populates="ref_files")
     artifect: WorkerJobArtifect = Relationship()

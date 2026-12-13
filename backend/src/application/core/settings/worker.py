@@ -13,7 +13,7 @@ class WorkerSettings(BaseAppSettings):
         cli_kebab_case=True,
     )
     MACHINE_ID: CliPositionalArg[UUID]
-    TOKEN: CliPositionalArg[str] = Field(min_length=32, max_length=32)
+    TOKEN: CliPositionalArg[str] = Field(min_length=43, max_length=43)
 
 
 worker_settings = WorkerSettings()  # pyright: ignore[reportCallIssue]

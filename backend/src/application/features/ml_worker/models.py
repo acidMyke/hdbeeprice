@@ -21,7 +21,7 @@ class WorkerMachine(IdMixin, TimestampMixin, table=True):
 
 class WorkerJob(IdMixin, TimestampMixin, table=True):
     claimed_by_machine_id: UUID | None = Field(
-        nullable=True, default=True, foreign_key="workermachine.id"
+        nullable=True, default=None, foreign_key="workermachine.id"
     )
     job_type: str = Field(index=True)
     status: WorkerJobStatus = Field(

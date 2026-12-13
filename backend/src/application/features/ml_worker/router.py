@@ -16,6 +16,7 @@ from application.features.ml_worker.paths import (
     WORKER_CALLBACK_STATUS_PATH,
     WORKER_GET_DATA_PATH,
 )
+from application.features.ml_worker.slim_models import ClaimJobResponse
 
 router = APIRouter()
 
@@ -57,7 +58,11 @@ def worker_callback_claim_job(session: DatabaseSession, machine: WorkerMachineDe
     session.add(job)
     session.commit()
 
-    return job
+    return ClaimJobResponse(
+        id=job.id,
+        job_type=job.job_type,
+        configuration=job.configuration,
+    )
 
 
 @router.get(WORKER_GET_DATA_PATH)
