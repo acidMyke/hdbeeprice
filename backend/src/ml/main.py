@@ -36,8 +36,10 @@ async def process_jobs(client: AppServerCallbackClient):
                 raise NotImplementedError()
 
             await client.post_status(job_det.id, WorkerJobStatus.SUCCEEDED)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             await client.post_status(job_det.id, WorkerJobStatus.FAILED, error=error)
+        except:  # noqa: E722
+            await client.post_status(job_det.id, WorkerJobStatus.FAILED)
 
 
 async def async_main():
