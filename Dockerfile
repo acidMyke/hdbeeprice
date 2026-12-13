@@ -26,7 +26,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-default-groups --group webonly
 
 WORKDIR /app
-COPY web_app/dist ./web_app/dist
 
 FROM base-builder AS worker-builder
 
@@ -54,7 +53,7 @@ USER nonroot
 FROM base-runtime AS web
 
 COPY --from=web-builder --chown=nonroot:nonroot /app/backend /app/backend
-COPY --from=web-builder --chown=nonroot:nonroot /app/web_app/dist /app/web_app/dist
+COPY --chown=nonroot:nonroot web_app/dist /app/web_app/dist
 
 CMD ["uvicorn", "application.server:app", "--host", "0.0.0.0", "--port", "8080"]
 
