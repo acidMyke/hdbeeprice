@@ -11,10 +11,11 @@ from application.features.ml_worker.slim_models import RegisterWorkerJobArtifect
 class RegisterMlDataPayload(BaseModel):
     source: IngestSources = Field()
     artifect: RegisterWorkerJobArtifect
+    row_count: int = Field()
 
 
 class RegisterMlDataResponse(BaseModel):
     id: UUID
     source: IngestSources
-    row_count: int
     artifect_id: UUID
+    num_row_imported: int

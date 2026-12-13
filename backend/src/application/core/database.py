@@ -3,6 +3,7 @@
 
 from typing import Annotated
 
+from adbc_driver_postgresql.dbapi import Connection, connect
 from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlmodel import Session
@@ -35,3 +36,17 @@ def __get_ml_session():
 
 
 MLDatabaseSession = Annotated[Session, Depends(__get_ml_session)]
+
+
+def get_adbc_ml_connection():
+    connection = connect(settings.adbc_ml_connection_string)
+    try:
+        yield connection
+        connection.commit()
+    except:
+        connection.rollback()
+        raise
+    connection.close()
+
+
+MlAdbcConnectionDep = Annotated[Connection, Depends(get_adbc_ml_connection)]
