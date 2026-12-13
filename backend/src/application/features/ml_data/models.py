@@ -103,7 +103,7 @@ class MlDataIngest(IdMixin, TimestampMixin, table=True):
 # └───────────────────────┴─────────────┴───────────────┴───────────────────────┴──────────────────────┴────────────────────┴────────────────────┴────────────────────┴────────┴─────────────────┘
 
 
-class HdbResale(MLSQLModel):
+class IngestedHdbResale(MLSQLModel):
     month: str
     town: str = Field(index=True)
     flat_type: str = Field(index=True)
