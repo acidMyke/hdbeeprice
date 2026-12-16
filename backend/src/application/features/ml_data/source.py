@@ -17,6 +17,7 @@ PRIVATE_EDUCATION_INSTITUTIONS_ID = "d_563451336616abdf5b2c36472c2afd8b"
 
 # internal dataset id
 MRT_STAGE_DATASET_ID = "mrt_stages"
+POI_DATASET_ID = "poi"
 
 
 class IngestSources(StrEnum):
@@ -28,6 +29,7 @@ class IngestSources(StrEnum):
     MRT = "mrt"
     HDB_RESALE_CLEAN = "hdb_resale_clean"
     MRT_STAGE = "mrt_stage"
+    POI = "poi"
 
 
 @dataclass(frozen=True, slots=True)

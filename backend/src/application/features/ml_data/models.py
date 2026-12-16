@@ -89,3 +89,17 @@ class GetMrtStagesResponse(SQLModel):
     station_numbers: list[str] = Field()
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
+
+
+class PointOfInterest(IdMixin, TimestampMixin, table=True):
+    name: str = Field(max_length=64)
+    category: str | None = Field(default=None, max_length=32, index=True)
+    latitude: float
+    longitude: float
+
+
+class GetPoisResponse(SQLModel):
+    name: str = Field(max_length=64)
+    category: str | None = Field(default=None, max_length=32)
+    latitude: float
+    longitude: float

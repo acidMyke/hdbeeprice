@@ -1,6 +1,6 @@
 from datetime import date
 
-from application.features.ml_data.models import MrtStage
+from application.features.ml_data.models import MrtStage, PointOfInterest
 
 
 def get_mrt_stage_seed_data() -> list[MrtStage]:
@@ -157,5 +157,83 @@ def get_mrt_stage_seed_data() -> list[MrtStage]:
             station_numbers=["2"],
             announced_date=date(2024, 7, 31),
             operation_date=date(2024, 8, 15),
+        ),
+    ]
+
+
+def get_poi_seed_data() -> list[PointOfInterest]:
+    return [
+        # CBD & Central Urban Areas
+        PointOfInterest(
+            name="Raffles Place",
+            category="cbd",
+            latitude=1.2836,
+            longitude=103.8516,
+        ),
+        PointOfInterest(
+            name="City Hall",
+            category="central",
+            latitude=1.2924,
+            longitude=103.8532,
+        ),
+        PointOfInterest(
+            name="Bugis",
+            category="central",
+            latitude=1.3006,
+            longitude=103.8559,
+        ),
+        PointOfInterest(
+            name="Orchard Road",
+            category="central",
+            latitude=1.3048,
+            longitude=103.8318,
+        ),
+        PointOfInterest(
+            name="Jurong Lake District",
+            category="employment",
+            latitude=1.3383,
+            longitude=103.7412,
+        ),
+        PointOfInterest(
+            name="One North",
+            category="employment",
+            latitude=1.2999,
+            longitude=103.7874,
+        ),
+        PointOfInterest(
+            name="Paya Lebar",
+            category="employment",
+            latitude=1.3175,
+            longitude=103.8941,
+        ),
+        PointOfInterest(
+            name="Changi Airport",
+            category="airport",
+            latitude=1.3592,
+            longitude=103.9894,
+        ),
+        PointOfInterest(
+            name="Woodlands Checkpoint",
+            category="checkpoint",
+            latitude=1.4458,
+            longitude=103.7687,
+        ),
+        PointOfInterest(
+            name="Tuas Checkpoint",
+            category="checkpoint",
+            latitude=1.3490,
+            longitude=103.6358,
+        ),
+        PointOfInterest(
+            name="East Coast Park",
+            category="coast",
+            latitude=1.3008,
+            longitude=103.9122,
+        ),
+        PointOfInterest(
+            name="Sentosa",
+            category="coast",
+            latitude=1.2543,
+            longitude=103.8132,
         ),
     ]
