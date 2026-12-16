@@ -1,4 +1,4 @@
-name: Build Web Image
+name: Build Main branch
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Frontend & Docker Image
+    name: Build Frontend & Docker Images
     runs-on: ubuntu-latest
 
     steps:
