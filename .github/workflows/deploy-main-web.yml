@@ -34,7 +34,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
-          envs: IMAGE_NAME,IMAGE_DIGEST,GHCR_USERNAME,GHCR_TOKEN,DEPLOY_PATH
+          envs: GHCR_USERNAME,GHCR_TOKEN,WEB_IMAGE,WORKER_IMAGE
           script: |
             set -euo pipefail
             cd /opt/hdbeeprice
