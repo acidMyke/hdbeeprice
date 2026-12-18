@@ -94,7 +94,8 @@ services:
     image: ghcr.io/acidmyke/hdbeeprice/web@${IMAGE_DIGEST:?}
     restart: unless-stopped
     env_file:
-      - app.secrets.env
+      - .env.webapi
+      - .env.ci
     environment:
       POSTGRES_USER: webapi
       POSTGRES_PASSWORD: ${WEBAPI_PASSWORD:?}

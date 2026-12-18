@@ -7,6 +7,7 @@ def main():
         host="0.0.0.0",
         port=5000,
         reload=True,
+        use_colors=True,
         reload_excludes=[
             "openapi.json",
             "openapi.json.sha256",

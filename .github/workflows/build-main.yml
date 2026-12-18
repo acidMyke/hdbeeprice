@@ -1,4 +1,4 @@
-name: Build Web Image
+name: Build Main branch
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   packages: write
 
 jobs:
-  build-web:
-    name: Build Frontend & Docker Image
+  build:
+    name: Build Frontend & Docker Images
     runs-on: ubuntu-latest
 
     steps:
@@ -53,7 +53,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract Docker metadata
-        id: meta
+        id: web-meta
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/acidmyke/hdbeeprice/web
@@ -62,30 +62,57 @@ jobs:
             type=sha,format=short,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push
-        id: build
+      - name: Build and push web
+        id: build-web-image
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
           target: web
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ steps.web-meta.outputs.tags }}
+          labels: ${{ steps.web-meta.outputs.labels }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Log in to Fly.io Registry
+        uses: docker/login-action@v4
+        with:
+          registry: registry.fly.io
+          username: x
+          password: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Extract Docker metadata worker
+        id: worker-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: registry.fly.io/hdbeeprice-worker
+          tags: |
+            type=ref,event=branch
+            type=sha,format=short,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push worker
+        id: build-worker-image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          target: worker
+          push: true
+          tags: ${{ steps.worker-meta.outputs.tags }}
+          labels: ${{ steps.worker-meta.outputs.labels }}
+          cache-from: type=gha,scope=web
 
     outputs:
-      image_digest: ${{ steps.build.outputs.digest }}
-      image_id: ${{ steps.build.outputs.imageid }}
-      image_metadata: ${{ steps.build.outputs.metadata }}
-      image_name: ghcr.io/acidmyke/hdbeeprice/web
+      web_image_tag: ghcr.io/acidmyke/hdbeeprice/web@${{ steps.build-web-image.outputs.digest }}
+      worker_image_tag: registry.fly.io/hdbeeprice-worker@${{ steps.build-worker-image.outputs.digest }}
 
   deploy-web:
     name: Deploy Production
-    needs: build-web
+    needs: build
     uses: ./.github/workflows/deploy-main-web.yml
     with:
-      image_name: ${{ needs.build.outputs.image_name }}
-      image_digest: ${{ needs.build.outputs.image_digest }}
+      web_image_tag: ${{ needs.build.outputs.web_image_tag }}
+      worker_image_tag: ${{ needs.build.outputs.worker_image_tag }}
     secrets: inherit
