@@ -35,6 +35,7 @@ mltest = "ml.scripts.test:main"
 webonly = [
     "alembic>=1.20.0",
     "argon2-cffi>=25.1.0",
+    "attrs>=26.1.0",
     "boto3>=1.44.18",
     "fastapi[standard]>=0.143.2",
     "geoalchemy2>=0.21.0",
