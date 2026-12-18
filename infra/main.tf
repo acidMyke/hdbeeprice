@@ -120,6 +120,7 @@ locals {
   zone_domain            = data.cloudflare_zone.selected.name
   internal_fqdn          = sensitive("${trimsuffix(var.internal_subdomain, ".${local.zone_domain}")}.${local.zone_domain}")
   wildcard_internal_fqdn = sensitive("*.${local.internal_fqdn}")
+  public_fqdn            = sensitive("${trimsuffix(var.public_subdomain, ".${local.zone_domain}")}.${local.zone_domain}")
 }
 
 resource "cloudflare_dns_record" "internal_subdomain_A" {
@@ -158,6 +159,27 @@ resource "cloudflare_dns_record" "wildcard_internal_subdomain_AAAA" {
   count   = var.wildcard_internal_subdomain ? 1 : 0
   zone_id = var.cloudflare_zone_id
   name    = local.wildcard_internal_fqdn
+  content = vultr_instance.sole_host.v6_main_ip
+  type    = "AAAA"
+  ttl     = 1
+  proxied = false
+  comment = "IAC: ${var.project_name_human}"
+}
+
+
+resource "cloudflare_dns_record" "public_A" {
+  zone_id = var.cloudflare_zone_id
+  name    = local.public_fqdn
+  content = vultr_instance.sole_host.main_ip
+  type    = "A"
+  ttl     = 1
+  proxied = false
+  comment = "IAC: ${var.project_name_human}"
+}
+
+resource "cloudflare_dns_record" "public_AAAA" {
+  zone_id = var.cloudflare_zone_id
+  name    = local.public_fqdn
   content = vultr_instance.sole_host.v6_main_ip
   type    = "AAAA"
   ttl     = 1

@@ -85,3 +85,7 @@ variable "wildcard_internal_subdomain" {
   type    = bool
   default = true
 }
+
+variable "public_subdomain" {
+  type = string
+}
