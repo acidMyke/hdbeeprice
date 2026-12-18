@@ -76,7 +76,7 @@ services:
       - db
 
   alembic:
-    image: ${$WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
+    image: ${WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
     command: alembic upgrade head
     restart: no
     env_file:
@@ -94,7 +94,7 @@ services:
       - db
 
   webapi:
-    image: ${$WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
+    image: ${WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
     restart: unless-stopped
     mem_limit: 700m
     memswap_limit: 1200m
