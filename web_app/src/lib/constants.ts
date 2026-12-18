@@ -3,8 +3,20 @@ import { linkOptions } from '@tanstack/react-router';
 
 export const PUBLIC_NAVIGATIONS = linkOptions([
   {
+    to: '/',
+    label: 'Home',
+    showHeader: true,
+    showFooter: true,
+  },
+  {
     to: '/about',
     label: 'About',
+    showHeader: true,
+    showFooter: true,
+  },
+  {
+    to: '/predict',
+    label: 'Predict',
     showHeader: true,
     showFooter: true,
   },
