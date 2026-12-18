@@ -1,4 +1,4 @@
-name: Build Main branch
+name: Build and deploy main
 
 on:
   push:
@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
   packages: write
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -112,11 +108,39 @@ jobs:
       web_image_tag: ghcr.io/acidmyke/hdbeeprice/web@${{ steps.build-web-image.outputs.digest }}
       worker_image_tag: registry.fly.io/hdbeeprice-worker@${{ steps.build-worker-image.outputs.digest }}
 
-  deploy-web:
+  deploy:
     name: Deploy Production
+    runs-on: ubuntu-latest
+    environment: hdbeeprice-prd-docker-deploy
     needs: build
-    uses: ./.github/workflows/deploy-main-web.yml
-    with:
-      web_image_tag: ${{ needs.build.outputs.web_image_tag }}
-      worker_image_tag: ${{ needs.build.outputs.worker_image_tag }}
-    secrets: inherit
+
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: true
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          WEB_IMAGE: ${{ needs.build.outputs.web_image_tag }}
+          WORKER_IMAGE: ${{ needs.build.outputs.worker_image_tag }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          envs: GHCR_USERNAME,GHCR_TOKEN,WEB_IMAGE,WORKER_IMAGE
+          script: |
+            set -euo pipefail
+            cd /opt/hdbeeprice
+
+            echo "deploying $WEB_IMAGE"
+            echo "FLY_MACHINES_WORKER_IMAGE=$WORKER_IMAGE" > .env.ci
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+            docker pull "$WEB_IMAGE"
+            docker compose up -d alembic webapi
+            docker logout ghcr.io
+            echo "$WEB_IMAGE" > .current_version
