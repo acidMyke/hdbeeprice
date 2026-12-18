@@ -75,7 +75,7 @@ services:
       - db
 
   alembic:
-    image: ghcr.io/acidmyke/hdbeeprice/web@${IMAGE_DIGEST:?}
+    image: ${$WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web@latest}
     command: alembic upgrade head
     restart: no
     environment:
@@ -91,7 +91,7 @@ services:
       - db
 
   webapi:
-    image: ghcr.io/acidmyke/hdbeeprice/web@${IMAGE_DIGEST:?}
+    image: ${$WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web@latest}
     restart: unless-stopped
     env_file:
       - .env.webapi
