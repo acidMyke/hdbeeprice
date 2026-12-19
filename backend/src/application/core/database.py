@@ -46,7 +46,8 @@ def get_adbc_ml_connection():
     except:
         connection.rollback()
         raise
-    connection.close()
+    finally:
+        connection.close()
 
 
 MlAdbcConnectionDep = Annotated[Connection, Depends(get_adbc_ml_connection)]

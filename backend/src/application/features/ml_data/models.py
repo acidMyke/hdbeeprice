@@ -2,6 +2,7 @@ from datetime import date
 from uuid import UUID
 
 from pydantic import AwareDatetime
+from sqlalchemy import BigInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -103,7 +104,7 @@ class MlDataIngest(IdMixin, TimestampMixin, table=True):
 # └───────────────────────┴─────────────┴───────────────┴───────────────────────┴──────────────────────┴────────────────────┴────────────────────┴────────────────────┴────────┴─────────────────┘
 
 
-class IngestedHdbResale(MLSQLModel):
+class IngestedHdbResale(MLSQLModel, table=True):
     month: str
     town: str = Field(index=True)
     flat_type: str = Field(index=True)
@@ -133,6 +134,6 @@ class IngestedHdbResale(MLSQLModel):
     floor_area_per_room: float
     price_per_room: float
     price_per_sqm: float
-    txn_occurrence_idx: int = Field()
-    id: str = Field(max_length=36, index=True)
+    txn_occurrence_idx: int = Field(sa_type=BigInteger)  # int64 in the parquet
+    id: str = Field(max_length=36, primary_key=True)
     transaction_hash: str = Field(max_length=64, index=True)
