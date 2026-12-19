@@ -13,6 +13,7 @@ import { Route as PublicLayoutRouteImport } from './routes/_public/layout'
 import { Route as AdminLayoutRouteImport } from './routes/admin/layout'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
+import { Route as PublicCompareTownRouteImport } from './routes/_public/compare-town'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as PublicPredictRouteImport } from './routes/_public/predict'
 import { Route as PublicRegisterRouteImport } from './routes/_public/register'
@@ -45,6 +46,11 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const PublicAboutRoute = PublicAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => PublicLayoutRoute,
+} as any)
+const PublicCompareTownRoute = PublicCompareTownRouteImport.update({
+  id: '/compare-town',
+  path: '/compare-town',
   getParentRoute: () => PublicLayoutRoute,
 } as any)
 const PublicLoginRoute = PublicLoginRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/admin': typeof AdminLayoutRouteWithChildren
   '/about': typeof PublicAboutRoute
+  '/compare-town': typeof PublicCompareTownRoute
   '/login': typeof PublicLoginRoute
   '/predict': typeof PublicPredictRoute
   '/register': typeof PublicRegisterRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/admin': typeof AdminDashIndexRoute
   '/about': typeof PublicAboutRoute
+  '/compare-town': typeof PublicCompareTownRoute
   '/login': typeof PublicLoginRoute
   '/predict': typeof PublicPredictRoute
   '/register': typeof PublicRegisterRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/admin/_dash': typeof AdminDashLayoutRouteWithChildren
   '/admin/_whoareyou': typeof AdminWhoareyouLayoutRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
+  '/_public/compare-town': typeof PublicCompareTownRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/predict': typeof PublicPredictRoute
   '/_public/register': typeof PublicRegisterRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/about'
+    | '/compare-town'
     | '/login'
     | '/predict'
     | '/register'
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
   to:
     | '/admin'
     | '/about'
+    | '/compare-town'
     | '/login'
     | '/predict'
     | '/register'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/admin/_dash'
     | '/admin/_whoareyou'
     | '/_public/about'
+    | '/_public/compare-town'
     | '/_public/login'
     | '/_public/predict'
     | '/_public/register'
@@ -265,6 +277,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof PublicAboutRouteImport
+      parentRoute: typeof PublicLayoutRoute
+    }
+    '/_public/compare-town': {
+      id: '/_public/compare-town'
+      path: '/compare-town'
+      fullPath: '/compare-town'
+      preLoaderRoute: typeof PublicCompareTownRouteImport
       parentRoute: typeof PublicLayoutRoute
     }
     '/_public/login': {
@@ -370,6 +389,7 @@ declare module '@tanstack/react-router' {
 
 interface PublicLayoutRouteChildren {
   PublicAboutRoute: typeof PublicAboutRoute
+  PublicCompareTownRoute: typeof PublicCompareTownRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicPredictRoute: typeof PublicPredictRoute
   PublicRegisterRoute: typeof PublicRegisterRoute
@@ -379,6 +399,7 @@ interface PublicLayoutRouteChildren {
 
 const PublicLayoutRouteChildren: PublicLayoutRouteChildren = {
   PublicAboutRoute: PublicAboutRoute,
+  PublicCompareTownRoute: PublicCompareTownRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicPredictRoute: PublicPredictRoute,
   PublicRegisterRoute: PublicRegisterRoute,
