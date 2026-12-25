@@ -52,6 +52,7 @@ webonly = [
     "shap>=0.54.1",
     "sqlalchemy[asyncio]>=2.0.54",
     "sqlmodel>=0.0.48",
+    "stripe>=12",
     "uvicorn[standard]>=0.54.0",
 ]
 

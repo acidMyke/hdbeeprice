@@ -57,7 +57,7 @@ function RouteComponent() {
           </div>
           {sections.map(({ name, Component }) => (
             <div key={name} className='rounded-lg border bg-white p-6 shadow-xs'>
-              <h3 className='mb-4 text-xs font-semibold uppercase tracking-wider text-neutral-400'>{name}</h3>
+              <h3 className='mb-4 text-xs font-semibold tracking-wider text-neutral-400 uppercase'>{name}</h3>
               <Component />
             </div>
           ))}
