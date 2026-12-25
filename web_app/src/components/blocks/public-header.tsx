@@ -1,6 +1,9 @@
-import { Link } from '@tanstack/react-router';
+import { IconLogout } from '@tabler/icons-react';
+import { Link, useRouter } from '@tanstack/react-router';
 
+import { usePostAuthApiAuthLogout } from '@/api/generated/client';
 import { Logo } from '@/components/blocks/logo';
+import { Button } from '@/components/ui/button';
 import { NAVIGATIONS, PUBLIC_AUTH_NAVIGATIONS } from '@/lib/constants';
 
 type PublicHeaderProps = {
@@ -27,6 +30,18 @@ function NavLink({ to, label }: NavLinkProp) {
 }
 
 export function PublicHeader({ isAuthenticated, username, email }: PublicHeaderProps) {
+  const router = useRouter();
+  const logout = usePostAuthApiAuthLogout();
+
+  const handleLogout = () => {
+    logout.mutate(undefined, {
+      onSuccess: async () => {
+        await router.invalidate();
+        await router.navigate({ to: '/' });
+      },
+    });
+  };
+
   return (
     <header className='sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm'>
       <div className='mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
@@ -45,6 +60,10 @@ export function PublicHeader({ isAuthenticated, username, email }: PublicHeaderP
                 <span className='text-sm font-medium'>{username}</span>
                 <span className='text-xs text-muted-foreground'>{email}</span>
               </div>
+              <Button variant='ghost' size='sm' onClick={handleLogout} disabled={logout.isPending}>
+                <IconLogout className='size-4' />
+                Logout
+              </Button>
             </div>
           ) : (
             PUBLIC_AUTH_NAVIGATIONS.map(({ label, to }) => <NavLink key={to} to={to} label={label} />)

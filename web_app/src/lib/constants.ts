@@ -17,12 +17,6 @@ export const NAVIGATIONS = linkOptions([
     requireAuth: false,
   },
   {
-    to: '/welcome',
-    label: 'Welcome',
-    showHeader: false,
-    showFooter: false,
-  },
-  {
     to: '/predict',
     label: 'Predict',
     showHeader: true,
