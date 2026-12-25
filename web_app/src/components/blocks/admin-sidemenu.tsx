@@ -1,9 +1,10 @@
 import { IconLogout } from '@tabler/icons-react';
 import { Link, useRouter } from '@tanstack/react-router';
 
-import { usePostAdminAuthApiAdminAuthLogout } from '@/api/generated/client';
+import { invalidateGetAdminAuthApiAdminAuthMe, usePostAdminAuthApiAdminAuthLogout } from '@/api/generated/client';
 import { Button } from '@/components/ui/button';
 import { ADMIN_NAVIGATIONS } from '@/lib/constants';
+import { queryClient } from '@/lib/query';
 
 import { Logo } from './logo';
 
@@ -14,6 +15,7 @@ export function AdminSidemenu() {
   const handleLogout = () => {
     logout.mutate(undefined, {
       onSuccess: async () => {
+        await invalidateGetAdminAuthApiAdminAuthMe(queryClient);
         await router.invalidate();
         await router.navigate({ to: '/admin/login' });
       },
