@@ -12,6 +12,7 @@ function RouteComponent() {
   return (
     <div className='flex flex-col justify-center px-4 py-16 sm:py-24'>
       <AdminRegisterForm
+        navigateToLogin={() => navigate({ to: '/admin/login' })}
         navigateToDash={async () => {
           await router.invalidate();
           await navigate({ to: '/admin' });

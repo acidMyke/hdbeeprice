@@ -1,15 +1,22 @@
-import { Link } from '@tanstack/react-router';
-import { Suspense } from 'react';
+import { IconLogout } from '@tabler/icons-react';
+import { Link, useRouter } from '@tanstack/react-router';
 
-import { useGetAuthApiAuthMeSuspense } from '@/api/generated/client';
+import { invalidateGetAuthApiAuthMe, usePostAuthApiAuthLogout } from '@/api/generated/client';
 import { Logo } from '@/components/blocks/logo';
-import { Skeleton } from '@/components/ui/skeleton';
-import { PUBLIC_AUTH_NAVIGATIONS, PUBLIC_NAVIGATIONS } from '@/lib/constants';
+import { Button } from '@/components/ui/button';
+import { NAVIGATIONS, PUBLIC_AUTH_NAVIGATIONS } from '@/lib/constants';
+import { queryClient } from '@/lib/query';
 
-type NavLinkProp = Omit<
-  (typeof PUBLIC_NAVIGATIONS | typeof PUBLIC_AUTH_NAVIGATIONS)[number],
-  'showHeader' | 'showFooter'
->;
+type PublicHeaderProps = {
+  isAuthenticated: boolean;
+  username?: string | null;
+  email?: string | null;
+};
+
+type NavLinkProp = {
+  to: string;
+  label: string;
+};
 
 function NavLink({ to, label }: NavLinkProp) {
   return (
@@ -23,7 +30,20 @@ function NavLink({ to, label }: NavLinkProp) {
   );
 }
 
-export function PublicHeader() {
+export function PublicHeader({ isAuthenticated, username, email }: PublicHeaderProps) {
+  const router = useRouter();
+  const logout = usePostAuthApiAuthLogout();
+
+  const handleLogout = () => {
+    logout.mutate(undefined, {
+      onSuccess: async () => {
+        await invalidateGetAuthApiAuthMe(queryClient);
+        await router.invalidate();
+        await router.navigate({ to: '/' });
+      },
+    });
+  };
+
   return (
     <header className='sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm'>
       <div className='mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6'>
@@ -32,46 +52,26 @@ export function PublicHeader() {
         </Link>
 
         <nav className='flex items-center gap-6' aria-label='Main navigation'>
-          {PUBLIC_NAVIGATIONS.map(
-            ({ label, showHeader, to }) => showHeader && <NavLink key={to} to={to} label={label} />,
+          {NAVIGATIONS.map(
+            ({ label, showHeader, requireAuth, to }) =>
+              showHeader && (!requireAuth || isAuthenticated) && <NavLink key={to} to={to} label={label} />,
           )}
-          <Suspense fallback={<AuthNavSkeleton />}>
-            <AuthNav />
-          </Suspense>
+          {isAuthenticated ? (
+            <div className='flex items-center gap-4'>
+              <div className='flex flex-col items-end leading-tight'>
+                <span className='text-sm font-medium'>{username}</span>
+                <span className='text-xs text-muted-foreground'>{email}</span>
+              </div>
+              <Button variant='ghost' size='sm' onClick={handleLogout} disabled={logout.isPending}>
+                <IconLogout className='size-4' />
+                Logout
+              </Button>
+            </div>
+          ) : (
+            PUBLIC_AUTH_NAVIGATIONS.map(({ label, to }) => <NavLink key={to} to={to} label={label} />)
+          )}
         </nav>
       </div>
     </header>
-  );
-}
-
-function AuthNavSkeleton() {
-  return (
-    <div className='flex h-9 items-center gap-3'>
-      <Skeleton className='h-4 w-10' />
-      <Skeleton className='h-9 w-22 rounded-md' />
-    </div>
-  );
-}
-
-function AuthNav() {
-  const { data } = useGetAuthApiAuthMeSuspense();
-  const { is_authenticated, email, username } = data;
-  if (!is_authenticated) {
-    return (
-      <>
-        {PUBLIC_AUTH_NAVIGATIONS.map(({ label, to }) => (
-          <NavLink key={to} to={to} label={label} />
-        ))}
-      </>
-    );
-  }
-
-  return (
-    <div className='flex items-center gap-4'>
-      <div className='flex flex-col items-end leading-tight'>
-        <span className='text-sm font-medium'>{username}</span>
-        <span className='text-xs text-muted-foreground'>{email}</span>
-      </div>
-    </div>
   );
 }

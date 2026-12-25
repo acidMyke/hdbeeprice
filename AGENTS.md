@@ -69,6 +69,7 @@ hdbeeprice/
 │   │   │   ├── models.py            # imports every feature model; target_metadata = SQLModel.metadata
 │   │   │   ├── core/
 │   │   │   │   ├── database.py      # sync engine + DatabaseSession dependency
+│   │   │   │   ├── ml_database.py   # creates the ML database, recreates changed ML tables
 │   │   │   │   ├── models.py        # IdMixin / TimestampMixin / SoftDeleteMixin
 │   │   │   │   ├── security.py      # argon2 hashing, JWT encode/decode, session tokens
 │   │   │   │   ├── mailer.py        # Mailjet sending via the generated client
@@ -153,6 +154,16 @@ uv run alembic revision --autogenerate -m "describe change"
 uv run alembic upgrade head
 uv run alembic downgrade -1
 ```
+
+### ML database sync
+
+Tables on `MLSQLModel` live in a separate PostGIS database (`POSTGRES_ML_DB`) and are **not** tracked by Alembic revisions, because their data can always be ingested again. After changing one of these models, run:
+
+```sh
+uv run migrate-ml   # application/scripts/migrate_ml.py → application/core/ml_database.py
+```
+
+It creates the database and the `postgis` extension when missing, then uses Alembic's autogenerate diff to find changed tables. Unchanged tables are left alone; **changed tables (and tables with a foreign key to them) are dropped and recreated empty**, so re-ingest afterwards. Tables that are not in the metadata are never touched. New ML models need `table=True` and must be imported in `src/application/models.py`.
 
 ### Architecture & conventions
 

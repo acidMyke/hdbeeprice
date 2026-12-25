@@ -12,20 +12,29 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as PublicLayoutRouteImport } from './routes/_public/layout'
 import { Route as AdminLayoutRouteImport } from './routes/admin/layout'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicAppLayoutRouteImport } from './routes/_public/_app/layout'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
-import { Route as PublicPredictRouteImport } from './routes/_public/predict'
 import { Route as PublicRegisterRouteImport } from './routes/_public/register'
 import { Route as PublicVerifyOtpRouteImport } from './routes/_public/verify-otp'
 import { Route as AdminDashLayoutRouteImport } from './routes/admin/_dash/layout'
 import { Route as AdminWhoareyouLayoutRouteImport } from './routes/admin/_whoareyou/layout'
+import { Route as PublicAppDashboardRouteImport } from './routes/_public/_app/dashboard'
+import { Route as PublicAppFuturePriceRouteImport } from './routes/_public/_app/future-price'
+import { Route as PublicAppHistoryRouteImport } from './routes/_public/_app/history'
+import { Route as PublicAppInsightsRouteImport } from './routes/_public/_app/insights'
+import { Route as PublicAppPlansRouteImport } from './routes/_public/_app/plans'
+import { Route as PublicAppPredictRouteImport } from './routes/_public/_app/predict'
+import { Route as PublicAppWelcomeRouteImport } from './routes/_public/_app/welcome'
 import { Route as AdminDashIndexRouteImport } from './routes/admin/_dash/index'
-import { Route as AdminDashCompareAndDeployRouteImport } from './routes/admin/_dash/compare-and-deploy'
-import { Route as AdminDashDataManagementRouteImport } from './routes/admin/_dash/data-management'
-import { Route as AdminDashTrainingStudioRouteImport } from './routes/admin/_dash/training-studio'
+import { Route as AdminDashAuditLogRouteImport } from './routes/admin/_dash/audit-log'
 import { Route as AdminWhoareyouLoginRouteImport } from './routes/admin/_whoareyou/login'
 import { Route as AdminWhoareyouRegisterRouteImport } from './routes/admin/_whoareyou/register'
 import { Route as PreviewComponentsUiRouteImport } from './routes/preview/components/ui'
+import { Route as PublicAppAccountIndexRouteImport } from './routes/_public/_app/account/index'
+import { Route as PublicAppAccountPropertyRouteImport } from './routes/_public/_app/account/property'
+import { Route as PublicAppAccountReviewRouteImport } from './routes/_public/_app/account/review'
+import { Route as PublicAppAccountSavedEstimatesRouteImport } from './routes/_public/_app/account/saved-estimates'
 import { Route as PreviewComponentsBlocksChar123FileChar125Char123CnameChar125RouteImport } from './routes/preview/components/blocks.{-$file}.{-$cname}'
 
 const PublicLayoutRoute = PublicLayoutRouteImport.update({
@@ -42,6 +51,10 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PublicLayoutRoute,
 } as any)
+const PublicAppLayoutRoute = PublicAppLayoutRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => PublicLayoutRoute,
+} as any)
 const PublicAboutRoute = PublicAboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -50,11 +63,6 @@ const PublicAboutRoute = PublicAboutRouteImport.update({
 const PublicLoginRoute = PublicLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => PublicLayoutRoute,
-} as any)
-const PublicPredictRoute = PublicPredictRouteImport.update({
-  id: '/predict',
-  path: '/predict',
   getParentRoute: () => PublicLayoutRoute,
 } as any)
 const PublicRegisterRoute = PublicRegisterRouteImport.update({
@@ -75,25 +83,49 @@ const AdminWhoareyouLayoutRoute = AdminWhoareyouLayoutRouteImport.update({
   id: '/_whoareyou',
   getParentRoute: () => AdminLayoutRoute,
 } as any)
+const PublicAppDashboardRoute = PublicAppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppFuturePriceRoute = PublicAppFuturePriceRouteImport.update({
+  id: '/future-price',
+  path: '/future-price',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppHistoryRoute = PublicAppHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppInsightsRoute = PublicAppInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppPlansRoute = PublicAppPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppPredictRoute = PublicAppPredictRouteImport.update({
+  id: '/predict',
+  path: '/predict',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppWelcomeRoute = PublicAppWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
 const AdminDashIndexRoute = AdminDashIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminDashLayoutRoute,
 } as any)
-const AdminDashCompareAndDeployRoute =
-  AdminDashCompareAndDeployRouteImport.update({
-    id: '/compare-and-deploy',
-    path: '/compare-and-deploy',
-    getParentRoute: () => AdminDashLayoutRoute,
-  } as any)
-const AdminDashDataManagementRoute = AdminDashDataManagementRouteImport.update({
-  id: '/data-management',
-  path: '/data-management',
-  getParentRoute: () => AdminDashLayoutRoute,
-} as any)
-const AdminDashTrainingStudioRoute = AdminDashTrainingStudioRouteImport.update({
-  id: '/training-studio',
-  path: '/training-studio',
+const AdminDashAuditLogRoute = AdminDashAuditLogRouteImport.update({
+  id: '/audit-log',
+  path: '/audit-log',
   getParentRoute: () => AdminDashLayoutRoute,
 } as any)
 const AdminWhoareyouLoginRoute = AdminWhoareyouLoginRouteImport.update({
@@ -111,6 +143,28 @@ const PreviewComponentsUiRoute = PreviewComponentsUiRouteImport.update({
   path: '/preview/components/ui',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PublicAppAccountIndexRoute = PublicAppAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppAccountPropertyRoute =
+  PublicAppAccountPropertyRouteImport.update({
+    id: '/account/property',
+    path: '/account/property',
+    getParentRoute: () => PublicAppLayoutRoute,
+  } as any)
+const PublicAppAccountReviewRoute = PublicAppAccountReviewRouteImport.update({
+  id: '/account/review',
+  path: '/account/review',
+  getParentRoute: () => PublicAppLayoutRoute,
+} as any)
+const PublicAppAccountSavedEstimatesRoute =
+  PublicAppAccountSavedEstimatesRouteImport.update({
+    id: '/account/saved-estimates',
+    path: '/account/saved-estimates',
+    getParentRoute: () => PublicAppLayoutRoute,
+  } as any)
 const PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route =
   PreviewComponentsBlocksChar123FileChar125Char123CnameChar125RouteImport.update(
     {
@@ -125,53 +179,78 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminLayoutRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
-  '/predict': typeof PublicPredictRoute
   '/register': typeof PublicRegisterRoute
   '/verify-otp': typeof PublicVerifyOtpRoute
-  '/admin/compare-and-deploy': typeof AdminDashCompareAndDeployRoute
-  '/admin/data-management': typeof AdminDashDataManagementRoute
-  '/admin/training-studio': typeof AdminDashTrainingStudioRoute
+  '/dashboard': typeof PublicAppDashboardRoute
+  '/future-price': typeof PublicAppFuturePriceRoute
+  '/history': typeof PublicAppHistoryRoute
+  '/insights': typeof PublicAppInsightsRoute
+  '/plans': typeof PublicAppPlansRoute
+  '/predict': typeof PublicAppPredictRoute
+  '/welcome': typeof PublicAppWelcomeRoute
+  '/admin/audit-log': typeof AdminDashAuditLogRoute
   '/admin/login': typeof AdminWhoareyouLoginRoute
   '/admin/register': typeof AdminWhoareyouRegisterRoute
   '/preview/components/ui': typeof PreviewComponentsUiRoute
   '/admin/': typeof AdminDashIndexRoute
+  '/account/property': typeof PublicAppAccountPropertyRoute
+  '/account/review': typeof PublicAppAccountReviewRoute
+  '/account/saved-estimates': typeof PublicAppAccountSavedEstimatesRoute
+  '/account/': typeof PublicAppAccountIndexRoute
   '/preview/components/blocks/{-$file}/{-$cname}': typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
 }
 export interface FileRoutesByTo {
   '/admin': typeof AdminDashIndexRoute
+  '/': typeof PublicIndexRoute
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
-  '/predict': typeof PublicPredictRoute
   '/register': typeof PublicRegisterRoute
   '/verify-otp': typeof PublicVerifyOtpRoute
-  '/': typeof PublicIndexRoute
-  '/admin/compare-and-deploy': typeof AdminDashCompareAndDeployRoute
-  '/admin/data-management': typeof AdminDashDataManagementRoute
-  '/admin/training-studio': typeof AdminDashTrainingStudioRoute
+  '/dashboard': typeof PublicAppDashboardRoute
+  '/future-price': typeof PublicAppFuturePriceRoute
+  '/history': typeof PublicAppHistoryRoute
+  '/insights': typeof PublicAppInsightsRoute
+  '/plans': typeof PublicAppPlansRoute
+  '/predict': typeof PublicAppPredictRoute
+  '/welcome': typeof PublicAppWelcomeRoute
+  '/admin/audit-log': typeof AdminDashAuditLogRoute
   '/admin/login': typeof AdminWhoareyouLoginRoute
   '/admin/register': typeof AdminWhoareyouRegisterRoute
   '/preview/components/ui': typeof PreviewComponentsUiRoute
+  '/account/property': typeof PublicAppAccountPropertyRoute
+  '/account/review': typeof PublicAppAccountReviewRoute
+  '/account/saved-estimates': typeof PublicAppAccountSavedEstimatesRoute
+  '/account': typeof PublicAppAccountIndexRoute
   '/preview/components/blocks/{-$file}/{-$cname}': typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_public': typeof PublicLayoutRouteWithChildren
   '/admin': typeof AdminLayoutRouteWithChildren
+  '/_public/_app': typeof PublicAppLayoutRouteWithChildren
   '/admin/_dash': typeof AdminDashLayoutRouteWithChildren
   '/admin/_whoareyou': typeof AdminWhoareyouLayoutRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
   '/_public/login': typeof PublicLoginRoute
-  '/_public/predict': typeof PublicPredictRoute
   '/_public/register': typeof PublicRegisterRoute
   '/_public/verify-otp': typeof PublicVerifyOtpRoute
   '/_public/': typeof PublicIndexRoute
-  '/admin/_dash/compare-and-deploy': typeof AdminDashCompareAndDeployRoute
-  '/admin/_dash/data-management': typeof AdminDashDataManagementRoute
-  '/admin/_dash/training-studio': typeof AdminDashTrainingStudioRoute
+  '/_public/_app/dashboard': typeof PublicAppDashboardRoute
+  '/_public/_app/future-price': typeof PublicAppFuturePriceRoute
+  '/_public/_app/history': typeof PublicAppHistoryRoute
+  '/_public/_app/insights': typeof PublicAppInsightsRoute
+  '/_public/_app/plans': typeof PublicAppPlansRoute
+  '/_public/_app/predict': typeof PublicAppPredictRoute
+  '/_public/_app/welcome': typeof PublicAppWelcomeRoute
+  '/admin/_dash/audit-log': typeof AdminDashAuditLogRoute
   '/admin/_whoareyou/login': typeof AdminWhoareyouLoginRoute
   '/admin/_whoareyou/register': typeof AdminWhoareyouRegisterRoute
   '/preview/components/ui': typeof PreviewComponentsUiRoute
   '/admin/_dash/': typeof AdminDashIndexRoute
+  '/_public/_app/account/property': typeof PublicAppAccountPropertyRoute
+  '/_public/_app/account/review': typeof PublicAppAccountReviewRoute
+  '/_public/_app/account/saved-estimates': typeof PublicAppAccountSavedEstimatesRoute
+  '/_public/_app/account/': typeof PublicAppAccountIndexRoute
   '/preview/components/blocks/{-$file}/{-$cname}': typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
 }
 export interface FileRouteTypes {
@@ -181,52 +260,77 @@ export interface FileRouteTypes {
     | '/admin'
     | '/about'
     | '/login'
-    | '/predict'
     | '/register'
     | '/verify-otp'
-    | '/admin/compare-and-deploy'
-    | '/admin/data-management'
-    | '/admin/training-studio'
+    | '/dashboard'
+    | '/future-price'
+    | '/history'
+    | '/insights'
+    | '/plans'
+    | '/predict'
+    | '/welcome'
+    | '/admin/audit-log'
     | '/admin/login'
     | '/admin/register'
     | '/preview/components/ui'
     | '/admin/'
+    | '/account/property'
+    | '/account/review'
+    | '/account/saved-estimates'
+    | '/account/'
     | '/preview/components/blocks/{-$file}/{-$cname}'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/admin'
+    | '/'
     | '/about'
     | '/login'
-    | '/predict'
     | '/register'
     | '/verify-otp'
-    | '/'
-    | '/admin/compare-and-deploy'
-    | '/admin/data-management'
-    | '/admin/training-studio'
+    | '/dashboard'
+    | '/future-price'
+    | '/history'
+    | '/insights'
+    | '/plans'
+    | '/predict'
+    | '/welcome'
+    | '/admin/audit-log'
     | '/admin/login'
     | '/admin/register'
     | '/preview/components/ui'
+    | '/account/property'
+    | '/account/review'
+    | '/account/saved-estimates'
+    | '/account'
     | '/preview/components/blocks/{-$file}/{-$cname}'
   id:
     | '__root__'
     | '/_public'
     | '/admin'
+    | '/_public/_app'
     | '/admin/_dash'
     | '/admin/_whoareyou'
     | '/_public/about'
     | '/_public/login'
-    | '/_public/predict'
     | '/_public/register'
     | '/_public/verify-otp'
     | '/_public/'
-    | '/admin/_dash/compare-and-deploy'
-    | '/admin/_dash/data-management'
-    | '/admin/_dash/training-studio'
+    | '/_public/_app/dashboard'
+    | '/_public/_app/future-price'
+    | '/_public/_app/history'
+    | '/_public/_app/insights'
+    | '/_public/_app/plans'
+    | '/_public/_app/predict'
+    | '/_public/_app/welcome'
+    | '/admin/_dash/audit-log'
     | '/admin/_whoareyou/login'
     | '/admin/_whoareyou/register'
     | '/preview/components/ui'
     | '/admin/_dash/'
+    | '/_public/_app/account/property'
+    | '/_public/_app/account/review'
+    | '/_public/_app/account/saved-estimates'
+    | '/_public/_app/account/'
     | '/preview/components/blocks/{-$file}/{-$cname}'
   fileRoutesById: FileRoutesById
 }
@@ -260,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicIndexRouteImport
       parentRoute: typeof PublicLayoutRoute
     }
+    '/_public/_app': {
+      id: '/_public/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicAppLayoutRouteImport
+      parentRoute: typeof PublicLayoutRoute
+    }
     '/_public/about': {
       id: '/_public/about'
       path: '/about'
@@ -272,13 +383,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof PublicLoginRouteImport
-      parentRoute: typeof PublicLayoutRoute
-    }
-    '/_public/predict': {
-      id: '/_public/predict'
-      path: '/predict'
-      fullPath: '/predict'
-      preLoaderRoute: typeof PublicPredictRouteImport
       parentRoute: typeof PublicLayoutRoute
     }
     '/_public/register': {
@@ -309,6 +413,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWhoareyouLayoutRouteImport
       parentRoute: typeof AdminLayoutRoute
     }
+    '/_public/_app/dashboard': {
+      id: '/_public/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof PublicAppDashboardRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/future-price': {
+      id: '/_public/_app/future-price'
+      path: '/future-price'
+      fullPath: '/future-price'
+      preLoaderRoute: typeof PublicAppFuturePriceRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/history': {
+      id: '/_public/_app/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof PublicAppHistoryRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/insights': {
+      id: '/_public/_app/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof PublicAppInsightsRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/plans': {
+      id: '/_public/_app/plans'
+      path: '/plans'
+      fullPath: '/plans'
+      preLoaderRoute: typeof PublicAppPlansRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/predict': {
+      id: '/_public/_app/predict'
+      path: '/predict'
+      fullPath: '/predict'
+      preLoaderRoute: typeof PublicAppPredictRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/welcome': {
+      id: '/_public/_app/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof PublicAppWelcomeRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
     '/admin/_dash/': {
       id: '/admin/_dash/'
       path: '/'
@@ -316,25 +469,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashIndexRouteImport
       parentRoute: typeof AdminDashLayoutRoute
     }
-    '/admin/_dash/compare-and-deploy': {
-      id: '/admin/_dash/compare-and-deploy'
-      path: '/compare-and-deploy'
-      fullPath: '/admin/compare-and-deploy'
-      preLoaderRoute: typeof AdminDashCompareAndDeployRouteImport
-      parentRoute: typeof AdminDashLayoutRoute
-    }
-    '/admin/_dash/data-management': {
-      id: '/admin/_dash/data-management'
-      path: '/data-management'
-      fullPath: '/admin/data-management'
-      preLoaderRoute: typeof AdminDashDataManagementRouteImport
-      parentRoute: typeof AdminDashLayoutRoute
-    }
-    '/admin/_dash/training-studio': {
-      id: '/admin/_dash/training-studio'
-      path: '/training-studio'
-      fullPath: '/admin/training-studio'
-      preLoaderRoute: typeof AdminDashTrainingStudioRouteImport
+    '/admin/_dash/audit-log': {
+      id: '/admin/_dash/audit-log'
+      path: '/audit-log'
+      fullPath: '/admin/audit-log'
+      preLoaderRoute: typeof AdminDashAuditLogRouteImport
       parentRoute: typeof AdminDashLayoutRoute
     }
     '/admin/_whoareyou/login': {
@@ -358,6 +497,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreviewComponentsUiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_public/_app/account/': {
+      id: '/_public/_app/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof PublicAppAccountIndexRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/account/property': {
+      id: '/_public/_app/account/property'
+      path: '/account/property'
+      fullPath: '/account/property'
+      preLoaderRoute: typeof PublicAppAccountPropertyRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/account/review': {
+      id: '/_public/_app/account/review'
+      path: '/account/review'
+      fullPath: '/account/review'
+      preLoaderRoute: typeof PublicAppAccountReviewRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
+    '/_public/_app/account/saved-estimates': {
+      id: '/_public/_app/account/saved-estimates'
+      path: '/account/saved-estimates'
+      fullPath: '/account/saved-estimates'
+      preLoaderRoute: typeof PublicAppAccountSavedEstimatesRouteImport
+      parentRoute: typeof PublicAppLayoutRoute
+    }
     '/preview/components/blocks/{-$file}/{-$cname}': {
       id: '/preview/components/blocks/{-$file}/{-$cname}'
       path: '/preview/components/blocks/{-$file}/{-$cname}'
@@ -368,19 +535,51 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface PublicAppLayoutRouteChildren {
+  PublicAppDashboardRoute: typeof PublicAppDashboardRoute
+  PublicAppFuturePriceRoute: typeof PublicAppFuturePriceRoute
+  PublicAppHistoryRoute: typeof PublicAppHistoryRoute
+  PublicAppInsightsRoute: typeof PublicAppInsightsRoute
+  PublicAppPlansRoute: typeof PublicAppPlansRoute
+  PublicAppPredictRoute: typeof PublicAppPredictRoute
+  PublicAppWelcomeRoute: typeof PublicAppWelcomeRoute
+  PublicAppAccountPropertyRoute: typeof PublicAppAccountPropertyRoute
+  PublicAppAccountReviewRoute: typeof PublicAppAccountReviewRoute
+  PublicAppAccountSavedEstimatesRoute: typeof PublicAppAccountSavedEstimatesRoute
+  PublicAppAccountIndexRoute: typeof PublicAppAccountIndexRoute
+}
+
+const PublicAppLayoutRouteChildren: PublicAppLayoutRouteChildren = {
+  PublicAppDashboardRoute: PublicAppDashboardRoute,
+  PublicAppFuturePriceRoute: PublicAppFuturePriceRoute,
+  PublicAppHistoryRoute: PublicAppHistoryRoute,
+  PublicAppInsightsRoute: PublicAppInsightsRoute,
+  PublicAppPlansRoute: PublicAppPlansRoute,
+  PublicAppPredictRoute: PublicAppPredictRoute,
+  PublicAppWelcomeRoute: PublicAppWelcomeRoute,
+  PublicAppAccountPropertyRoute: PublicAppAccountPropertyRoute,
+  PublicAppAccountReviewRoute: PublicAppAccountReviewRoute,
+  PublicAppAccountSavedEstimatesRoute: PublicAppAccountSavedEstimatesRoute,
+  PublicAppAccountIndexRoute: PublicAppAccountIndexRoute,
+}
+
+const PublicAppLayoutRouteWithChildren = PublicAppLayoutRoute._addFileChildren(
+  PublicAppLayoutRouteChildren,
+)
+
 interface PublicLayoutRouteChildren {
+  PublicAppLayoutRoute: typeof PublicAppLayoutRouteWithChildren
   PublicAboutRoute: typeof PublicAboutRoute
   PublicLoginRoute: typeof PublicLoginRoute
-  PublicPredictRoute: typeof PublicPredictRoute
   PublicRegisterRoute: typeof PublicRegisterRoute
   PublicVerifyOtpRoute: typeof PublicVerifyOtpRoute
   PublicIndexRoute: typeof PublicIndexRoute
 }
 
 const PublicLayoutRouteChildren: PublicLayoutRouteChildren = {
+  PublicAppLayoutRoute: PublicAppLayoutRouteWithChildren,
   PublicAboutRoute: PublicAboutRoute,
   PublicLoginRoute: PublicLoginRoute,
-  PublicPredictRoute: PublicPredictRoute,
   PublicRegisterRoute: PublicRegisterRoute,
   PublicVerifyOtpRoute: PublicVerifyOtpRoute,
   PublicIndexRoute: PublicIndexRoute,
@@ -391,16 +590,12 @@ const PublicLayoutRouteWithChildren = PublicLayoutRoute._addFileChildren(
 )
 
 interface AdminDashLayoutRouteChildren {
-  AdminDashCompareAndDeployRoute: typeof AdminDashCompareAndDeployRoute
-  AdminDashDataManagementRoute: typeof AdminDashDataManagementRoute
-  AdminDashTrainingStudioRoute: typeof AdminDashTrainingStudioRoute
+  AdminDashAuditLogRoute: typeof AdminDashAuditLogRoute
   AdminDashIndexRoute: typeof AdminDashIndexRoute
 }
 
 const AdminDashLayoutRouteChildren: AdminDashLayoutRouteChildren = {
-  AdminDashCompareAndDeployRoute: AdminDashCompareAndDeployRoute,
-  AdminDashDataManagementRoute: AdminDashDataManagementRoute,
-  AdminDashTrainingStudioRoute: AdminDashTrainingStudioRoute,
+  AdminDashAuditLogRoute: AdminDashAuditLogRoute,
   AdminDashIndexRoute: AdminDashIndexRoute,
 }
 
