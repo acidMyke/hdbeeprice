@@ -58,7 +58,7 @@ pnpm dev        # http://127.0.0.1:5001
 
 ## Database migrations (Alembic)
 
-Autogenerate only sees models that are imported in [`backend/src/application/models.py`](/backend/src/application/models.py)
+Autogenerate only sees models that are imported in [`backend/src/application/model_metadata.py`](/backend/src/application/model_metadata.py)
 (the `target_metadata` registry), please add the imports of new feature there.
 
 ```sh

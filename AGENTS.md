@@ -147,7 +147,7 @@ Ruff config lives in `pyproject.toml` (`src = ["src"]`, first-party `application
 
 ### Database migrations (Alembic)
 
-`alembic/env.py` imports `application.core.database.database_engine`, `application.core.settings.database.database_settings` and `application.models.target_metadata`. To pick up a new model in autogenerate you **must** import it in `src/application/models.py`.
+`alembic/env.py` imports `application.core.database.database_engine`, `application.core.settings.database.database_settings` and `application.models.target_metadata`. To pick up a new model in autogenerate you **must** import it in `src/application/model_metadata.py`.
 
 ```sh
 uv run alembic revision --autogenerate -m "describe change"
@@ -163,7 +163,7 @@ Tables on `MLSQLModel` live in a separate PostGIS database (`POSTGRES_ML_DB`) an
 uv run migrate-ml   # application/scripts/migrate_ml.py → application/core/ml_database.py
 ```
 
-It creates the database and the `postgis` extension when missing, then uses Alembic's autogenerate diff to find changed tables. Unchanged tables are left alone; **changed tables (and tables with a foreign key to them) are dropped and recreated empty**, so re-ingest afterwards. Tables that are not in the metadata are never touched. New ML models need `table=True` and must be imported in `src/application/models.py`.
+It creates the database and the `postgis` extension when missing, then uses Alembic's autogenerate diff to find changed tables. Unchanged tables are left alone; **changed tables (and tables with a foreign key to them) are dropped and recreated empty**, so re-ingest afterwards. Tables that are not in the metadata are never touched. New ML models need `table=True` and must be imported in `src/application/model_metadata.py`.
 
 ### Architecture & conventions
 
@@ -325,7 +325,7 @@ When adding an endpoint, use clear FastAPI `tags` and `response_model`s — orva
 
 Project-specific skills live in `.agents/skills/`. Invoke them when relevant instead of improvising:
 
-- **`sqlmodel-orm-dbhelper`** — use for designing/modifying SQLModel models, engine/session configuration, relationships, timestamps, and indexing in `backend` (models live under `backend/src/application/features/<feature>/models.py`, with `application/models.py` as the registry). References under `.agents/skills/sqlmodel-orm-dbhelper/references/` cover relationships, engine config, performance, field types, and migrations.
+- **`sqlmodel-orm-dbhelper`** — use for designing/modifying SQLModel models, engine/session configuration, relationships, timestamps, and indexing in `backend` (models live under `backend/src/application/features/<feature>/models.py`, with `application/model_metadata.py` as the registry). References under `.agents/skills/sqlmodel-orm-dbhelper/references/` cover relationships, engine config, performance, field types, and migrations.
 - **`router-query-integration`** — use when wiring TanStack Router loaders to TanStack Query (prefetching, `queryOptions`, avoiding waterfalls) in `web_app`.
 - **`shadcn`** — use for shadcn/ui work in `web_app`: adding/searching components, composing UI, and design-system/token work. Initialized via `web_app/components.json` (`style: base-vega`, `baseColor: mauve`, `iconLibrary: tabler`, aliases `@/components` / `@/lib/utils` / `@/components/ui` / `@/lib` / `@/hooks`), on the **Base UI flavor** (`@base-ui/react` + `render`, not Radix `asChild`). `cn` lives in `src/lib/utils.ts` (re-export from the `cn` package). Design preset: `b6C24NuyWY` (vega/mauve, sky theme, small radius, Geist Mono + Manrope). Components already generated in `src/components/ui/` include avatar, badge, button, card, checkbox, dialog, dropdown-menu, field, input, label, select, separator, sheet, skeleton, sonner, switch, table, tabs, textarea, tooltip — treat them as CLI output (regenerate/extend via the CLI, don't restructure). App-level composition lives in `src/components/` (e.g. `src/components/fields/` for TanStack Form fields). Rules under `.agents/skills/shadcn/rules/` cover styling, forms, composition, icons, and base-vs-radix differences.
 
