@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 
-import { PUBLIC_NAVIGATIONS } from '@/lib/constants';
+import { NAVIGATIONS } from '@/lib/constants';
 
 import { Logo } from './logo';
 export function PublicFooter() {
@@ -16,7 +16,7 @@ export function PublicFooter() {
           </div>
           <nav className='flex flex-col gap-2 text-sm' aria-label='Footer navigation'>
             <span className='font-medium text-foreground'>Product</span>
-            {PUBLIC_NAVIGATIONS.map(
+            {NAVIGATIONS.map(
               ({ label, showFooter, to }) =>
                 showFooter && (
                   <Link to={to} key={to} className='text-muted-foreground transition-colors hover:text-foreground'>

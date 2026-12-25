@@ -8,5 +8,3 @@ WORKER_CALLBACK_ARTIFACTS_PATH = "/{job_id}/artifacts"
 WORKER_CALLBACK_ARTIFACT_PATH = "/{job_id}/artifacts/{filepath}"
 
 WORKER_MACHINE_ID_HEADER = "x-machine-id"
-
-WORKER_GET_DATA_PATH = "/data/{dataset_id}"

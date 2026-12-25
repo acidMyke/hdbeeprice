@@ -4,7 +4,7 @@ from alembic import context
 
 from application.core.database import database_engine
 from application.core.settings.database import database_settings as settings
-from application.models import target_metadata
+from application.model_metadata import app_metadata
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -40,7 +40,7 @@ def run_migrations_offline() -> None:
     """
     context.configure(
         url=settings.sync_connection_string,
-        target_metadata=target_metadata,
+        target_metadata=app_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -58,7 +58,7 @@ def run_migrations_online() -> None:
     """
 
     with database_engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(connection=connection, target_metadata=app_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

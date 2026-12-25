@@ -116,32 +116,32 @@ else
   echo "Added Git remote origin: $EXPECTED_ORIGIN"
 fi
 
-echo ""
-echo "=== 5. Some tools ==="
-
-uv tool install --with ipykernel jupyterlab
 
 echo ""
-echo "=== 6. Environment Variable ==="
+echo "=== 7. Environment Variable ==="
 
 
 ENV_FILE="backend/.env"
 EXAMPLE_FILE="backend/.env.example"
 
-if ! grep -q '^JWT_SECRET_KEY=.' "$ENV_FILE"; then
-    JWT_SECRET=$(openssl rand -hex 32)
+for KEY in JWT_SECRET_KEY OTP_HMAC_SECRET_KEY; do
+    if ! grep -q "^$KEY=." "$ENV_FILE"; then
+        SECRET=$(openssl rand -hex 32)
 
-    if grep -q '^JWT_SECRET_KEY=' "$ENV_FILE"; then
-        sed -i.bak "s|^JWT_SECRET_KEY=.*|JWT_SECRET_KEY=$JWT_SECRET|" "$ENV_FILE"
-        rm -f "$ENV_FILE.bak"
+        if grep -q "^$KEY=" "$ENV_FILE"; then
+            sed -i.bak "s|^$KEY=.*|$KEY=$SECRET|" "$ENV_FILE"
+            rm -f "$ENV_FILE.bak"
+        else
+            # Start a new line if the file does not end with one.
+            [ -z "$(tail -c 1 "$ENV_FILE" 2>/dev/null)" ] || echo >> "$ENV_FILE"
+            echo "$KEY=$SECRET" >> "$ENV_FILE"
+        fi
+
+        echo "$KEY generated."
     else
-        echo "JWT_SECRET_KEY=$JWT_SECRET" >> "$ENV_FILE"
+        echo "$KEY already configured. Skipping."
     fi
-
-    echo "JWT_SECRET_KEY generated."
-else
-    echo "JWT_SECRET_KEY already configured. Skipping."
-fi
+done
 
 if ! grep -q "# --- DEVCONTAINER CUSTOM ---" ~/.zshrc; then
   cat << 'EOF' >> ~/.zshrc

@@ -25,7 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAppForm } from '@/hooks/form';
 
-export const Route = createFileRoute('/_public/predict')({
+export const Route = createFileRoute('/_public/_app/predict')({
   component: PredictPage,
 });
 
