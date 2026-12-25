@@ -1,9 +1,11 @@
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends
-from obstore import GetResult
 from obstore.store import ObjectStore
+
+if TYPE_CHECKING:
+    from obstore import GetResult
 
 from application.core.settings.storage import storage_settings
 

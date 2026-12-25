@@ -72,6 +72,9 @@ Autogenerate diffs against the `local` database, so the `postgis` service must b
 
 Make sure upgrade and downgrade works first before raising pull request
 
+Models on `MLSQLModel` (the ML database) have no revisions. Run `uv run migrate-ml` after changing them:
+changed tables are dropped and recreated **empty**, so ingest their data again afterwards
+
 ## How the layers couple
 
 1. Backend startup writes `backend/openapi/spec.json` (+ `.sha256`)

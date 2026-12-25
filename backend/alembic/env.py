@@ -4,7 +4,7 @@ from alembic import context
 
 from application.core.database import database_engine
 from application.core.settings.database import database_settings as settings
-from application.model_metadata_app import app_metadata
+from application.model_metadata import app_metadata
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
