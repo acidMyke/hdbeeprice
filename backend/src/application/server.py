@@ -12,6 +12,8 @@ from application.features.ml_train.router import router as mltrain_router
 from application.features.ml_worker.router import router as mlworker_router
 from application.features.predict.router import router as predict_router
 from application.features.subscription.router import router as subscription_router
+from application.features.subscription.router import stripe_router
+from application.features.users.router import router as users_router
 from application.lifespan import lifespan
 
 app = FastAPI(lifespan=lifespan, title="HDBeePrice Service")
@@ -28,9 +30,7 @@ if not common_settings.IS_PROD:
 api_router.include_router(health_router, prefix="/health", include_in_schema=False)
 api_router.include_router(mlworker_router, prefix="/ml-worker", include_in_schema=False)
 api_router.include_router(mltrain_router, prefix="/ml-worker", include_in_schema=False)
-api_router.include_router(
-    subscription_router, prefix="/subscription", include_in_schema=False
-)
+api_router.include_router(stripe_router, prefix="/stripecb", include_in_schema=False)
 
 # Admin route
 api_router.include_router(admin_auth_router, prefix="/admin/auth", tags=["Admin Auth"])
@@ -42,6 +42,10 @@ api_router.include_router(
 api_router.include_router(auth_router, prefix="/auth", tags=["Auth"])
 api_router.include_router(predict_router, prefix="/predict", tags=["Predict"])
 api_router.include_router(market_router, prefix="/market", tags=["Market"])
+api_router.include_router(
+    subscription_router, prefix="/subscription", tags=["Subscription"]
+)
+api_router.include_router(users_router, prefix="/user", tags=["User"])
 
 # Public route
 api_router.include_router(landing_router, prefix="/landing", tags=["Landing"])
