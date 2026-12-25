@@ -2,7 +2,7 @@
   "name": "HDBee Price DEV environment",
   "dockerComposeFile": "dev-compose.yml",
   "service": "dev-container",
-  "workspaceFolder": "/hdbeeprice",
+  "workspaceFolder": "/home/vscode/hdbeeprice",
   "postCreateCommand": "zsh .devcontainer/postCreate.sh",
   "postStartCommand": "zsh .devcontainer/postStart.sh",
   "features": {
@@ -10,19 +10,25 @@
       "jqVersion": "latest",
       "yqVersion": "latest"
     },
-    "ghcr.io/devcontainers/features/node:2.1.1": {
+    "ghcr.io/devcontainers/features/node:2.1.2": {
       "version": "24",
       "pnpmVersion": "latest"
     },
     "ghcr.io/devcontainers/features/github-cli:1": {
       "version": "latest"
     },
-    "ghcr.io/devcontainers/features/common-utils:2.7.1": {
+    "ghcr.io/devcontainers/features/common-utils:2.7.2": {
       "installJq": true,
       "configureZshAsDefaultShell": true
     },
-    "ghcr.io/devcontainers/features/git:1": {}
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
   },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+  "mounts": ["source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume"],
   "customizations": {
     "vscode": {
       "extensions": [
@@ -60,15 +66,9 @@
         "[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
         "oxc.disableNestedConfig": true,
         "oxc.fmt.disableNestedConfig": true,
-        "oxc.path.oxfmt": "./web_app/node_modules/.bin/oxfmt",
-        "oxc.path.oxlint": "./web_app/node_modules/.bin/oxlint",
-        "oxc.path.tsgolint": "./web_app/node_modules/.bin/tsgolint",
-        "oxc.configPath": "./web_app/.oxlintrc.json",
-        "oxc.fmt.configPath": "./web_app/.oxfmtrc.json",
         "python.analysis.autoImportCompletions": true,
         "python.analysis.typeCheckingMode": "standard",
         "python.terminal.useEnvFile": true,
-        "vitest.vitestPackagePath": "./web_app/node_modules/vitest/package.json",
         "editor.formatOnSave": true,
         "editor.formatOnSaveMode": "file",
         "files.watcherExclude": { "**/routeTree.gen.ts": true },
@@ -77,11 +77,11 @@
         "files.exclude": {
           "**/__pycache__": true,
           "**/*.pyc": true,
-          "backend/.venv": true,
-          "backend/.ruff_cache": true,
-          "web_app/.tanstack": true,
-          "web_app/.vite-hooks": true,
-          "web_app/node_modules": true
+          "**/.venv": true,
+          "**/.ruff_cache": true,
+          "**/.tanstack": true,
+          "**/.vite-hooks": true,
+          "**/node_modules": true
         }
       }
     }

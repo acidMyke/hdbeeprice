@@ -116,13 +116,9 @@ else
   echo "Added Git remote origin: $EXPECTED_ORIGIN"
 fi
 
-echo ""
-echo "=== 5. Some tools ==="
-
-uv tool install --with ipykernel jupyterlab
 
 echo ""
-echo "=== 6. Environment Variable ==="
+echo "=== 7. Environment Variable ==="
 
 
 ENV_FILE="backend/.env"
