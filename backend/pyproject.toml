@@ -33,6 +33,7 @@ mltest = "ml.scripts.test:main"
 [dependency-groups]
 
 webonly = [
+    "adbc-driver-postgresql>=1.13.0",
     "alembic>=1.20.0",
     "argon2-cffi>=25.1.0",
     "attrs>=26.1.0",
@@ -43,6 +44,7 @@ webonly = [
     "numpy>=2.5.5",
     "pandas>=3.1.1",
     "psycopg[binary]>=3.3.6",
+    "pyarrow>=26.0.1",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.32",
     "scikit-learn>=1.9.1",

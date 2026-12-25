@@ -53,5 +53,9 @@ class DatabaseSettings(BaseAppSettings):
     def async_ml_connection_string(self) -> str:
         return f"postgresql+asyncpg://{self._ml_database_url}"
 
+    @property
+    def adbc_ml_connection_string(self) -> str:
+        return f"postgresql://{self._ml_database_url}"
+
 
 database_settings = DatabaseSettings()  # pyright: ignore[reportCallIssue]

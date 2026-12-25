@@ -11,11 +11,13 @@ from application.core.pathings import (
     OPENAPI_HASH_PATH,
     OPENAPI_SPEC_PATH,
 )
+from application.features.ml_model.singleton import add_singleton_model_registry
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     openapi_gen_with_orval(app)
+    add_singleton_model_registry(app)
     yield
 
 

@@ -8,6 +8,7 @@ from application.features.auth.router import router as auth_router
 from application.features.health.router import router as health_router
 from application.features.landing.router import router as landing_router
 from application.features.market.router import router as market_router
+from application.features.ml_data.router import router as mldata_router
 from application.features.ml_train.router import router as mltrain_router
 from application.features.ml_worker.router import router as mlworker_router
 from application.features.predict.router import router as predict_router
@@ -30,6 +31,7 @@ if not common_settings.IS_PROD:
 api_router.include_router(health_router, prefix="/health", include_in_schema=False)
 api_router.include_router(mlworker_router, prefix="/ml-worker", include_in_schema=False)
 api_router.include_router(mltrain_router, prefix="/ml-worker", include_in_schema=False)
+api_router.include_router(mldata_router, prefix="/ml-worker", include_in_schema=False)
 api_router.include_router(stripe_router, prefix="/stripecb", include_in_schema=False)
 
 # Admin route

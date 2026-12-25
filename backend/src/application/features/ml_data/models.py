@@ -1,19 +1,16 @@
-from datetime import UTC, date, datetime
-from decimal import Decimal
-from typing import Any
+from datetime import date
+from uuid import UUID
 
-from geoalchemy2 import Geography
-from pydantic import AwareDatetime, ConfigDict
+from pydantic import AwareDatetime
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import (
     IdMixin,
-    MlIdMixin,
-    MlTimestampMixin,
-    SpatialElement,
+    MLSQLModel,
     TimestampMixin,
 )
+from application.features.ml_worker.models import WorkerJobArtifect
 
 
 class SourceState(IdMixin, TimestampMixin, table=True):
@@ -24,59 +21,7 @@ class SourceState(IdMixin, TimestampMixin, table=True):
     row_count: int | None = Field(default=None)
 
 
-class RawRecordMixin(MlIdMixin, MlTimestampMixin):
-    source: str = Field(max_length=64, index=True)
-    source_dataset_id: str = Field(max_length=64, index=True)
-    row_checksum: str = Field(max_length=64, index=True)
-    source_updated_at: AwareDatetime | None = Field(default=None)
-    ingested_at: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
-    payload: dict[str, Any] = Field(sa_type=JSONB, nullable=False)
-
-
-class RawHDBResaleTransaction(RawRecordMixin):
-    transaction_month: date = Field(index=True)
-    town: str = Field(index=True)
-    flat_type: str
-    block: str = Field(index=True)
-    street_name: str
-    storey_range: str
-    floor_area_sqm: Decimal = Field(max_digits=8, decimal_places=2, nullable=False)
-    flat_model: str
-    lease_commence_date: int
-    remaining_lease: str | None = Field(default=None)
-    resale_price: Decimal = Field(max_digits=14, decimal_places=2, nullable=False)
-
-
-class RawHDBExistingBuilding(RawRecordMixin):
-    model_config = ConfigDict(arbitrary_types_allowed=True)  # type: ignore[assignment]
-
-    blk_no: str = Field(index=True)
-    st_cod: str = Field(index=True)
-    postal_code: str | None = Field(default=None, index=True)
-    latitude: float
-    longitude: float
-    location: SpatialElement = Field(
-        sa_type=Geography(
-            geometry_type="POINT",
-            srid=4326,
-            spatial_index=False,
-        )
-    )
-    object_id: int | None = Field(default=None)
-    entity_id: int | None = Field(default=None)
-
-
-class RawHDBPropertyInformation(RawRecordMixin):
-    blk_no: str = Field(index=True)
-    street: str = Field(index=True)
-    max_floor_lvl: int | None = Field(default=None)
-    year_completed: int | None = Field(default=None)
-    total_dwelling_units: int | None = Field(default=None)
-    bldg_contract_town: str | None = Field(default=None)
-    residential: bool | None = Field(default=None)
-    commercial: bool | None = Field(default=None)
-
-
+# Internal Dataset, on Application DB
 class MrtStage(IdMixin, TimestampMixin, table=True):
     line_prefix: str = Field(max_length=4, index=True)
     station_numbers: list[str] = Field(nullable=False, sa_type=JSONB)
@@ -103,3 +48,91 @@ class GetPoisResponse(SQLModel):
     category: str | None = Field(default=None, max_length=32)
     latitude: float
     longitude: float
+
+
+class MlDataIngest(IdMixin, TimestampMixin, table=True):
+    source: str = Field(max_length=64, nullable=False, index=True)
+
+    row_count: int = Field(nullable=False)
+
+    artifect_id: UUID = Field(foreign_key="workerjobartifect.id")
+    job_id: UUID = Field(foreign_key="workerjob.id")
+
+    artifect: WorkerJobArtifect = Relationship()
+
+
+# External Data on ML Database on MLSQLModel
+
+
+# $ duckdb -c "summarize select * from 'hdb_resale_clean.parquet';"
+# ┌───────────────────────┬─────────────┬───────────────┬───────────────────────┬──────────────────────┬────────────────────┬────────────────────┬────────────────────┬────────┬─────────────────┐
+# │      column_name      │ column_type │ approx_unique │          avg          │         std          │        q25         │        q50         │        q75         │ count  │ null_percentage │
+# │        varchar        │   varchar   │     int64     │        varchar        │       varchar        │      varchar       │      varchar       │      varchar       │ int64  │  decimal(9,2)   │
+# ├───────────────────────┼─────────────┼───────────────┼───────────────────────┼──────────────────────┼────────────────────┼────────────────────┼────────────────────┼────────┼─────────────────┤
+# │ month                 │ VARCHAR     │           145 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ town                  │ VARCHAR     │            26 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ flat_type             │ VARCHAR     │             7 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ block                 │ VARCHAR     │          2834 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ street_name           │ VARCHAR     │           605 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ storey_range          │ VARCHAR     │            17 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ floor_area_sqm        │ DOUBLE      │           201 │ 96.77317285036042     │ 24.048404998659663   │ 79.07662637846518  │ 93.19277533075297  │ 112.11218261093971 │ 284350 │            0.00 │
+# │ flat_model            │ VARCHAR     │            21 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ lease_commence_date   │ INTEGER     │            59 │ 1995.9161526288026    │ 14.147028579069156   │ 1985               │ 1996               │ 2008               │ 284350 │            0.00 │
+# │ remaining_lease       │ VARCHAR     │           742 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ resale_price          │ DOUBLE      │          5261 │ 525782.4707596271     │ 191793.02029764213   │ 383467.1641172699  │ 489055.5249236547  │ 630474.46006055    │ 284350 │            0.00 │
+# │ source_dataset        │ VARCHAR     │             2 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ block_norm            │ VARCHAR     │          2834 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ street_norm           │ VARCHAR     │           605 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ transaction_year      │ INTEGER     │            12 │ 2020.8936029541057    │ 3.3364261930343293   │ 2018               │ 2021               │ 2024               │ 284350 │            0.00 │
+# │ transaction_month     │ INTEGER     │            12 │ 6.6034429400386845    │ 3.3740912400729197   │ 4                  │ 7                  │ 9                  │ 284350 │            0.00 │
+# │ lease_commence_year   │ INTEGER     │            59 │ 1995.9161526288026    │ 14.147028579069156   │ 1985               │ 1996               │ 2008               │ 284350 │            0.00 │
+# │ remaining_lease_raw   │ VARCHAR     │           742 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ remaining_lease_years │ DOUBLE      │           715 │ 73.9892904870762      │ 13.967269120277559   │ 62.474559459093186 │ 73.56772842417018  │ 86.76810594928021  │ 284350 │            0.00 │
+# │ room_count            │ INTEGER     │             6 │ 4.03529101459469      │ 0.7991148022759242   │ 3                  │ 4                  │ 5                  │ 284350 │            0.00 │
+# │ storey_min            │ INTEGER     │            17 │ 7.712709688763847     │ 5.890694968131347    │ 4                  │ 7                  │ 10                 │ 284350 │            0.00 │
+# │ storey_max            │ INTEGER     │            17 │ 9.712709688763848     │ 5.890694968131348    │ 6                  │ 9                  │ 12                 │ 284350 │            0.00 │
+# │ storey_mid            │ DOUBLE      │            17 │ 8.712709688763848     │ 5.890694968131348    │ 5.0                │ 8.0                │ 11.0               │ 284350 │            0.00 │
+# │ transaction_quarter   │ INTEGER     │             4 │ 2.537464392474064     │ 1.0966220403784939   │ 2                  │ 3                  │ 3                  │ 284350 │            0.00 │
+# │ flat_age              │ INTEGER     │            60 │ 24.977450325303323    │ 13.935101354402395   │ 12                 │ 26                 │ 36                 │ 284350 │            0.00 │
+# │ floor_area_per_room   │ DOUBLE      │           242 │ 23.83211324072363     │ 2.357504950100069    │ 22.37149215655002  │ 23.249999581115713 │ 25.01356846806335  │ 284350 │            0.00 │
+# │ price_per_room        │ DOUBLE      │          7707 │ 130198.49096959103    │ 38809.050897964975   │ 102013.86528614337 │ 123189.70817720267 │ 149596.87144795904 │ 284350 │            0.00 │
+# │ price_per_sqm         │ DOUBLE      │         37933 │ 5494.049692099297     │ 1677.0443622755668   │ 4292.138801103307  │ 5185.3210374141645 │ 6259.120445790374  │ 284350 │            0.00 │
+# │ txn_occurrence_idx    │ INTEGER     │             3 │ 0.0015227712326358362 │ 0.039173013258560686 │ 0                  │ 0                  │ 0                  │ 284350 │            0.00 │
+# │ id                    │ VARCHAR     │        278946 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# │ transaction_hash      │ VARCHAR     │        282218 │ NULL                  │ NULL                 │ NULL               │ NULL               │ NULL               │ 284350 │            0.00 │
+# └───────────────────────┴─────────────┴───────────────┴───────────────────────┴──────────────────────┴────────────────────┴────────────────────┴────────────────────┴────────┴─────────────────┘
+
+
+class IngestedHdbResale(MLSQLModel):
+    month: str
+    town: str = Field(index=True)
+    flat_type: str = Field(index=True)
+    block: str
+    street_name: str
+    storey_range: str
+    floor_area_sqm: float
+    flat_model: str
+    lease_commence_date: int
+    remaining_lease: str
+    resale_price: float
+    source_dataset: str
+
+    block_norm: str = Field(index=True)
+    street_norm: str = Field(index=True)
+    transaction_year: int
+    transaction_month: int
+    lease_commence_year: int
+    remaining_lease_raw: str
+    remaining_lease_years: float
+    room_count: int
+    storey_min: int
+    storey_max: int
+    storey_mid: float
+    transaction_quarter: int
+    flat_age: int
+    floor_area_per_room: float
+    price_per_room: float
+    price_per_sqm: float
+    txn_occurrence_idx: int = Field()
+    id: str = Field(max_length=36, index=True)
+    transaction_hash: str = Field(max_length=64, index=True)
