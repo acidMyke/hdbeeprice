@@ -1,10 +1,11 @@
 import { IconLogout } from '@tabler/icons-react';
 import { Link, useRouter } from '@tanstack/react-router';
 
-import { usePostAuthApiAuthLogout } from '@/api/generated/client';
+import { invalidateGetAuthApiAuthMe, usePostAuthApiAuthLogout } from '@/api/generated/client';
 import { Logo } from '@/components/blocks/logo';
 import { Button } from '@/components/ui/button';
 import { NAVIGATIONS, PUBLIC_AUTH_NAVIGATIONS } from '@/lib/constants';
+import { queryClient } from '@/lib/query';
 
 type PublicHeaderProps = {
   isAuthenticated: boolean;
@@ -36,6 +37,7 @@ export function PublicHeader({ isAuthenticated, username, email }: PublicHeaderP
   const handleLogout = () => {
     logout.mutate(undefined, {
       onSuccess: async () => {
+        await invalidateGetAuthApiAuthMe(queryClient);
         await router.invalidate();
         await router.navigate({ to: '/' });
       },
