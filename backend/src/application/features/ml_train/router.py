@@ -23,20 +23,22 @@ def worker_register_model_version(
     job: WorkerJobDep,
     payload: RegisterTrainedModelPayload,
 ):
-    artifect_id = register_artifect(session, job.id, payload.artifect, commit=False)
+    model_artifect_id = register_artifect(
+        session, job.id, payload.artifect, commit=False
+    )
     model = TrainedModel(
         algorithm=payload.algorithm.value,
         features=payload.features,
         enum_constrains=payload.enum_constrains,
         metrics=payload.metrics,
         parameters=payload.parameters,
-        artifect_id=artifect_id,
+        artifect_id=model_artifect_id,
         job_id=job.id,
     )
     session.add(model)
     ref_file_ids: dict[UUID, UUID] = {}
     for order, ref_file in enumerate(payload.ref_files):
-        artifect_id = register_artifect(
+        ref_file_artifect_id = register_artifect(
             session, job.id, ref_file.artifect, commit=False
         )
         ref_file = ModelReferenceFile(
@@ -45,13 +47,14 @@ def worker_register_model_version(
             columns=ref_file.columns,
             join_keys=ref_file.join_keys,
             model_id=model.id,
-            artifect_id=artifect_id,
+            artifect_id=ref_file_artifect_id,
         )
-        ref_file_ids[ref_file.id] = artifect_id
+        ref_file_ids[ref_file.id] = ref_file_artifect_id
+        session.add(ref_file)
 
     session.commit()
     return RegisterTrainedModelResponse(
         id=model.id,
-        artifect_id=artifect_id,
+        artifect_id=model_artifect_id,
         ref_file_ids=ref_file_ids,
     )

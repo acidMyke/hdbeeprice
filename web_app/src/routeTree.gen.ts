@@ -28,6 +28,7 @@ import { Route as PublicAppPredictRouteImport } from './routes/_public/_app/pred
 import { Route as PublicAppWelcomeRouteImport } from './routes/_public/_app/welcome'
 import { Route as AdminDashIndexRouteImport } from './routes/admin/_dash/index'
 import { Route as AdminDashAuditLogRouteImport } from './routes/admin/_dash/audit-log'
+import { Route as AdminDashDataManagementRouteImport } from './routes/admin/_dash/data-management'
 import { Route as AdminWhoareyouLoginRouteImport } from './routes/admin/_whoareyou/login'
 import { Route as AdminWhoareyouRegisterRouteImport } from './routes/admin/_whoareyou/register'
 import { Route as PreviewComponentsUiRouteImport } from './routes/preview/components/ui'
@@ -128,6 +129,11 @@ const AdminDashAuditLogRoute = AdminDashAuditLogRouteImport.update({
   path: '/audit-log',
   getParentRoute: () => AdminDashLayoutRoute,
 } as any)
+const AdminDashDataManagementRoute = AdminDashDataManagementRouteImport.update({
+  id: '/data-management',
+  path: '/data-management',
+  getParentRoute: () => AdminDashLayoutRoute,
+} as any)
 const AdminWhoareyouLoginRoute = AdminWhoareyouLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/predict': typeof PublicAppPredictRoute
   '/welcome': typeof PublicAppWelcomeRoute
   '/admin/audit-log': typeof AdminDashAuditLogRoute
+  '/admin/data-management': typeof AdminDashDataManagementRoute
   '/admin/login': typeof AdminWhoareyouLoginRoute
   '/admin/register': typeof AdminWhoareyouRegisterRoute
   '/preview/components/ui': typeof PreviewComponentsUiRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/predict': typeof PublicAppPredictRoute
   '/welcome': typeof PublicAppWelcomeRoute
   '/admin/audit-log': typeof AdminDashAuditLogRoute
+  '/admin/data-management': typeof AdminDashDataManagementRoute
   '/admin/login': typeof AdminWhoareyouLoginRoute
   '/admin/register': typeof AdminWhoareyouRegisterRoute
   '/preview/components/ui': typeof PreviewComponentsUiRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/_public/_app/predict': typeof PublicAppPredictRoute
   '/_public/_app/welcome': typeof PublicAppWelcomeRoute
   '/admin/_dash/audit-log': typeof AdminDashAuditLogRoute
+  '/admin/_dash/data-management': typeof AdminDashDataManagementRoute
   '/admin/_whoareyou/login': typeof AdminWhoareyouLoginRoute
   '/admin/_whoareyou/register': typeof AdminWhoareyouRegisterRoute
   '/preview/components/ui': typeof PreviewComponentsUiRoute
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/predict'
     | '/welcome'
     | '/admin/audit-log'
+    | '/admin/data-management'
     | '/admin/login'
     | '/admin/register'
     | '/preview/components/ui'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/predict'
     | '/welcome'
     | '/admin/audit-log'
+    | '/admin/data-management'
     | '/admin/login'
     | '/admin/register'
     | '/preview/components/ui'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/_public/_app/predict'
     | '/_public/_app/welcome'
     | '/admin/_dash/audit-log'
+    | '/admin/_dash/data-management'
     | '/admin/_whoareyou/login'
     | '/admin/_whoareyou/register'
     | '/preview/components/ui'
@@ -476,6 +488,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashAuditLogRouteImport
       parentRoute: typeof AdminDashLayoutRoute
     }
+    '/admin/_dash/data-management': {
+      id: '/admin/_dash/data-management'
+      path: '/data-management'
+      fullPath: '/admin/data-management'
+      preLoaderRoute: typeof AdminDashDataManagementRouteImport
+      parentRoute: typeof AdminDashLayoutRoute
+    }
     '/admin/_whoareyou/login': {
       id: '/admin/_whoareyou/login'
       path: '/login'
@@ -591,11 +610,13 @@ const PublicLayoutRouteWithChildren = PublicLayoutRoute._addFileChildren(
 
 interface AdminDashLayoutRouteChildren {
   AdminDashAuditLogRoute: typeof AdminDashAuditLogRoute
+  AdminDashDataManagementRoute: typeof AdminDashDataManagementRoute
   AdminDashIndexRoute: typeof AdminDashIndexRoute
 }
 
 const AdminDashLayoutRouteChildren: AdminDashLayoutRouteChildren = {
   AdminDashAuditLogRoute: AdminDashAuditLogRoute,
+  AdminDashDataManagementRoute: AdminDashDataManagementRoute,
   AdminDashIndexRoute: AdminDashIndexRoute,
 }
 

@@ -13,29 +13,43 @@ Toolchain:
 - backend uses `uv` + `ruff`
 - the web app uses `pnpm` + `oxlint`/`oxfmt`
 
-In production the backend may also serves the built SPA from `backend/web_app_dist`  
+In production the backend also serves the built SPA from `web_app/dist`  
 In development Vite serves the app on `:5001` and proxies `/api` to the backend on `:5000`
+
+A separate ML worker (`backend/src/ml`) ingests data and trains models, taking jobs from the backend
 
 ## Getting started (Dev Container)
 
-Development happens inside the Dev Container, which provides the Python/Node toolchains
-plus PostgreSQL, pgAdmin, and Mailpit. Don't install the toolchain on your host.
+Development happens inside the Dev Container, which provides the Python/Node toolchains plus PostgreSQL (PostGIS) and Mailpit. Don't install the toolchain on your host.
 
 Make sure VScode & Docker is installed
 
 1. Open the repo in VS Code → **Reopen in Container**.
-2. `postCreate.sh` runs once (interactive): GitHub CLI login, git identity + signing key, JWT secret.
-3. `postStart.sh` runs on every start: `uv sync` + `pnpm install --frozen-lockfile`.
+2. `postCreate.sh` runs once (interactive): GitHub CLI login, git identity + signing key, JWT and OTP secrets.
+3. `postStart.sh` runs on every start: `uv sync --all-extras` + `pnpm install --frozen-lockfile`.
+4. Create your `.env` from the example, then add the two secrets and set up the databases:
+
+```sh
+cd backend
+cp .env.example .env          # replaces the .env made in step 2, including its secrets
+openssl rand -hex 32          # paste into JWT_SECRET_KEY
+openssl rand -hex 32          # paste into OTP_HMAC_SECRET_KEY
+uv run alembic upgrade head
+uv run migrate-ml
+```
+
+Without the example values the backend runs with production defaults.
 
 ### Run the backend
 
 ```sh
 cd backend
-uv run application
+uv run dev
 ```
 
 Backend: <http://127.0.0.1:5000> (in dev, `/` redirects to `/docs`). Connect to Postgres
-at `postgis:5432` from inside the container.
+at `postgis:5432` from inside the container. Emails such as OTP codes go to Mailpit
+(forward `mailpit:8025` in VS Code to open it).
 
 ### Run the web app
 
@@ -44,22 +58,35 @@ cd web_app
 pnpm dev        # http://127.0.0.1:5001
 ```
 
+To work without a backend, copy `web_app/.env.example` to `web_app/.env` (`VITE_API_MOCKING=true`).
+
+### Run the ML worker
+
+With the backend running, queue a job with `POST /dev/create_job` (`{"job_type": "ingest"}`, also in
+`train`). If no worker is registered yet, the backend log prints the command to run:
+
+```sh
+cd backend
+uv run worker <machine_id> <token>
+```
+
 ## Cheat sheet
 
-| Task              | Backend                                       | Web app           |
-| ----------------- | --------------------------------------------- | ----------------- |
-| Install deps      | `uv sync`                                     | `pnpm install`    |
-| Dev server        | `uv run application`                          | `pnpm dev`        |
-| Lint              | `uv run ruff check .`                         | `pnpm lint`       |
-| Format            | `uv run ruff format .`                        | `pnpm fmt`        |
-| Full check        | `uv run ruff check . && uv run ruff format .` | `pnpm check`      |
-| Tests             | —                                             | `pnpm test:run`   |
-| Regenerate client | (restart backend)                             | `pnpm exec orval` |
+| Task              | Backend                                       | Web app         |
+| ----------------- | --------------------------------------------- | --------------- |
+| Install deps      | `uv sync`                                     | `pnpm install`  |
+| Dev server        | `uv run dev`                                  | `pnpm dev`      |
+| Lint              | `uv run ruff check .`                         | `pnpm lint`     |
+| Format            | `uv run ruff format .`                        | `pnpm fmt`      |
+| Full check        | `uv run ruff check . && uv run ruff format .` | `pnpm check`    |
+| Tests (none yet)  | `uv run pytest`                               | `pnpm test:run` |
+| Build             | —                                             | `pnpm build`    |
+| Regenerate client | `uv run genschema` (or restart)               | `pnpm orval`    |
 
 ## Database migrations (Alembic)
 
-Autogenerate only sees models that are imported in [`backend/src/application/models.py`](/backend/src/application/models.py)
-(the `target_metadata` registry), please add the imports of new feature there.
+Autogenerate only sees models that are imported in [`backend/src/application/model_metadata.py`](/backend/src/application/model_metadata.py)
+(the `app_metadata` registry), please add the imports of new feature there.
 
 ```sh
 cd backend
@@ -79,10 +106,10 @@ changed tables are dropped and recreated **empty**, so ingest their data again a
 
 1. Backend startup writes `backend/openapi/spec.json` (+ `.sha256`)
 2. If the hash changed, it runs `pnpm orval` in `web_app/` directory
-3. `orval` generates a typed Tanstack React Query + axios client into `web_app/src/api/` and Zod schemas into `web_app/src/api/index.zod.ts`
+3. `orval` generates a typed Tanstack React Query + `fetch` client, Zod schemas and MSW mocks into `web_app/src/api/generated/`
 
 Change the backend schema to change the frontend types — never hand-edit generated code
-(`web_app/src/api/*`, `web_app/src/routeTree.gen.ts`, `backend/openapi/spec.json`).
+(`web_app/src/api/generated/*`, `web_app/src/routeTree.gen.ts`, `backend/openapi/spec.json`).
 
 ## Layout
 
@@ -92,15 +119,17 @@ backend/
 ├── openapi/spec.json        # GENERATED
 └── src/
     ├── application/
-    │   ├── core/            # db, security, mailer, settings, paths
-    │   ├── clients/         # generated Mailjet client
+    │   ├── core/            # db, security, mailer, storage, settings, paths
     │   └── features/<x>/    # models · service · router · deps
-    └── ml/                  # standalone ML module (import-light)
+    ├── ml/                  # ML worker: ingest + train
+    └── *_client/            # GENERATED Mailjet and Fly.io clients
 
 web_app/src/
 ├── routes/                  # file-based TanStack Router routes
-├── api/                     # GENERATED orval client
-├── components/{ui,fields}/  # shadcn/ui + TanStack Form fields
+├── api/generated/           # GENERATED orval client
+├── api/mocks/               # MSW handlers
+├── features/                # feature components
+├── components/{ui,blocks,fields}/  # shadcn/ui, app blocks, TanStack Form fields
 └── hooks/                   # useAppForm composition
 ```
 
@@ -111,3 +140,9 @@ web_app/src/
 - Sync DB sessions only — don't introduce an async engine
 - Frontend imports use the **`@/*` alias** (`@/components/ui/...`, `@/hooks/form`)
 - Forms go through `useAppForm` (`@/hooks/form`); data fetching uses TanStack Query with `queryOptions` prefetched in route loaders
+
+## Deployment
+
+Pushing to `main` builds the `web` and `worker` images ([`Dockerfile`](/Dockerfile)) and deploys the web app
+to the VPS with [`compose.yml`](/compose.yml). Migrations run as part of the deploy; `migrate-ml` does not.
+CI runs no lint or tests, so run them before raising a pull request. Server setup lives in [`infra/`](/infra).

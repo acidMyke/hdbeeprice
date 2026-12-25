@@ -1,4 +1,4 @@
-import { IconChartLine, IconLayoutDashboard } from '@tabler/icons-react';
+import { IconChartLine, IconDatabase, IconLayoutDashboard } from '@tabler/icons-react';
 import { linkOptions } from '@tanstack/react-router';
 
 export const NAVIGATIONS = linkOptions([
@@ -99,6 +99,11 @@ export const ADMIN_NAVIGATIONS = linkOptions([
     to: '/admin',
     label: 'Dashboard',
     icon: IconLayoutDashboard,
+  },
+  {
+    to: '/admin/data-management',
+    label: 'Data Management',
+    icon: IconDatabase,
   },
   {
     to: '/admin/audit-log',
