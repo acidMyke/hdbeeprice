@@ -2,14 +2,15 @@
 # Otherwise, the changes you made may be refactored/excluded
 
 from collections.abc import Callable, Hashable, Sequence
-from dataclasses import dataclass, field
-from typing import Annotated
+from dataclasses import dataclass
+from typing import Annotated, Literal
 
 from adbc_driver_postgresql.dbapi import Connection, connect
 from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlmodel import Session, SQLModel, select
 
+from application.core.settings.base import common_settings
 from application.core.settings.database import database_settings as settings
 
 database_engine = create_engine(
@@ -61,9 +62,8 @@ class Seed[ModelT: SQLModel]:
     rows: Sequence[ModelT]
     key: Callable[[ModelT], Hashable]
     prune: bool = False
-    exclude_fields: set[str] = field(
-        default_factory=lambda: {"id", "created_at", "updated_at"}
-    )
+    env: Literal["prd", "nprd", "both"] = "both"
+    exclude_fields: frozenset[str] = frozenset({"id", "created_at", "updated_at"})
 
 
 @dataclass
@@ -81,6 +81,12 @@ def sync_seed[ModelT: SQLModel](db: Session, seed: Seed[ModelT]) -> SeedResult:
     result = SeedResult()
     seen: set[Hashable] = set()
 
+    exclude = set(seed.exclude_fields)
+    current_env = "prd" if common_settings.IS_PROD else "nprod"
+
+    if seed.env not in ("both", current_env):
+        return result
+
     for existing in db.exec(select(seed.model)).all():
         key = seed.key(existing)
         row = wanted.get(key)
@@ -92,13 +98,13 @@ def sync_seed[ModelT: SQLModel](db: Session, seed: Seed[ModelT]) -> SeedResult:
             continue
 
         seen.add(key)
-        existing.sqlmodel_update(row.model_dump(exclude=seed.exclude_fields))
+        existing.sqlmodel_update(row.model_dump(exclude=exclude))
         if db.is_modified(existing):
             result.updated += 1
 
     for key, row in wanted.items():
         if key not in seen:
-            db.add(seed.model(**row.model_dump(exclude=seed.exclude_fields)))
+            db.add(seed.model(**row.model_dump(exclude=exclude)))
             result.inserted += 1
 
     db.flush()
