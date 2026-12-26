@@ -1,3 +1,4 @@
+import json
 from typing import Literal
 
 import polars as pl
@@ -22,23 +23,33 @@ async def ingest_mrt_stages(
 ) -> IngestReturn[Literal[IngestSources.MRT_STAGE]]:
     mrt_stages_path = await ensure_datasets_by_spec(param, MRT_STAGE_SOURCE_SPEC)
 
-    stage_df = pl.read_json(
-        mrt_stages_path,
-        schema_overrides={
-            "line_prefix": pl.String,
-            "station_numbers": pl.List(pl.String),
-            "announced_date": pl.Date,
-            "operation_date": pl.Date,
+    rows = []
+    for stage in json.loads(mrt_stages_path.read_bytes()):
+        locations = stage.get("station_locations", {})
+        for number in stage["station_numbers"]:
+            location = locations.get(number, {})
+            rows.append(
+                {
+                    "announced_date": stage["announced_date"],
+                    "operation_date": stage["operation_date"],
+                    "station_code": stage["line_prefix"] + number,
+                    "seed_station_name": location.get("name"),
+                    "seed_latitude": location.get("latitude"),
+                    "seed_longitude": location.get("longitude"),
+                }
+            )
+
+    stage_df = pl.DataFrame(
+        rows,
+        schema={
+            "announced_date": pl.String,
+            "operation_date": pl.String,
+            "station_code": pl.String,
+            "seed_station_name": pl.String,
+            "seed_latitude": pl.Float64,
+            "seed_longitude": pl.Float64,
         },
-    )
-
-    stage_df = stage_df.explode(["station_numbers"])
-
-    station_code_expr = pl.col("line_prefix") + pl.col("station_numbers")
-    stage_df = stage_df.with_columns(
-        station_code_expr.alias("station_code"),
-    )
-    stage_df = stage_df.drop("line_prefix", "station_numbers")
+    ).with_columns(pl.col("announced_date", "operation_date").str.to_date())
 
     # TODO: Stream these mrt exits to Main app server
     save_dataframe_as_parquet(IngestSources.MRT_STAGE, stage_df)
