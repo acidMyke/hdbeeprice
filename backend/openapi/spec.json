@@ -142,6 +142,20 @@
             "title": "Is Authenticated",
             "type": "boolean"
           },
+          "plan": {
+            "default": "free",
+            "enum": [
+              "free",
+              "premium"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "profile_completed": {
+            "default": false,
+            "title": "Profile Completed",
+            "type": "boolean"
+          },
           "username": {
             "anyOf": [
               {
@@ -158,6 +172,19 @@
           "is_authenticated"
         ],
         "title": "CheckAuthResponse",
+        "type": "object"
+      },
+      "CreateCheckoutResponse": {
+        "properties": {
+          "checkout_url": {
+            "title": "Checkout Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkout_url"
+        ],
+        "title": "CreateCheckoutResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -275,6 +302,51 @@
           "otp"
         ],
         "title": "RegisterVerifyOtpPayload",
+        "type": "object"
+      },
+      "SubscriptionStatusResponse": {
+        "properties": {
+          "cancel_at_period_end": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel At Period End"
+          },
+          "has_subscription": {
+            "title": "Has Subscription",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "past_due",
+                  "canceled",
+                  "incomplete",
+                  "incomplete_expired",
+                  "trialing",
+                  "unpaid",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "has_subscription"
+        ],
+        "title": "SubscriptionStatusResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -678,6 +750,48 @@
         "summary": "Register Verify Otp User",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/subscription/checkout": {
+      "post": {
+        "operationId": "create_checkout_api_subscription_checkout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCheckoutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create Checkout",
+        "tags": [
+          "Subscription"
+        ]
+      }
+    },
+    "/api/subscription/status": {
+      "get": {
+        "operationId": "subscription_status_api_subscription_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Subscription Status",
+        "tags": [
+          "Subscription"
         ]
       }
     }

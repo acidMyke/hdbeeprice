@@ -13,12 +13,14 @@ import type {
   AdminRegisterPayload,
   AdminVerifyOtpPayload,
   CheckAuthResponse,
+  CreateCheckoutResponse,
   HTTPValidationError,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
+  SubscriptionStatusResponse,
   ValidationError,
 } from '.';
 
@@ -98,6 +100,8 @@ export const getCheckAuthResponseMock = (overrideResponse: Partial<CheckAuthResp
     null,
   ]),
   is_authenticated: faker.datatype.boolean(),
+  plan: faker.helpers.arrayElement(['free', 'premium'] as const),
+  profile_completed: faker.datatype.boolean(),
   username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
@@ -119,5 +123,33 @@ export const getRegisterResponseMock = (overrideResponse: Partial<RegisterRespon
   is_success: faker.datatype.boolean(),
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCreateCheckoutResponseMock = (
+  overrideResponse: Partial<CreateCheckoutResponse> = {},
+): CreateCheckoutResponse => ({
+  checkout_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getSubscriptionStatusResponseMock = (
+  overrideResponse: Partial<SubscriptionStatusResponse> = {},
+): SubscriptionStatusResponse => ({
+  cancel_at_period_end: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+  has_subscription: faker.datatype.boolean(),
+  status: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      'active',
+      'past_due',
+      'canceled',
+      'incomplete',
+      'incomplete_expired',
+      'trialing',
+      'unpaid',
+      'paused',
+    ] as const),
+    null,
+  ]),
   ...overrideResponse,
 });
