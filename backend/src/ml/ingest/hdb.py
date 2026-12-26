@@ -4,6 +4,7 @@ from typing import Literal
 
 import polars as pl
 import polars_hash as plh
+import polars_st as st
 
 from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
@@ -314,6 +315,14 @@ async def ingest_hdb(
     )
     stable_id_expr = key_cols_expr.uuidhash.uuid5(plh.UUIDNamespace.URL)
     hdb_df = hdb_with_coord_df.with_columns(stable_id_expr.alias("id"))
+
+    # Blocks that could not be geocoded get null points, not POINT(0 0)
+    has_coord = pl.col("longitude").is_not_null() & pl.col("latitude").is_not_null()
+    wgs84_point_expr = st.point(pl.concat_arr(["longitude", "latitude"]), srid=4326)
+    hdb_df = hdb_df.with_columns(
+        pl.when(has_coord).then(wgs84_point_expr).alias("wgs84_point"),
+        pl.when(has_coord).then(wgs84_point_expr.st.to_srid(3414)).alias("svy21_point"),
+    )
 
     # TODO: Stream these hdb data to Main app server
     save_dataframe_as_parquet(IngestSources.HDB, hdb_df)

@@ -63,6 +63,7 @@ class SafeConfiguration(BaseModel):
 
 class IngestingConfiguration(SafeConfiguration):
     need_download: bool | dict[IngestSources, bool] = True
+    need_register: bool | dict[IngestSources, bool] = True
 
 
 class ModelAlgorithm(StrEnum):

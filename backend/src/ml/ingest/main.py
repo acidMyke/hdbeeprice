@@ -45,13 +45,14 @@ async def run_ingest(
             data_gov_client,
             one_map_client,
             need_download=config.need_download,
+            need_register=config.need_register,
         )
 
         resale_res = await ingest_hdb_resale(param)
         info_res = await ingest_hdb_info(param)
         building_res = await ingest_hdb_existing_building(param)
 
-        await ingest_hdb(param, resale_res, info_res, building_res)
+        hdb_res = await ingest_hdb(param, resale_res, info_res, building_res)
         mrt_exit_res = await ingest_mrt_exits(param)
         mrt_stage_res = await ingest_mrt_stages(param)
         await ingest_mrt(param, mrt_exit_res, mrt_stage_res)
@@ -60,9 +61,6 @@ async def run_ingest(
 
         resale_clean_res = await clean_hdb_resale(param, resale_res)
 
-        await register_ingested_data(
-            callback_client,
-            store,
-            job,
-            resale_clean_res.source,
-        )
+        for source in (hdb_res.source, resale_clean_res.source):
+            if param.should_register(source):
+                await register_ingested_data(callback_client, store, job, source)

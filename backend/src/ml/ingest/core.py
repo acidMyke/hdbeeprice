@@ -15,11 +15,17 @@ class IngestParameters:
     data_gov_client: DataGovClient
     one_map_client: OneMapClient
     need_download: bool | dict[IngestSources, bool] = True
+    need_register: bool | dict[IngestSources, bool] = True
 
     def should_download(self, source: IngestSources) -> bool:
         if isinstance(self.need_download, dict):
             return bool(self.need_download.get(source, True))
         return bool(self.need_download)
+
+    def should_register(self, source: IngestSources) -> bool:
+        if isinstance(self.need_register, dict):
+            return bool(self.need_register.get(source, True))
+        return bool(self.need_register)
 
 
 @dataclass

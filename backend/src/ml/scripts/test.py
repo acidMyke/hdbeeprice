@@ -22,7 +22,7 @@ async def test_ingest():
             ClaimJobResponse(
                 id=uuid4(),
                 job_type="test-ingest",
-                configuration={"need_download": False},
+                configuration={"need_download": False, "need_register": False},
             ),
         )
 
@@ -61,7 +61,7 @@ def main():
     sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 43]
 
     start = time.perf_counter()
-    run(test_prepare_feature())
+    run(test_ingest())
     elapsed = time.perf_counter() - start
     print(f"Elapsed: {elapsed:.4f}s")
 
