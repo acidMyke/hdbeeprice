@@ -43,28 +43,14 @@ def prepare_hdb_resale_lazyframe():
 def prepare_hdb_block_dataframe():
     hdb_lf = get_lazyframe_by_source(IngestSources.HDB)
 
-    hdb_wgs84_point_expr = pl.concat_arr(["longitude", "latitude"])
-    hdb_svy21_point_expr = st.point(hdb_wgs84_point_expr, srid=4326).st.to_srid(3414)
-    hdb_svy21_x_expr = hdb_svy21_point_expr.st.x()
-    hdb_svy21_y_expr = hdb_svy21_point_expr.st.y()
-
-    hdb_lf = hdb_lf.with_columns(
-        pl.col("id").alias("hdb_id"),
-    ).with_columns(
-        # polar_st dropping my id here so NEED TO SEPARATE
-        hdb_svy21_point_expr.alias("hdb_point"),
-        hdb_svy21_x_expr.alias("hdb_svy21_x"),
-        hdb_svy21_y_expr.alias("hdb_svy21_y"),
-    )
-
     return hdb_lf.select(
-        pl.col("hdb_id"),
+        pl.col("id").alias("hdb_id"),
         pl.col("block_norm"),
         pl.col("street_norm"),
         pl.col("max_floor_lvl"),
-        pl.col("hdb_point"),
-        pl.col("hdb_svy21_x"),
-        pl.col("hdb_svy21_y"),
+        pl.col("svy21_point").alias("hdb_point"),
+        st.geom("svy21_point").st.x().alias("hdb_svy21_x"),
+        st.geom("svy21_point").st.y().alias("hdb_svy21_y"),
         pl.col("lease_commence_year"),
         pl.col("town"),
     ).collect()
