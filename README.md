@@ -102,6 +102,28 @@ Make sure upgrade and downgrade works first before raising pull request
 Models on `MLSQLModel` (the ML database) have no revisions. Run `uv run migrate-ml` after changing them:
 changed tables are dropped and recreated **empty**, so ingest their data again afterwards
 
+## Seed data
+
+Every `uv run alembic upgrade head` syncs them, even when there is no new revision.
+
+To change the data, edit the `seed.py` of the feature and run the upgrade again, no revision needed:
+
+```sh
+cd backend
+uv run alembic upgrade head
+```
+
+The sync only inserts and updates the rows that are in the code. Your manual edits to those rows are overwritten, but rows that
+you added yourself are kept. Removing a row from the code does not delete it from the database.
+
+To also delete seed data that are not in the code, including those manually added:
+
+```sh
+uv run alembic -x prune=true upgrade head   # -x goes before upgrade
+```
+
+To seed another table, add a `Seed` to the feature's `seed.py` and list it in [`backend/src/application/seeds.py`](/backend/src/application/seeds.py).
+
 ## How the layers couple
 
 1. Backend startup writes `backend/openapi/spec.json` (+ `.sha256`)
