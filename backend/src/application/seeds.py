@@ -6,11 +6,14 @@ from sqlmodel import Session
 
 from application.core.database import Seed, sync_seed
 from application.features.lookup.seed import LOOKUP_VALUE_SEED
+from application.features.ml_data.seed import MRT_STAGE_SEED, POI_SEED
 
 logger = logging.getLogger("alembic.seeds")
 
 SEEDS: list[Seed] = [
     LOOKUP_VALUE_SEED,
+    MRT_STAGE_SEED,
+    POI_SEED,
 ]
 
 
