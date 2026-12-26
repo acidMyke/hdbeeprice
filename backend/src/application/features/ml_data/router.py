@@ -8,7 +8,11 @@ from sqlmodel import SQLModel
 from application.core.database import DatabaseSession, MlAdbcConnectionDep
 from application.core.pathings import TMP_DIR
 from application.core.storage import ObjectStoreDep, stream_store_to_local
-from application.features.ml_data.models import IngestedHdbResale, MlDataIngest
+from application.features.ml_data.models import (
+    IngestedHdbBlock,
+    IngestedHdbResale,
+    MlDataIngest,
+)
 from application.features.ml_data.paths import (
     WORKER_GET_DATA_PATH,
     WORKER_REGISTER_DATA_PATH,
@@ -34,6 +38,7 @@ if TYPE_CHECKING:
     from adbc_driver_postgresql.dbapi import Connection
 
 ML_DATASET_MODELS: dict[IngestSources, type[SQLModel]] = {
+    IngestSources.HDB: IngestedHdbBlock,
     IngestSources.HDB_RESALE_CLEAN: IngestedHdbResale,
 }
 
