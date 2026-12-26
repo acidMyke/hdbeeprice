@@ -97,18 +97,26 @@ async def ingest_mrt(
     mrt_stage_res: IngestReturn[Literal[IngestSources.MRT_STAGE]],
 ) -> IngestLazyReturn[Literal[IngestSources.MRT]]:
     one_map_client = param.one_map_client
+    stage_df = mrt_stage_res.dataframe
 
-    station_names = [
-        cast(str, name)
-        for name in mrt_exit_res.dataframe.get_column("station")
-        .drop_nulls()
-        .unique()
-        .to_list()
-    ]
+    exit_stn_names = cast(
+        list[str],
+        mrt_exit_res.dataframe.get_column("station").drop_nulls().unique().to_list(),
+    )
+    stage_stn_names = cast(
+        list[str],
+        stage_df.get_column("seed_station_name").drop_nulls().unique().to_list(),
+    )
+    station_names = sorted({*exit_stn_names, *stage_stn_names})
 
     cache = _read_station_cache()
     if param.should_download(MRT_SOURCE_SPEC.id):
-        missing_stations = [name for name in station_names if name not in cache]
+        # Also retry names without codes, OneMap may have added the station since
+        missing_stations = [
+            name
+            for name in station_names
+            if not cache.get(name, {}).get("station_codes")
+        ]
 
         fetched = await asyncio.gather(
             *[fetch_station_det(one_map_client, name) for name in missing_stations]
@@ -120,13 +128,15 @@ async def ingest_mrt(
 
         _write_station_cache(cache)
 
-    empty_station = {"station_codes": [], "station_lats": [], "station_longs": []}
-    station_results = [
-        cache.get(name, {"station": name, **empty_station}) for name in station_names
-    ]
-
-    mrt_df = pl.DataFrame(station_results)
-
+    mrt_df = pl.DataFrame(
+        [cache[name] for name in station_names if name in cache],
+        schema={
+            "station": pl.String,
+            "station_codes": pl.List(pl.String),
+            "station_lats": pl.List(pl.Float64),
+            "station_longs": pl.List(pl.Float64),
+        },
+    )
     mrt_df = mrt_df.explode(["station_codes", "station_lats", "station_longs"])
     mrt_df = mrt_df.rename(
         {
@@ -136,20 +146,52 @@ async def ingest_mrt(
             "station_longs": "longitude",
         }
     )
-    # "WOODLANDS MRT STATION" also lists the codes of "WOODLANDS SOUTH MRT STATION",
-    # so give a shared code to the longest (most specific) name
+    mrt_df = mrt_df.filter(pl.col("station_code").is_not_null())
     mrt_df = mrt_df.sort(
         pl.col("station_name").str.len_chars(),
         "station_name",
         descending=[True, False],
     )
     mrt_df = mrt_df.unique(subset=["station_code"], keep="first", maintain_order=True)
-    mrt_df = mrt_df.filter(pl.col("station_code").is_not_null())
 
-    stage_df = mrt_stage_res.dataframe
+    # Add supplementary data from mrt_stage
+    seed_df = (
+        stage_df.filter(pl.col("seed_latitude").is_not_null())
+        .select("station_code", "seed_station_name", "seed_latitude", "seed_longitude")
+        .unique(subset=["station_code"], keep="first", maintain_order=True)
+    )
 
-    mrt_df = mrt_df.with_columns(pl.col("station_code").cast(pl.String))
-    mrt_df = mrt_df.join(stage_df, how="left", on="station_code")
+    name_source_expr = (
+        pl.when(pl.col("station_name").is_in(exit_stn_names))
+        .then(pl.lit("mrt_exits"))
+        .otherwise(pl.lit("mrt_stage"))
+    )
+    onemap_or_stage_expr = (
+        pl.when(pl.col("latitude").is_not_null())
+        .then(pl.lit("onemap"))
+        .otherwise(pl.lit("mrt_stage"))
+    )
+    mrt_df = (
+        mrt_df.join(seed_df, on="station_code", how="full", coalesce=True)
+        .with_columns(
+            name_source_expr.alias("name_source"),
+            onemap_or_stage_expr.alias("stationcode_source"),
+            onemap_or_stage_expr.alias("geocode_source"),
+        )
+        .with_columns(
+            pl.coalesce("station_name", "seed_station_name").alias("station_name"),
+            pl.coalesce("latitude", "seed_latitude").alias("latitude"),
+            pl.coalesce("longitude", "seed_longitude").alias("longitude"),
+        )
+        .drop("seed_station_name", "seed_latitude", "seed_longitude")
+        .sort("station_code")
+    )
+
+    mrt_df = mrt_df.join(
+        stage_df.select("station_code", "announced_date", "operation_date"),
+        how="left",
+        on="station_code",
+    )
 
     announced_date_expr = pl.max_horizontal("announced_date", MRT_STAGE_BASELINE_DATE)
     operation_date_expr = (
