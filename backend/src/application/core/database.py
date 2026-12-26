@@ -61,7 +61,7 @@ class Seed[ModelT: SQLModel]:
     model: type[ModelT]
     rows: Sequence[ModelT]
     key: Callable[[ModelT], Hashable]
-    prune: bool = False
+    prunable: bool = False
     env: Literal["prd", "nprd", "both"] = "both"
     exclude_fields: frozenset[str] = frozenset({"id", "created_at", "updated_at"})
 
@@ -73,7 +73,12 @@ class SeedResult:
     deleted: int = 0
 
 
-def sync_seed[ModelT: SQLModel](db: Session, seed: Seed[ModelT]) -> SeedResult:
+def sync_seed[ModelT: SQLModel](
+    db: Session,
+    seed: Seed[ModelT],
+    *,
+    prune: bool = False,
+) -> SeedResult:
     wanted = {seed.key(row): row for row in seed.rows}
     if len(wanted) != len(seed.rows):
         raise ValueError(f"{seed.model.__name__} seed has rows with the same key")
@@ -92,7 +97,7 @@ def sync_seed[ModelT: SQLModel](db: Session, seed: Seed[ModelT]) -> SeedResult:
         row = wanted.get(key)
 
         if row is None or key in seen:
-            if seed.prune:
+            if prune and seed.prunable:
                 db.delete(existing)
                 result.deleted += 1
             continue

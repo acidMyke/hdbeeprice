@@ -14,6 +14,7 @@ SEEDS: list[Seed] = [
 ]
 
 
-def sync_all_seeds(db: Session) -> None:
+def sync_all_seeds(db: Session, *, prune: bool = False) -> None:
     for seed in SEEDS:
-        logger.info("Seeded %s: %s", seed.model.__name__, sync_seed(db, seed))
+        result = sync_seed(db, seed, prune=prune)
+        logger.info("Seeded %s: %s", seed.model.__name__, result)
