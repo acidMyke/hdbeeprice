@@ -59,16 +59,12 @@ def prepare_hdb_block_dataframe():
 def prepare_mrt_station_dataframe():
     mrt_df = get_dataframe_by_source(IngestSources.MRT)
 
-    mrt_wgs84_point_expr = pl.concat_arr(["longitude", "latitude"])
-    mrt_svy21_point_expr = st.point(mrt_wgs84_point_expr, srid=4326).st.to_srid(3414)
-    mrt_df = mrt_df.with_columns(mrt_svy21_point_expr.alias("mrt_point"))
-
     return mrt_df.select(
         pl.col("station_name"),
         pl.col("station_code"),
         pl.col("type"),
         pl.col("line_code"),
-        pl.col("mrt_point"),
+        pl.col("svy21_point").alias("mrt_point"),
         pl.col("announced_date"),
         pl.col("operation_date"),
     )

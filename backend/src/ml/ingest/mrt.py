@@ -4,6 +4,7 @@ import re
 from typing import Literal, cast
 
 import polars as pl
+import polars_st as st
 
 from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
@@ -135,6 +136,13 @@ async def ingest_mrt(
             "station_longs": "longitude",
         }
     )
+    # "WOODLANDS MRT STATION" also lists the codes of "WOODLANDS SOUTH MRT STATION",
+    # so give a shared code to the longest (most specific) name
+    mrt_df = mrt_df.sort(
+        pl.col("station_name").str.len_chars(),
+        "station_name",
+        descending=[True, False],
+    )
     mrt_df = mrt_df.unique(subset=["station_code"], keep="first", maintain_order=True)
     mrt_df = mrt_df.filter(pl.col("station_code").is_not_null())
 
@@ -154,6 +162,12 @@ async def ingest_mrt(
         station_code_to_line_code("station_code").alias("line_code"),
         announced_date_expr.alias("announced_date"),
         operation_date_expr.alias("operation_date"),
+    )
+
+    wgs84_point_expr = st.point(pl.concat_arr(["longitude", "latitude"]), srid=4326)
+    mrt_df = mrt_df.with_columns(
+        wgs84_point_expr.alias("wgs84_point"),
+        wgs84_point_expr.st.to_srid(3414).alias("svy21_point"),
     )
 
     # TODO: Stream these mrt to Main app server
