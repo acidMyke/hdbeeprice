@@ -6,6 +6,7 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import IdMixin, SoftDeleteMixin, TimestampMixin
 from application.core.security import enforce_password_policy
+from application.features.subscription.models import Plan
 from application.features.users.models import CreateUser, User
 
 
@@ -85,3 +86,5 @@ class CheckAuthResponse(SQLModel):
     ephemeral_purpose: UserEphemeralTokenPurpose | None = None
     email: EmailStr | None = None
     username: str | None = None
+    plan: Plan = "free"
+    profile_completed: bool = False

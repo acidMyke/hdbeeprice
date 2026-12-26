@@ -21,6 +21,9 @@ SubscriptionStatus = Literal[
 ]
 
 
+Plan = Literal["free", "premium"]
+
+
 class Subscription(IdMixin, TimestampMixin, table=True):
     user_id: UUID = Field(nullable=False, foreign_key="user.id", unique=True)
     stripe_customer_id: str = Field(nullable=False, index=True)

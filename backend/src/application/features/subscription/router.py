@@ -1,4 +1,5 @@
 import logging
+from typing import cast
 
 from fastapi import APIRouter, HTTPException, Request, status
 
@@ -7,6 +8,7 @@ from application.features.auth.deps import CurrentUser
 from application.features.subscription.deps import StripeEvent
 from application.features.subscription.models import (
     CreateCheckoutResponse,
+    SubscriptionStatus,
     SubscriptionStatusResponse,
 )
 from application.features.subscription.service import (
@@ -37,7 +39,7 @@ def subscription_status(db: DatabaseSession, user: CurrentUser):
 
     return SubscriptionStatusResponse(
         has_subscription=True,
-        status=sub.status,
+        status=cast(SubscriptionStatus, sub.status),
         cancel_at_period_end=sub.cancel_at_period_end,
     )
 

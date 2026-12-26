@@ -26,6 +26,7 @@ from application.features.auth.service import (
     send_registration_otp_email,
     verify_user_otp,
 )
+from application.features.subscription.service import get_user_plan
 from application.features.users.models import User, UserEmail
 from application.features.users.service import (
     create_user,
@@ -173,6 +174,7 @@ def check_auth(
         is_authenticated=True,
         email=get_user_primary_email(db, user.id),
         username=get_user_active_name(db, user.id),
+        plan=get_user_plan(db, user.id),
     )
 
 

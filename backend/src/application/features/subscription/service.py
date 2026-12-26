@@ -8,13 +8,18 @@ from stripe import Subscription as StripeSubscription
 from stripe.checkout import Session as CheckoutSession
 
 from application.core.settings.stripe import stripe_settings
-from application.features.subscription.models import Subscription
+from application.features.subscription.models import Plan, Subscription
 
 logger = logging.getLogger(__name__)
 
 
 def get_subscription_by_user(db: Session, user_id: UUID) -> Subscription | None:
     return db.exec(select(Subscription).where(Subscription.user_id == user_id)).first()
+
+
+def get_user_plan(db: Session, user_id: UUID) -> Plan:
+    sub = get_subscription_by_user(db, user_id)
+    return "premium" if sub and sub.status == "active" else "free"
 
 
 def get_subscription_by_stripe_customer(
