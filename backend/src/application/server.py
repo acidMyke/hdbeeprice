@@ -7,6 +7,7 @@ from application.features.admin_console.router import router as admin_console_ro
 from application.features.auth.router import router as auth_router
 from application.features.health.router import router as health_router
 from application.features.landing.router import router as landing_router
+from application.features.lookup.router import router as lookup_router
 from application.features.market.router import router as market_router
 from application.features.ml_data.router import router as mldata_router
 from application.features.ml_train.router import router as mltrain_router
@@ -51,6 +52,7 @@ api_router.include_router(users_router, prefix="/user", tags=["User"])
 
 # Public route
 api_router.include_router(landing_router, prefix="/landing", tags=["Landing"])
+api_router.include_router(lookup_router, prefix="/lookup", tags=["Lookup"])
 
 
 app.include_router(api_router)
