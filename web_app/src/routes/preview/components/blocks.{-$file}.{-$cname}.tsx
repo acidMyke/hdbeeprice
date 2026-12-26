@@ -5,38 +5,36 @@ import { Separator } from '@/components/ui/separator';
 
 type PreviewModule = Record<string, ComponentType>;
 
-const previewFiles = import.meta.glob<PreviewModule>('@/components/blocks/*.preview.tsx', {
-  eager: true,
-});
+const previewFiles = import.meta.glob<PreviewModule>('@/components/blocks/*.preview.tsx');
 
-const filepaths = Object.keys(previewFiles);
-const filenameMapping = Object.fromEntries(
-  filepaths.map(path => [path.replace('/src/components/blocks/', '').replace('.preview.tsx', ''), path]),
-);
-
-const fileKeys = Object.keys(filenameMapping).sort((a, b) => a.localeCompare(b));
+async function loadPreviews() {
+  const entries = await Promise.all(
+    Object.entries(previewFiles).map(async ([path, load]) => {
+      const name = path.replace('/src/components/blocks/', '').replace('.preview.tsx', '');
+      return [name, await load()] as const;
+    }),
+  );
+  return Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b)));
+}
 
 export const Route = createFileRoute('/preview/components/blocks/{-$file}/{-$cname}')({
   component: RouteComponent,
-  beforeLoad: ({ params }) => {
-    if (!params.file) return;
-    if (!(params.file in filenameMapping)) {
+  loader: async ({ params: { file, cname } }) => {
+    const previews = await loadPreviews();
+    if (file && (!(file in previews) || (cname && !(cname in previews[file])))) {
       throw redirect({ to: '.', params: { file: undefined, cname: undefined } });
     }
-    if (params.cname) {
-      const mod = previewFiles[filenameMapping[params.file]];
-      if (!(params.cname in mod)) {
-        throw redirect({ to: '.', params: { file: undefined, cname: undefined } });
-      }
-    }
+    return previews;
   },
 });
 
 function RouteComponent() {
   const { file, cname } = Route.useParams();
+  const previews = Route.useLoaderData();
+  const fileKeys = Object.keys(previews);
 
   const activeFile = file ?? fileKeys[0];
-  const Component = activeFile && cname ? previewFiles[filenameMapping[activeFile]][cname] : undefined;
+  const Component = activeFile && cname ? previews[activeFile][cname] : undefined;
 
   return (
     <div className='flex h-screen bg-neutral-50 text-neutral-900'>
@@ -48,7 +46,7 @@ function RouteComponent() {
         <div className='space-y-1'>
           {fileKeys.map(fileKey => {
             const isCurrentFile = fileKey === activeFile;
-            const mod = previewFiles[filenameMapping[fileKey]];
+            const mod = previews[fileKey];
             const exportsInFile = Object.keys(mod);
 
             return (

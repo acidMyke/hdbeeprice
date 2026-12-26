@@ -266,6 +266,12 @@ Import app code as `@/components/ui/button`, `@/components/fields/text-field`, `
 - **Auth guards**: layout `beforeLoad` fetches the `me` query through the shared `queryClient` (`@/lib/query`) and `redirect`s (see `_public/_app/layout.tsx`, `admin/_dash/layout.tsx`). `__root.tsx` provides that client and the devtools.
 - **Navigation links** live in `src/lib/constants.ts`.
 - **Component previews**: add `*.preview.tsx` next to a `ui/` or `blocks/` component; view under `/preview/components/ui` and `/preview/components/blocks`.
+  - A `blocks/` preview that needs API data wraps itself in `<MockApi handlers={...}>` (`@/api/mocks/mock-api`), see `lookup-fields.preview.tsx`. It works with `VITE_API_MOCKING` on or off, and its handlers win over the shared ones.
+  - Build the handlers with the generated `get...MockHandler` functions, not with `http.get('/api/...')`, so that they are checked against the API. For an error, throw an `HttpResponse` in the resolver.
+  - Mock every request of the preview: others to `/api` fail with a 501 and log `No mock for ...`, also when the shared mocks are on.
+  - Do not use `delay('infinite')`: a request that never ends blocks hot updates until a reload.
+  - Do not use `MockApi` in `ui/` previews. That page shows all previews at once, so mocks for the same endpoint clash.
+  - Code that imports `queryClient` from `@/lib/query` directly does not use the cache of the preview.
 - **Data fetching**: TanStack Query. Follow the `router-query-integration` skill — use the generated `get...QueryOptions` helpers, prefetch with `queryClient.ensureQueryData(...)`, then consume with the generated hooks from `@/api/generated/client`.
 - **API mocking**: `VITE_API_MOCKING=true` in `web_app/.env` starts MSW with `src/api/mocks/handlers.ts` (built on the generated `msw`/`faker` helpers).
 - **Forms**: use the composed `useAppForm` hook — see "Forms (TanStack Form)" below. Don't call `useForm` directly in routes.
