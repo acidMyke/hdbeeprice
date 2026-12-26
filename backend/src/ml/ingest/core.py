@@ -32,21 +32,23 @@ class IngestReturn[T: str = IngestSources](IngestLazyReturn[T]):
     dataframe: DataFrame
 
 
+def get_path_by_source(source: IngestSources) -> Path:
+    return DATA_PROCESSED_DIR / f"{source}.parquet"
+
+
 def get_lazyframe_by_source(source: IngestSources):
-    path = DATA_PROCESSED_DIR / f"{source}.parquet"
-    return scan_parquet(path)
+    return scan_parquet(get_path_by_source(source))
 
 
 def get_dataframe_by_source(source: IngestSources):
-    path = DATA_PROCESSED_DIR / f"{source}.parquet"
-    return read_parquet(path)
+    return read_parquet(get_path_by_source(source))
 
 
 def save_dataframe_as_parquet(
     source: IngestSources,
     someframe: DataFrame | LazyFrame,
 ) -> Path:
-    path = DATA_PROCESSED_DIR / f"{source}.parquet"
+    path = get_path_by_source(source)
     path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(someframe, DataFrame):
         someframe.write_parquet(path, mkdir=True)

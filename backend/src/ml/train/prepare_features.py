@@ -329,7 +329,7 @@ class FeaturePrepReturn:
     feature_lazyframe: pl.LazyFrame
 
 
-async def prepare_feature_frame():
+def prepare_feature_frame():
     hdb_df = prepare_hdb_block_dataframe()
     mrt_df = prepare_mrt_station_dataframe()
     poi_df = prepare_poi_dataframe()

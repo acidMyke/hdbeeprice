@@ -6,6 +6,14 @@ from httpx2 import AsyncClient
 from application.core.datafetcher import BaseHTTPClient
 from application.core.settings.base import common_settings
 from application.core.settings.worker import worker_settings
+from application.features.ml_data.paths import (
+    WORKER_GET_DATA_PATH,
+    WORKER_REGISTER_DATA_PATH,
+)
+from application.features.ml_data.slim_models import (
+    RegisterMlDataPayload,
+    RegisterMlDataResponse,
+)
 from application.features.ml_train.paths import WORKER_MODEL_VERSION_PATH
 from application.features.ml_train.slim_models import (
     RegisterTrainedModelPayload,
@@ -16,7 +24,6 @@ from application.features.ml_worker.paths import (
     WORKER_CALLBACK_CLAIMJOB_PATH,
     WORKER_CALLBACK_HEARTBEAT_PATH,
     WORKER_CALLBACK_STATUS_PATH,
-    WORKER_GET_DATA_PATH,
     WORKER_MACHINE_ID_HEADER,
 )
 from application.features.ml_worker.slim_models import (
@@ -91,6 +98,16 @@ class AppServerCallbackClient(BaseHTTPClient):
         res = await self.get(path)
         res.raise_for_status()
         return res.content
+
+    async def register_ml_data(
+        self, job_id: UUID, payload: RegisterMlDataPayload
+    ) -> RegisterMlDataResponse:
+        path = WORKER_REGISTER_DATA_PATH.format(job_id=job_id)
+        data = payload.model_dump(mode="json")
+        # Not retried: every call records a new artifect and ingest
+        res = await self.post(path, json=data, retry=False)
+        res.raise_for_status()
+        return RegisterMlDataResponse.model_validate(res.json())
 
     async def register_trained_model(
         self, job_id: UUID, payload: RegisterTrainedModelPayload

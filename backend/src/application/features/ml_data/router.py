@@ -71,18 +71,20 @@ async def worker_register_ml_data(
 
     artifect_id = register_artifect(session, job.id, payload.artifect, commit=False)
 
-    ingest = MlDataIngest(
-        source=payload.source.value,
-        row_count=payload.row_count,
-        artifect_id=artifect_id,
-        job_id=job.id,
-    )
-    session.add(ingest)
     local_parquet_path = TMP_DIR / payload.artifect.key.replace("/", "-")
     if not local_parquet_path.is_file():
         get_result = await store.get_async(payload.artifect.key)
         await stream_store_to_local(get_result, local_parquet_path)
 
+    row_count = pl.scan_parquet(local_parquet_path).select(pl.len()).collect().item()
+
+    ingest = MlDataIngest(
+        source=payload.source.value,
+        row_count=row_count,
+        artifect_id=artifect_id,
+        job_id=job.id,
+    )
+    session.add(ingest)
     session.commit()
 
     num_row_imported = _import_data_to_db(

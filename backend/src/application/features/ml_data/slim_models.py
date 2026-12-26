@@ -11,7 +11,6 @@ from application.features.ml_worker.slim_models import RegisterWorkerJobArtifect
 class RegisterMlDataPayload(BaseModel):
     source: IngestSources = Field()
     artifect: RegisterWorkerJobArtifect
-    row_count: int = Field()
 
 
 class RegisterMlDataResponse(BaseModel):
