@@ -71,7 +71,7 @@
   "oxc.fmt.configPath": "./web_app/.oxfmtrc.json",
   "python.analysis.autoImportCompletions": true,
   "python.analysis.typeCheckingMode": "standard",
-  "python.terminal.useEnvFile": true,
+  "python.terminal.useEnvFile": false,
   "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
   "python.analysis.packageIndexDepths": [
     {
