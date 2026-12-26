@@ -19,6 +19,7 @@ def get_internal_ml_data(session: Session, machine: WorkerMachine, dataset_id: s
                 station_numbers=s.station_numbers,
                 announced_date=s.announced_date,
                 operation_date=s.operation_date,
+                station_locations=s.station_locations,
             )
             for s in stages
         ]

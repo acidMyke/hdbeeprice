@@ -31,6 +31,10 @@ class MrtStage(IdMixin, TimestampMixin, table=True):
     station_numbers: list[str] = Field(nullable=False, sa_type=JSONB)
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
+    # by station number, for stations the LTA exits dataset does not list
+    station_locations: dict[str, dict] = Field(
+        default_factory=dict, nullable=False, sa_type=JSONB
+    )
 
 
 class GetMrtStagesResponse(SQLModel):
@@ -38,6 +42,7 @@ class GetMrtStagesResponse(SQLModel):
     station_numbers: list[str] = Field()
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
+    station_locations: dict[str, dict] = Field(default_factory=dict)
 
 
 class PointOfInterest(IdMixin, TimestampMixin, table=True):
@@ -216,6 +221,7 @@ class IngestedHdbBlock(ArbitraryTypesMixin, table=True):
 # │ station_code   │ VARCHAR     │ BP1                             │ TE9                  │           215 │ … │ NULL               │ NULL               │   217 │            0.00 │
 # │ latitude       │ DOUBLE      │ 1.265389383749022               │ 1.449050821585015    │           210 │ … │ 1.3337765303893487 │ 1.3809404134144971 │   217 │            0.00 │
 # │ longitude      │ DOUBLE      │ 103.6369914251273               │ 103.9878835695896    │           216 │ … │ 103.84944847245893 │ 103.88975343676668 │   217 │            0.00 │
+# │ source         │ VARCHAR     │ mrt_exits                       │ mrt_exits            │             1 │ … │ NULL               │ NULL               │   217 │            0.00 │
 # │ announced_date │ DATE        │ 2015-01-01                      │ 2024-07-31           │             7 │ … │ 2015-01-01         │ 2015-01-01         │   217 │            0.00 │
 # │ operation_date │ DATE        │ 2015-01-01                      │ 2024-12-10           │            13 │ … │ 2015-01-01         │ 2015-10-10         │   217 │            2.76 │
 # │ type           │ VARCHAR     │ LRT                             │ MRT                  │             2 │ … │ NULL               │ NULL               │   217 │            0.00 │
@@ -230,6 +236,7 @@ class IngestedMrtStation(ArbitraryTypesMixin, table=True):
     station_code: str = Field(max_length=8, primary_key=True)
     latitude: float
     longitude: float
+    source: str
     announced_date: date
     operation_date: date | None = Field(default=None)  # null when not yet open
     type: str
