@@ -204,6 +204,29 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "LookupValueResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "is_active"
+        ],
+        "title": "LookupValueResponse",
+        "type": "object"
+      },
       "RegisterPayload": {
         "properties": {
           "confirm_password": {
@@ -678,6 +701,52 @@
         "summary": "Register Verify Otp User",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/lookup/{category}": {
+      "get": {
+        "operationId": "list_lookup_values_api_lookup__category__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LookupValueResponse"
+                  },
+                  "title": "Response List Lookup Values Api Lookup  Category  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Lookup Values",
+        "tags": [
+          "Lookup"
         ]
       }
     }

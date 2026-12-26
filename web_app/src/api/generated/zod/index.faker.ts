@@ -16,6 +16,7 @@ import type {
   HTTPValidationError,
   LoginPayload,
   LoginResponse,
+  LookupValueResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
@@ -119,5 +120,14 @@ export const getRegisterResponseMock = (overrideResponse: Partial<RegisterRespon
   is_success: faker.datatype.boolean(),
   message: faker.string.alpha({ length: { min: 10, max: 20 } }),
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getLookupValueResponseMock = (
+  overrideResponse: Partial<LookupValueResponse> = {},
+): LookupValueResponse => ({
+  code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  is_active: faker.datatype.boolean(),
+  label: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
