@@ -205,3 +205,39 @@ class IngestedHdbBlock(ArbitraryTypesMixin, table=True):
     svy21_point: SpatialElement | None = Field(
         default=None, sa_type=Geometry(geometry_type="POINT", srid=3414)
     )
+
+
+# $ duckdb -c "summarize select * from 'mrt.parquet';"
+# ┌────────────────┬─────────────┬─────────────────────────────────┬──────────────────────┬───────────────┬───┬────────────────────┬────────────────────┬───────┬─────────────────┐
+# │  column_name   │ column_type │               min               │         max          │ approx_unique │ … │        q50         │        q75         │ count │ null_percentage │
+# │    varchar     │   varchar   │             varchar             │       varchar        │     int64     │ … │      varchar       │      varchar       │ int64 │  decimal(9,2)   │
+# ├────────────────┼─────────────┼─────────────────────────────────┼──────────────────────┼───────────────┼───┼────────────────────┼────────────────────┼───────┼─────────────────┤
+# │ station_name   │ VARCHAR     │ ADMIRALTY MRT STATION           │ YISHUN MRT STATION   │           182 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ station_code   │ VARCHAR     │ BP1                             │ TE9                  │           215 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ latitude       │ DOUBLE      │ 1.265389383749022               │ 1.449050821585015    │           210 │ … │ 1.3337765303893487 │ 1.3809404134144971 │   217 │            0.00 │
+# │ longitude      │ DOUBLE      │ 103.6369914251273               │ 103.9878835695896    │           216 │ … │ 103.84944847245893 │ 103.88975343676668 │   217 │            0.00 │
+# │ announced_date │ DATE        │ 2015-01-01                      │ 2024-07-31           │             7 │ … │ 2015-01-01         │ 2015-01-01         │   217 │            0.00 │
+# │ operation_date │ DATE        │ 2015-01-01                      │ 2024-12-10           │            13 │ … │ 2015-01-01         │ 2015-10-10         │   217 │            2.76 │
+# │ type           │ VARCHAR     │ LRT                             │ MRT                  │             2 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ line_code      │ VARCHAR     │ BPL                             │ TEL                  │            15 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ wgs84_point    │ BLOB        │ \x01\x01\x00\x00 \xE6\x10\x00\… │ \x01\x01\x00\x00 \x… │           213 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ svy21_point    │ BLOB        │ \x01\x01\x00\x00 V\x0D\x00\x00… │ \x01\x01\x00\x00 V\… │           212 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# └────────────────┴─────────────┴─────────────────────────────────┴──────────────────────┴───────────────┴───┴────────────────────┴────────────────────┴───────┴─────────────────┘
+
+
+class IngestedMrtStation(ArbitraryTypesMixin, table=True):
+    station_name: str
+    station_code: str = Field(max_length=8, primary_key=True)
+    latitude: float
+    longitude: float
+    announced_date: date
+    operation_date: date | None = Field(default=None)  # null when not yet open
+    type: str
+    line_code: str
+
+    wgs84_point: SpatialElement = Field(
+        sa_type=Geography(geometry_type="POINT", srid=4326)
+    )
+    svy21_point: SpatialElement = Field(
+        sa_type=Geometry(geometry_type="POINT", srid=3414)
+    )

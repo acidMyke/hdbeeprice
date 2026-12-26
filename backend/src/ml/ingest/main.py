@@ -55,12 +55,12 @@ async def run_ingest(
         hdb_res = await ingest_hdb(param, resale_res, info_res, building_res)
         mrt_exit_res = await ingest_mrt_exits(param)
         mrt_stage_res = await ingest_mrt_stages(param)
-        await ingest_mrt(param, mrt_exit_res, mrt_stage_res)
+        mrt_res = await ingest_mrt(param, mrt_exit_res, mrt_stage_res)
 
         await ingest_poi(param)
 
         resale_clean_res = await clean_hdb_resale(param, resale_res)
 
-        for source in (hdb_res.source, resale_clean_res.source):
+        for source in (hdb_res.source, mrt_res.source, resale_clean_res.source):
             if param.should_register(source):
                 await register_ingested_data(callback_client, store, job, source)

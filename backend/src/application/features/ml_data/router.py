@@ -11,6 +11,7 @@ from application.core.storage import ObjectStoreDep, stream_store_to_local
 from application.features.ml_data.models import (
     IngestedHdbBlock,
     IngestedHdbResale,
+    IngestedMrtStation,
     MlDataIngest,
 )
 from application.features.ml_data.paths import (
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
 
 ML_DATASET_MODELS: dict[IngestSources, type[SQLModel]] = {
     IngestSources.HDB: IngestedHdbBlock,
+    IngestSources.MRT: IngestedMrtStation,
     IngestSources.HDB_RESALE_CLEAN: IngestedHdbResale,
 }
 
