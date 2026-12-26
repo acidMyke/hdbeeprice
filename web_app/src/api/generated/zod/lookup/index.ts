@@ -5,4 +5,5 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './lookupCategory.zod.ts';
 export * from './lookupValueResponse.zod.ts';

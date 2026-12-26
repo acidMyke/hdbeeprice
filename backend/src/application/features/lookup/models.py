@@ -1,7 +1,13 @@
+from enum import StrEnum
+
 from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from application.core.models import IdMixin, TimestampMixin
+
+
+class LookupCategory(StrEnum):
+    TEST_DO_NOT_USE = "test_do_not_use"
 
 
 class LookupValue(IdMixin, TimestampMixin, table=True):

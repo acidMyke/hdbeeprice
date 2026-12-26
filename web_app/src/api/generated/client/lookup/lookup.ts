@@ -26,7 +26,7 @@ import type {
   UseSuspenseQueryResult,
 } from '@tanstack/react-query';
 
-import type { HTTPValidationError, LookupValueResponse } from '../../zod';
+import type { HTTPValidationError, LookupCategory, LookupValueResponse } from '../../zod';
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -43,7 +43,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetLookupApiLookupCategoryUrl = (category: string) => {
+export const getGetLookupApiLookupCategoryUrl = (category: LookupCategory) => {
   return `/api/lookup/${category}`;
 };
 
@@ -51,7 +51,7 @@ export const getGetLookupApiLookupCategoryUrl = (category: string) => {
  * @summary List Lookup Values
  */
 export const getLookupApiLookupCategory = async (
-  category: string,
+  category: LookupCategory,
   options?: RequestInit,
 ): Promise<LookupValueResponse[]> => {
   const res = await fetch(getGetLookupApiLookupCategoryUrl(category), {
@@ -71,7 +71,7 @@ export const getLookupApiLookupCategory = async (
   return data;
 };
 
-export const getGetLookupApiLookupCategoryQueryKey = (category: string) => {
+export const getGetLookupApiLookupCategoryQueryKey = (category: LookupCategory) => {
   return [`/api/lookup/${category}`] as const;
 };
 
@@ -79,7 +79,7 @@ export const getGetLookupApiLookupCategoryQueryOptions = <
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -112,7 +112,7 @@ export function useGetLookupApiLookupCategory<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>> &
       Pick<
@@ -135,7 +135,7 @@ export function useGetLookupApiLookupCategory<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>> &
       Pick<
@@ -158,7 +158,7 @@ export function useGetLookupApiLookupCategory<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -173,7 +173,7 @@ export function useGetLookupApiLookupCategory<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -194,7 +194,7 @@ export function useGetLookupApiLookupCategory<
  */
 export const invalidateGetLookupApiLookupCategory = async (
   queryClient: QueryClient,
-  category: string,
+  category: LookupCategory,
   options?: InvalidateOptions,
 ): Promise<QueryClient> => {
   await queryClient.invalidateQueries({ queryKey: getGetLookupApiLookupCategoryQueryKey(category) }, options);
@@ -209,7 +209,7 @@ export const invalidateGetLookupApiLookupCategory = async (
 export const useSetGetLookupApiLookupCategoryQueryData = () => {
   const queryClient = useQueryClient();
   return (
-    category: string,
+    category: LookupCategory,
     updater:
       | Awaited<ReturnType<typeof getLookupApiLookupCategory>>
       | undefined
@@ -229,7 +229,7 @@ export const getGetLookupApiLookupCategorySuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -267,7 +267,7 @@ export function useGetLookupApiLookupCategorySuspense<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -282,7 +282,7 @@ export function useGetLookupApiLookupCategorySuspense<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -297,7 +297,7 @@ export function useGetLookupApiLookupCategorySuspense<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;
@@ -312,7 +312,7 @@ export function useGetLookupApiLookupCategorySuspense<
   TData = Awaited<ReturnType<typeof getLookupApiLookupCategory>>,
   TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
 >(
-  category: string,
+  category: LookupCategory,
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getLookupApiLookupCategory>>, TError, TData>>;
     fetch?: RequestInit;

@@ -16,6 +16,7 @@ import type {
   HTTPValidationError,
   LoginPayload,
   LoginResponse,
+  LookupCategory,
   LookupValueResponse,
   RegisterPayload,
   RegisterResponse,
@@ -122,6 +123,8 @@ export const getRegisterResponseMock = (overrideResponse: Partial<RegisterRespon
   username: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
+
+export const getLookupCategoryMock = (): LookupCategory => faker.helpers.arrayElement(['test_do_not_use'] as const);
 
 export const getLookupValueResponseMock = (
   overrideResponse: Partial<LookupValueResponse> = {},

@@ -204,6 +204,13 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "LookupCategory": {
+        "enum": [
+          "test_do_not_use"
+        ],
+        "title": "LookupCategory",
+        "type": "string"
+      },
       "LookupValueResponse": {
         "properties": {
           "code": {
@@ -713,8 +720,7 @@
             "name": "category",
             "required": true,
             "schema": {
-              "title": "Category",
-              "type": "string"
+              "$ref": "#/components/schemas/LookupCategory"
             }
           }
         ],
