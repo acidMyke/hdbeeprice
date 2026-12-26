@@ -236,7 +236,9 @@ class IngestedMrtStation(ArbitraryTypesMixin, table=True):
     station_code: str = Field(max_length=8, primary_key=True)
     latitude: float
     longitude: float
-    source: str
+    name_source: str
+    stationcode_source: str
+    geocode_source: str
     announced_date: date
     operation_date: date | None = Field(default=None)  # null when not yet open
     type: str
