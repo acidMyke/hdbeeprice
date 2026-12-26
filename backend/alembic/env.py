@@ -1,10 +1,13 @@
 from logging.config import fileConfig
 
-from alembic import context
+from alembic import command, context
+from alembic.script import ScriptDirectory
+from sqlmodel import Session
 
 from application.core.database import database_engine
 from application.core.settings.database import database_settings as settings
 from application.model_metadata import app_metadata
+from application.seeds import sync_all_seeds
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -49,6 +52,14 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def is_upgrade_to_head() -> bool:
+    """Seeds use the current models, so the schema has to be at the latest revision."""
+    invoked_command = getattr(config.cmd_opts, "cmd", (None,))[0]
+    current_heads = set(context.get_context().get_current_heads())
+    latest_heads = set(ScriptDirectory.from_config(config).get_heads())
+    return invoked_command is command.upgrade and current_heads == latest_heads
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
@@ -62,6 +73,14 @@ def run_migrations_online() -> None:
 
         with context.begin_transaction():
             context.run_migrations()
+
+            if is_upgrade_to_head():
+                x_arguments = context.get_x_argument(as_dictionary=True)
+                prune = x_arguments.get("prune") == "true"
+
+                with Session(connection) as session:
+                    sync_all_seeds(session, prune=prune)
+                    session.commit()
 
 
 if context.is_offline_mode():

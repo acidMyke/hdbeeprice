@@ -21,7 +21,7 @@ Open the repository with **"Reopen in Container"** (VS Code / Dev Containers) an
 
 | Piece        | Details                                                                                                                                                                                                                             |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Container    | `.devcontainer/Dockerfile` (`uv:python3.15-trixie`) + Node 24 / pnpm, `gh`, `jq`/`yq`, git, zsh; compose service `dev-container`, user `vscode`, workspace folder `/home/vscode/hdbeeprice`                            |
+| Container    | `.devcontainer/Dockerfile` (`uv:python3.15-trixie`) + Node 24 / pnpm, `gh`, `jq`/`yq`, git, zsh; compose service `dev-container`, user `vscode`, workspace folder `/home/vscode/hdbeeprice`                                         |
 | Services     | `postgis` (`postgis/postgis:17-3.5-alpine`, `5432`, volume `pgdata`), `mailpit` (SMTP `1025`, UI `8025`). Neither publishes a host port; to open the Mailpit UI, forward `mailpit:8025` in VS Code                                  |
 | Injected env | `POSTGRES_USER=postgres`, `POSTGRES_PASSWORD` (compose default, override with the host variable), `POSTGRES_DB=localdb`, `POSTGRES_HOST=postgis`, `POSTGRES_PORT=5432`, `MAILPIT_HOST=mailpit`, `MAILPIT_PORT`, `MAILPIT_SMTP_PORT` |
 | Lifecycle    | `postCreateCommand`: `zsh .devcontainer/postCreate.sh`; `postStartCommand`: `zsh .devcontainer/postStart.sh`                                                                                                                        |
@@ -58,6 +58,7 @@ hdbeeprice/
 │       │   ├── server.py            # FastAPI app, /api router wiring, SPA route registration
 │       │   ├── lifespan.py          # writes OpenAPI spec + hash, runs orval, adds the model registry
 │       │   ├── model_metadata.py    # imports every feature model; app_metadata + ml_target_metadata
+│       │   ├── seeds.py             # registry of the seed data synced by `alembic upgrade head`
 │       │   ├── scripts/             # dev.py, codegen.py, migrate_ml.py
 │       │   ├── core/                # database, ml_database, models, security, mailer, storage, datafetcher (data.gov.sg / OneMap), pathings, spa, settings/*
 │       │   └── features/<feature>/  # models, service, router, deps (+ paths, slim_models for worker APIs)
@@ -100,7 +101,7 @@ Run all commands from `backend/`.
 uv sync                              # install/update deps
 cp .env.example .env                 # overwrites .env: set JWT_SECRET_KEY and OTP_HMAC_SECRET_KEY (`openssl rand -hex 32`)
 uv run dev                           # API on 0.0.0.0:5000 with reload (application.scripts.dev:main)
-uv run alembic upgrade head          # apply app DB migrations
+uv run alembic upgrade head          # apply app DB migrations and sync the seed data
 uv run migrate-ml                    # create/sync the ML database
 uv run worker <machine_id> <token>   # ML worker (ml.main:main); the API prints this command when it queues a job
 uv run genschema                     # write openapi/spec.json and run orval without starting the server
@@ -152,6 +153,24 @@ uv run alembic revision --autogenerate -m "describe change"
 uv run alembic upgrade head
 uv run alembic downgrade -1
 ```
+
+### Seed data (app DB)
+
+Rows that are defined in code are synced at the end of every `alembic upgrade head`, in the same transaction as the migrations and also when there is no new revision.
+
+| File                         | Role                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `core/database.py`           | `Seed` (`model`, `rows`, `key`, `prunable`, `exclude_fields`) and `sync_seed` |
+| `features/<feature>/seed.py` | the rows, as a `Seed` constant                                                |
+| `application/seeds.py`       | `SEEDS`, the registry: a seed that is not listed here is never synced         |
+
+- `key` matches a row in the code with the one in the database and must be unique within the seed. Changing a key field creates a new row.
+- Nothing is deleted by default: rows that were added to the database stay, and so do rows that you remove from the code.
+  - `uv run alembic -x prune=true upgrade head` (`-x` goes before `upgrade`) deletes every row that is not in the code, for seeds with `prunable=True`.
+  - Keep `prunable` off when other tables refer to the rows. The deploy never prunes.
+- `prunable=True` deletes rows that are not in the code (`MrtStage`, `PointOfInterest`). Leave it off when other tables refer to the rows (`LookupValue`).
+- **Adding a seed:** create the table with a normal revision, add a `Seed` in the feature's `seed.py` and list it in `SEEDS`.
+- **Changing rows:** edit `seed.py`, then run `uv run alembic upgrade head`. No revision is needed. Never insert seed rows from a revision, it would run only once per database.
 
 ### ML database sync
 
