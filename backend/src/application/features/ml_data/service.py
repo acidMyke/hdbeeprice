@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlmodel import Session, select
 
 from application.features.ml_data.models import (
@@ -5,8 +7,13 @@ from application.features.ml_data.models import (
     GetPoisResponse,
     MrtStage,
     PointOfInterest,
+    SourceState,
 )
-from application.features.ml_data.source import MRT_STAGE_DATASET_ID, POI_DATASET_ID
+from application.features.ml_data.source import (
+    MRT_STAGE_DATASET_ID,
+    POI_DATASET_ID,
+    IngestSources,
+)
 from application.features.ml_worker.models import WorkerMachine
 
 
@@ -36,3 +43,15 @@ def get_internal_ml_data(session: Session, machine: WorkerMachine, dataset_id: s
         ]
     else:
         raise NotImplementedError()
+
+
+def update_source_state(session: Session, source: IngestSources, row_count: int):
+    state = session.exec(
+        select(SourceState).where(SourceState.source == source.value)
+    ).first()
+    if state is None:
+        state = SourceState(source=source.value)
+
+    state.last_ingested_at = datetime.now(UTC)
+    state.row_count = row_count
+    session.add(state)

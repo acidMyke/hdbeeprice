@@ -18,7 +18,10 @@ from application.features.ml_data.paths import (
     WORKER_GET_DATA_PATH,
     WORKER_REGISTER_DATA_PATH,
 )
-from application.features.ml_data.service import get_internal_ml_data
+from application.features.ml_data.service import (
+    get_internal_ml_data,
+    update_source_state,
+)
 from application.features.ml_data.slim_models import (
     RegisterMlDataPayload,
     RegisterMlDataResponse,
@@ -92,13 +95,17 @@ async def worker_register_ml_data(
         job_id=job.id,
     )
     session.add(ingest)
-    session.commit()
 
     num_row_imported = _import_data_to_db(
         ml_connection,
         payload.source,
         local_parquet_path,
     )
+
+    ml_connection.commit()
+    if num_row_imported >= 0:
+        update_source_state(session, payload.source, num_row_imported)
+    session.commit()
 
     return RegisterMlDataResponse(
         id=ingest.id,
