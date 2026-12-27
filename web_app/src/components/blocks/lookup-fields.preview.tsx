@@ -25,7 +25,7 @@ const failing = [
 function Fields() {
   const form = useAppForm({
     // The retired option only shows in the checkbox group, where it is selected
-    defaultValues: { select: null as string | null, radio: null as string | null, checkbox: ['old'] },
+    defaultValues: { select: null as string | null, radio: null as string | null, checkbox: ['old'], chips: ['b'] },
   });
 
   return (
@@ -38,6 +38,10 @@ function Fields() {
       <form.AppField
         name='checkbox'
         children={field => <field.LookupCheckboxGroupField label='Checkbox' category={CATEGORY} />}
+      />
+      <form.AppField
+        name='chips'
+        children={field => <field.LookupChipsField label='Chips' addLabel='Add option' category={CATEGORY} max={2} />}
       />
     </div>
   );

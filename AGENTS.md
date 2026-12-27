@@ -285,23 +285,24 @@ The app uses a **composition layer** over TanStack Form, so routes never wire in
 
 - `src/hooks/form-context.ts` — `createFormHookContexts()` (exports `fieldContext`, `formContext`, `useFieldContext`, `useFormContext`). It is a separate module on purpose: field components consume `useFieldContext` without creating an import cycle with `form.ts`.
 - `src/hooks/form.ts` — `createFormHook(...)` exporting `useAppForm` (plus `withForm`, `withFieldGroup`, `useTypedAppFormContext`, `extendForm`) and re-exporting the contexts. Registered components:
-  - `fieldComponents`: `TextField`, `TextareaField`, `NumberField`, `SelectField`, `CheckboxField`, `SwitchField`, `OtpField`, `RadioGroupField`, `CheckboxGroupField`, `LookupSelectField`, `LookupRadioGroupField`, `LookupCheckboxGroupField`
+  - `fieldComponents`: `TextField`, `TextareaField`, `NumberField`, `SelectField`, `CheckboxField`, `SwitchField`, `OtpField`, `RadioGroupField`, `CheckboxGroupField`, `ChipsField`, `LookupSelectField`, `LookupRadioGroupField`, `LookupCheckboxGroupField`, `LookupChipsField`
   - `formComponents`: `SubmitButton`
 - `src/components/fields/` — the pre-bound components. Each one reads `useFieldContext<T>()`, wraps a shadcn `Field` (label, optional description, error) around an `@/components/ui` control, binds `value`/`onChange` (or `checked`/`onCheckedChange`) and `onBlur`, and renders `FieldError` once the field is touched. `field-errors.tsx` holds the shared `useFieldErrorState` (reactive through `useSelector(field.store, ...)`) and `toErrorMessages`, which normalizes string/`{ message }`/`Error` errors into what `FieldError` expects.
 
 Expected field value types:
 
-| Component                                    | Field value                                                                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TextField`, `TextareaField`                 | `string` (empty input stays `''`)                                                                                                                                   |
-| `NumberField`                                | `number \| null` — empty/invalid input writes `null`; type the default as `null as number \| null` so the key is not inferred as `null` and dropped from `DeepKeys` |
-| `OtpField`                                   | `string`                                                                                                                                                            |
-| `CheckboxField`, `SwitchField`               | `boolean`                                                                                                                                                           |
-| `SelectField`                                | the `TValue` union of the `options` (`value` of the selected option; it is generic and type-checked against the field)                                              |
-| `RadioGroupField`                            | same as `SelectField`, `null` when nothing is picked                                                                                                                |
-| `CheckboxGroupField`                         | array of the `options` values, `[]` when nothing is picked                                                                                                          |
-| `LookupSelectField`, `LookupRadioGroupField` | `string \| null`, the `code` of the lookup value                                                                                                                    |
-| `LookupCheckboxGroupField`                   | `string[]`, the `code`s of the lookup values                                                                                                                        |
+| Component                                      | Field value                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TextField`, `TextareaField`                   | `string` (empty input stays `''`)                                                                                                                                   |
+| `NumberField`                                  | `number \| null` — empty/invalid input writes `null`; type the default as `null as number \| null` so the key is not inferred as `null` and dropped from `DeepKeys` |
+| `OtpField`                                     | `string`                                                                                                                                                            |
+| `CheckboxField`, `SwitchField`                 | `boolean`                                                                                                                                                           |
+| `SelectField`                                  | the `TValue` union of the `options` (`value` of the selected option; it is generic and type-checked against the field)                                              |
+| `RadioGroupField`                              | same as `SelectField`, `null` when nothing is picked                                                                                                                |
+| `CheckboxGroupField`                           | array of the `options` values, `[]` when nothing is picked                                                                                                          |
+| `ChipsField`                                   | `TValue[]` in the order picked; `max` limits how many can be added                                                                                                  |
+| `LookupSelectField`, `LookupRadioGroupField`   | `string \| null`, the `code` of the lookup value                                                                                                                    |
+| `LookupCheckboxGroupField`, `LookupChipsField` | `string[]`, the `code`s of the lookup values                                                                                                                        |
 
 Usage (generated Zod schemas work as validators, e.g. `validators: { onChange: LoginPayload }`; see `src/features/auth/`):
 

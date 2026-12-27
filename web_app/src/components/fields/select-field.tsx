@@ -17,6 +17,7 @@ export type SelectFieldProps<TValue extends string> = Omit<
   'children' | 'items' | 'multiple' | 'value' | 'defaultValue' | 'onValueChange'
 > & {
   label: ReactNode;
+  labelClassName?: string;
   description?: ReactNode;
   placeholder?: string;
   options: ReadonlyArray<SelectOption<TValue>>;
@@ -24,6 +25,7 @@ export type SelectFieldProps<TValue extends string> = Omit<
 
 export function SelectField<TValue extends string>({
   label,
+  labelClassName,
   description,
   placeholder,
   options,
@@ -35,7 +37,9 @@ export function SelectField<TValue extends string>({
 
   return (
     <Field data-invalid={isInvalid || undefined}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={labelClassName}>
+        {label}
+      </FieldLabel>
       <Select
         {...selectProps}
         items={options}
