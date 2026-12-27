@@ -23,7 +23,7 @@ function RouteComponent() {
 
   return (
     <div className='flex flex-col justify-center px-4 py-16 sm:py-24'>
-      <PublicOtpForm email={authMeQuery.data.email!} navigateToHome={() => navigate({ to: '/' })} />
+      <PublicOtpForm email={authMeQuery.data.email!} navigateToOnboarding={() => navigate({ to: '/welcome' })} />
     </div>
   );
 }

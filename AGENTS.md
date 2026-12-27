@@ -272,7 +272,7 @@ Import app code as `@/components/ui/button`, `@/components/fields/text-field`, `
   - Do not use `delay('infinite')`: a request that never ends blocks hot updates until a reload.
   - Do not use `MockApi` in `ui/` previews. That page shows all previews at once, so mocks for the same endpoint clash.
   - Code that imports `queryClient` from `@/lib/query` directly does not use the cache of the preview.
-- **Data fetching**: TanStack Query. Follow the `router-query-integration` skill — use the generated `get...QueryOptions` helpers, prefetch with `queryClient.ensureQueryData(...)`, then consume with the generated hooks from `@/api/generated/client`.
+- **Data fetching**: TanStack Query. Follow the `router-query-integration` skill — use the generated `get...QueryOptions` helpers, prefetch with `queryClient.query({ ...options, staleTime: 'static' })` (`ensureQueryData` and `prefetchQuery` are deprecated; the skill still shows them), then consume with the generated hooks from `@/api/generated/client`.
 - **API mocking**: `VITE_API_MOCKING=true` in `web_app/.env` starts MSW with `src/api/mocks/handlers.ts` (built on the generated `msw`/`faker` helpers).
 - **Forms**: use the composed `useAppForm` hook — see "Forms (TanStack Form)" below. Don't call `useForm` directly in routes.
 - **TypeScript is strict**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedSideEffectImports`, `verbatimModuleSyntax` are enabled. Type-only imports must use `import type`.
@@ -336,7 +336,7 @@ Form components (e.g. `SubmitButton`) read the form context from `<form.AppForm>
 Options from the backend (`/api/lookup/{category}`):
 
 - Use `field.Lookup*Field` with a `category` instead of `options`. `withLookup` (`src/components/fields/lookup-fields.tsx`) loads the options, shows the loading and error state, and hides retired options unless the user picked them before.
-- Prefetch in the route loader with `queryClient.prefetchQuery(lookupQueryOptions(category))` from `@/hooks/lookup`, not `ensureQueryData`: it throws, so the whole page fails instead of only the field.
+- Prefetch in the route loader with `queryClient.query(lookupQueryOptions(category)).catch(noop)` (`lookupQueryOptions` from `@/hooks/lookup`, `noop` from `@tanstack/react-query`). Without the `catch` it throws, so the whole page fails instead of only the field.
 - Show the label of a saved code outside of a form with `useLookupLabel(category, code)`. For other uses of the options there is `useLookupOptions`.
 - New category: add it to `LookupCategory` (`features/lookup/models.py`) and its rows to `features/lookup/seed.py`, then run `uv run alembic upgrade head` and `uv run genschema`.
 - Saving: call `check_lookup_codes(db, category, value, saved=...)` (`features/lookup/service.py`) in the feature's service before storing codes. It takes one code or a list, and allows a retired code that was already saved.

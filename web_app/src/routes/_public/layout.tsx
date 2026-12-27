@@ -8,7 +8,7 @@ import { queryClient } from '@/lib/query';
 
 export const Route = createFileRoute('/_public')({
   component: LayoutComponent,
-  loader: () => queryClient.ensureQueryData(getGetAuthApiAuthMeQueryOptions()),
+  loader: () => queryClient.query({ ...getGetAuthApiAuthMeQueryOptions(), staleTime: 'static' }),
 });
 
 function LayoutComponent() {

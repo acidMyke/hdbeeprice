@@ -1,13 +1,38 @@
 import { IconArrowRight, IconCalculator, IconChartBar, IconClock, IconMapPin, IconReceipt } from '@tabler/icons-react';
 import type { Icon } from '@tabler/icons-react';
+import { noop } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 
+import {
+  getGetAuthApiAuthMeQueryOptions,
+  getGetUserApiUserProfileQueryOptions,
+  useGetAuthApiAuthMeSuspense,
+  useGetUserApiUserProfile,
+} from '@/api/generated/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ProfileHighlights } from '@/features/profile/profile-highlights';
+import { lookupQueryOptions } from '@/hooks/lookup';
+import { queryClient } from '@/lib/query';
 
-export const Route = createFileRoute('/_public/')({ component: Home });
+export const Route = createFileRoute('/_public/')({
+  component: Home,
+  loader: async () => {
+    const { profile_completed } = await queryClient.query({
+      ...getGetAuthApiAuthMeQueryOptions(),
+      staleTime: 'static',
+    });
+    if (profile_completed) {
+      // Never throws: without the profile the page falls back to the untailored version
+      await Promise.all([
+        queryClient.query(getGetUserApiUserProfileQueryOptions()).catch(noop),
+        queryClient.query(lookupQueryOptions('household_type')).catch(noop),
+      ]);
+    }
+  },
+});
 
 const STEPS = [
   {
@@ -62,35 +87,13 @@ const FEATURES: { icon: Icon; title: string; description: string }[] = [
 ];
 
 function Home() {
+  const { data: me } = useGetAuthApiAuthMeSuspense();
+  // Right after registration the cached value is undefined, which would count as enabled
+  const { data: profile } = useGetUserApiUserProfile({ query: { enabled: me.profile_completed === true } });
+
   return (
     <div className='flex flex-col'>
-      <section className='relative overflow-hidden border-b bg-linear-to-b from-primary/10 via-primary/5 to-background'>
-        <HdbSkyline className='pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-primary/10' />
-        <div className='relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_1fr]'>
-          <div className='flex flex-col items-start gap-6'>
-            <span className='rounded-full border border-primary/20 bg-background/80 px-3 py-1 text-xs font-medium text-primary'>
-              HDB resale flats in Singapore
-            </span>
-            <h1 className='font-heading text-4xl font-semibold tracking-tight sm:text-5xl'>
-              Know what an HDB flat is worth <span className='text-primary'>before you buy or sell</span>
-            </h1>
-            <p className='max-w-xl text-lg text-muted-foreground'>
-              HDBeePrice estimates the resale price of a flat from its details, using past HDB resale transactions.
-              Check whether an asking price is reasonable before you spend time on viewings or negotiations.
-            </p>
-            <div className='flex flex-wrap gap-3'>
-              <Button size='lg' render={<Link to='/predict' />} nativeButton={false}>
-                Estimate a price
-                <IconArrowRight data-icon='inline-end' />
-              </Button>
-              <Button size='lg' variant='outline' render={<Link to='/about' />} nativeButton={false}>
-                About us
-              </Button>
-            </div>
-          </div>
-          <EstimatePreview />
-        </div>
-      </section>
+      {me.profile_completed && profile ? <ProfileHighlights username={me.username} profile={profile} /> : <Hero />}
 
       <section className='border-b bg-background'>
         <dl className='mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:grid-cols-3 sm:px-6'>
@@ -200,6 +203,38 @@ function Home() {
         </p>
       </section>
     </div>
+  );
+}
+
+function Hero() {
+  return (
+    <section className='relative overflow-hidden border-b bg-linear-to-b from-primary/10 via-primary/5 to-background'>
+      <HdbSkyline className='pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-primary/10' />
+      <div className='relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_1fr]'>
+        <div className='flex flex-col items-start gap-6'>
+          <span className='rounded-full border border-primary/20 bg-background/80 px-3 py-1 text-xs font-medium text-primary'>
+            HDB resale flats in Singapore
+          </span>
+          <h1 className='font-heading text-4xl font-semibold tracking-tight sm:text-5xl'>
+            Know what an HDB flat is worth <span className='text-primary'>before you buy or sell</span>
+          </h1>
+          <p className='max-w-xl text-lg text-muted-foreground'>
+            HDBeePrice estimates the resale price of a flat from its details, using past HDB resale transactions. Check
+            whether an asking price is reasonable before you spend time on viewings or negotiations.
+          </p>
+          <div className='flex flex-wrap gap-3'>
+            <Button size='lg' render={<Link to='/predict' />} nativeButton={false}>
+              Estimate a price
+              <IconArrowRight data-icon='inline-end' />
+            </Button>
+            <Button size='lg' variant='outline' render={<Link to='/about' />} nativeButton={false}>
+              About us
+            </Button>
+          </div>
+        </div>
+        <EstimatePreview />
+      </div>
+    </section>
   );
 }
 
