@@ -20,6 +20,11 @@ from ml.ingest.plexp import norm_block, norm_street
 
 HDB_BLOCK_CACHE_FILE = DATA_RAW_DIR / "hdb_blocks.json"
 
+# Town names come from the resales, these towns are too new to have any
+TOWNS_WITHOUT_RESALE_DF = pl.DataFrame(
+    {"bldg_contract_town": ["TG"], "town": ["TENGAH"]}
+)
+
 
 def _block_street(block: str, street: str) -> str:
     return f"{block} {street}"
@@ -139,32 +144,14 @@ def _is_name_match_expr(street_col: str, st_cod_col: str) -> pl.Expr:
     return words.str.contains(word_start, literal=True)
 
 
-async def ingest_hdb(
-    param: IngestParameters,
-    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
-    info_res: IngestReturn[Literal[IngestSources.HDB_INFO]],
-    building_res: IngestReturn[Literal[IngestSources.HDB_BUILDING]],
-) -> IngestLazyReturn[Literal[IngestSources.HDB]]:
-    normed_steet_blocks = pl.concat(
-        [
-            info_res.dataframe.select("street_norm", "block_norm"),
-            resale_res.dataframe.select("street_norm", "block_norm"),
-        ]
-    ).unique()
-
-    st_cod_blocks = building_res.dataframe.select("st_cod", "block_norm")
-
+def _score_street_codes(
+    street_blocks_df: pl.DataFrame, codes_df: pl.DataFrame
+) -> pl.DataFrame:
     streets_df = (
-        normed_steet_blocks.filter(
+        street_blocks_df.filter(
             (pl.col("street_norm") != "") & (pl.col("block_norm") != "")
         )
         .select("street_norm", "block_norm")
-        .unique()
-    )
-
-    codes_df = (
-        st_cod_blocks.filter((pl.col("st_cod") != "") & (pl.col("block_norm") != ""))
-        .select("st_cod", "block_norm")
         .unique()
     )
 
@@ -204,15 +191,47 @@ async def ingest_hdb(
         )
     )
 
-    # Find the highest scores
-    with_count_diff = candidates.with_columns(
+    return candidates.with_columns(
         (pl.col("street_block_count") - pl.col("st_cod_block_count"))
         .abs()
         .alias("_count_diff"),
         _is_name_match_expr("street_norm", "st_cod").alias("is_name_match"),
     )
 
-    ranked_candidates = with_count_diff.sort(
+
+async def ingest_hdb(
+    param: IngestParameters,
+    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
+    info_res: IngestReturn[Literal[IngestSources.HDB_INFO]],
+    building_res: IngestReturn[Literal[IngestSources.HDB_BUILDING]],
+) -> IngestLazyReturn[Literal[IngestSources.HDB]]:
+    current_blocks_df = info_res.dataframe.select("street_norm", "block_norm")
+    normed_steet_blocks = pl.concat(
+        [
+            current_blocks_df,
+            resale_res.dataframe.select("street_norm", "block_norm"),
+        ]
+    ).unique()
+
+    st_cod_blocks = building_res.dataframe.select("st_cod", "block_norm")
+
+    codes_df = (
+        st_cod_blocks.filter((pl.col("st_cod") != "") & (pl.col("block_norm") != ""))
+        .select("st_cod", "block_norm")
+        .unique()
+    )
+
+    # Demolished blocks are only in the resales and may or may not be in the
+    # building data, so score with and without them and keep the better score
+    scored_candidates = pl.concat(
+        [
+            _score_street_codes(normed_steet_blocks, codes_df),
+            _score_street_codes(current_blocks_df, codes_df),
+        ]
+    )
+
+    # Find the highest scores
+    ranked_candidates = scored_candidates.sort(
         [
             "street_norm",
             "jaccard_score",
@@ -250,10 +269,10 @@ async def ingest_hdb(
         .select("street_norm", "st_cod")
     )
 
+    # Blocks on an unmatched street, or not in the building data
     unverified_blocks_df = (
-        normed_steet_blocks.join(
-            verified_street_map_df.select("street_norm"), on="street_norm", how="anti"
-        )
+        normed_steet_blocks.join(verified_street_map_df, on="street_norm", how="left")
+        .join(codes_df, on=["st_cod", "block_norm"], how="anti")
         .filter((pl.col("street_norm") != "") & (pl.col("block_norm") != ""))
         .select("block_norm", "street_norm")
         .unique()
@@ -265,6 +284,14 @@ async def ingest_hdb(
         info_res.dataframe.join(resale_res.dataframe, on=["block_norm", "street_norm"])
         .select("bldg_contract_town", "town")
         .unique()
+    )
+    town_code_to_town_df = pl.concat(
+        [
+            town_code_to_town_df,
+            TOWNS_WITHOUT_RESALE_DF.join(
+                town_code_to_town_df, on="bldg_contract_town", how="anti"
+            ),
+        ]
     )
 
     known_leases_df = resale_res.dataframe.group_by(["block_norm", "street_norm"]).agg(
