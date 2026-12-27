@@ -1,4 +1,4 @@
-"""merge heads
+"""merge subscription and mldataingest heads
 
 Revision ID: c2bbf0863e2e
 Revises: 15ae72a83460, 9785a4aec23f
