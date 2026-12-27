@@ -133,6 +133,12 @@ async def _geocode_unverified_blocks(
     )
 
 
+def _is_name_match_expr(street_col: str, st_cod_col: str) -> pl.Expr:
+    words = pl.lit(" ") + pl.col(street_col)
+    word_start = pl.lit(" ") + pl.col(st_cod_col).str.slice(0, 2)
+    return words.str.contains(word_start, literal=True)
+
+
 async def ingest_hdb(
     param: IngestParameters,
     resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
@@ -202,18 +208,20 @@ async def ingest_hdb(
     with_count_diff = candidates.with_columns(
         (pl.col("street_block_count") - pl.col("st_cod_block_count"))
         .abs()
-        .alias("_count_diff")
+        .alias("_count_diff"),
+        _is_name_match_expr("street_norm", "st_cod").alias("is_name_match"),
     )
 
     ranked_candidates = with_count_diff.sort(
         [
             "street_norm",
             "jaccard_score",
+            "is_name_match",
             "shared_block_count",
             "_count_diff",
             "st_cod",
         ],
-        descending=[False, True, True, False, False],
+        descending=[False, True, True, True, False, False],
     ).drop("_count_diff")
 
     street_map_df = (
@@ -231,9 +239,16 @@ async def ingest_hdb(
     # street_map_df serves as a junction table to related those part of
     # normed_steet_blocks to existingBuilding.geojson with the lat lng
 
-    verified_street_map_df = street_map_df.filter(
-        pl.col("is_verified") & pl.col("st_cod").is_not_null()
-    ).select(pl.col("street_norm"), pl.col("st_cod"))
+    # A st_cod belongs to one street only, the other streets are geocoded instead
+    verified_street_map_df = (
+        street_map_df.filter(pl.col("is_verified") & pl.col("st_cod").is_not_null())
+        .sort(
+            ["st_cod", "is_name_match", "jaccard_score", "street_norm"],
+            descending=[False, True, True, False],
+        )
+        .unique(subset=["st_cod"], keep="first", maintain_order=True)
+        .select("street_norm", "st_cod")
+    )
 
     unverified_blocks_df = (
         normed_steet_blocks.join(
