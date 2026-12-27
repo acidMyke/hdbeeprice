@@ -3,7 +3,21 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlmodel import Session, desc, select
 
-from application.features.users.models import CreateUser, User, UserEmail, UserName
+from application.features.lookup.models import LookupCategory
+from application.features.lookup.seed import (
+    MAX_BUDGET,
+    MAX_PREFERRED_TOWNS,
+    MIN_BUDGET,
+)
+from application.features.lookup.service import are_active_codes, get_lookup_values
+from application.features.users.models import (
+    CreateUser,
+    User,
+    UserEmail,
+    UserName,
+    UserProfile,
+    UserProfilePayload,
+)
 
 
 def create_user(db: Session, payload: CreateUser):
@@ -51,3 +65,59 @@ def get_user_active_name(db: Session, user_id: UUID) -> str | None:
     user_name = db.exec(stmt).first()
 
     return user_name.name if user_name else None
+
+
+def get_user_profile(db: Session, user_id: UUID) -> UserProfile | None:
+    return db.exec(select(UserProfile).where(UserProfile.user_id == user_id)).first()
+
+
+class InvalidProfileError(ValueError):
+    pass
+
+
+def check_profile_limits(db: Session, payload: UserProfilePayload) -> None:
+    limits = {
+        setting.code: int(setting.label)
+        for setting in get_lookup_values(db, LookupCategory.PROFILE_LIMIT)
+    }
+
+    max_towns = limits[MAX_PREFERRED_TOWNS]
+    if len(payload.preferred_towns) > max_towns:
+        raise InvalidProfileError(f"Pick at most {max_towns} preferred towns")
+
+    min_budget, max_budget = limits[MIN_BUDGET], limits[MAX_BUDGET]
+    for budget in (payload.budget_min, payload.budget_max):
+        if budget is not None and not min_budget <= budget <= max_budget:
+            raise InvalidProfileError(
+                f"Budget must be between {min_budget} and {max_budget}"
+            )
+
+
+def save_user_profile(
+    db: Session, user_id: UUID, payload: UserProfilePayload
+) -> UserProfile:
+    check_profile_limits(db, payload)
+
+    values = payload.model_dump()
+    profile = get_user_profile(db, user_id)
+
+    codes = {
+        "household_type": (LookupCategory.HOUSEHOLD_TYPE, payload.household_type),
+        "goal": (LookupCategory.USER_GOAL, payload.goal),
+    }
+    is_active = are_active_codes(db, codes.values())
+    for field, pair in codes.items():
+        is_unchanged = profile and getattr(profile, field) == values[field]
+        if not is_unchanged and not is_active[pair]:
+            raise InvalidProfileError(f"Unknown {field}")
+
+    if profile:
+        profile.sqlmodel_update(values)
+    else:
+        profile = UserProfile(user_id=user_id, **values)
+
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+
+    return profile

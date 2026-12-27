@@ -33,6 +33,7 @@ from application.features.users.service import (
     get_user_active_name,
     get_user_emails_by_address,
     get_user_primary_email,
+    get_user_profile,
 )
 
 router = APIRouter()
@@ -175,6 +176,7 @@ def check_auth(
         email=get_user_primary_email(db, user.id),
         username=get_user_active_name(db, user.id),
         plan=get_user_plan(db, user.id),
+        profile_completed=get_user_profile(db, user.id) is not None,
     )
 
 
