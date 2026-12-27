@@ -250,3 +250,21 @@ class IngestedMrtStation(ArbitraryTypesMixin, table=True):
     svy21_point: SpatialElement = Field(
         sa_type=Geometry(geometry_type="POINT", srid=3414)
     )
+
+
+class NearbyMrtStation(SQLModel):
+    station_name: str
+    station_code: str
+    line_code: str
+    type: str
+    latitude: float
+    longitude: float
+    announced_date: date
+    operation_date: date | None  # null or in the future when not yet open
+    distance_m: float
+
+
+class TownPricePerSqm(SQLModel):
+    town: str
+    median_price_per_sqm: float
+    sale_count: int
