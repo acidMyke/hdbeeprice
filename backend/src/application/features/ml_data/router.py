@@ -103,8 +103,7 @@ async def worker_register_ml_data(
     )
 
     ml_connection.commit()
-    if num_row_imported >= 0:
-        update_source_state(session, payload.source, num_row_imported)
+    update_source_state(session, payload.source, row_count)
     session.commit()
 
     return RegisterMlDataResponse(
