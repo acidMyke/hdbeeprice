@@ -1,8 +1,11 @@
 import { createFormHook } from '@tanstack/react-form';
 
 import { CheckboxField } from '@/components/fields/checkbox-field';
+import { CheckboxGroupField } from '@/components/fields/checkbox-group-field';
+import { LookupCheckboxGroupField, LookupRadioGroupField, LookupSelectField } from '@/components/fields/lookup-fields';
 import { NumberField } from '@/components/fields/number-field';
 import { OtpField } from '@/components/fields/otp-field';
+import { RadioGroupField } from '@/components/fields/radio-group-field';
 import { SelectField } from '@/components/fields/select-field';
 import { SubmitButton } from '@/components/fields/submit-button';
 import { SwitchField } from '@/components/fields/switch-field';
@@ -22,6 +25,11 @@ export const { useAppForm, withForm, withFieldGroup, useTypedAppFormContext, ext
     CheckboxField,
     SwitchField,
     OtpField,
+    RadioGroupField,
+    CheckboxGroupField,
+    LookupSelectField,
+    LookupRadioGroupField,
+    LookupCheckboxGroupField,
   },
   formComponents: {
     SubmitButton,
