@@ -9,4 +9,6 @@ export * from './hTTPValidationError.zod.ts';
 export * from './validationError.zod.ts';
 export * from './admin-auth/index.ts';
 export * from './auth/index.ts';
+export * from './lookup/index.ts';
 export * from './subscription/index.ts';
+export * from './user/index.ts';

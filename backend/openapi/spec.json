@@ -231,6 +231,39 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "LookupCategory": {
+        "enum": [
+          "test_do_not_use",
+          "household_type",
+          "user_goal",
+          "profile_limit"
+        ],
+        "title": "LookupCategory",
+        "type": "string"
+      },
+      "LookupValueResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "is_active"
+        ],
+        "title": "LookupValueResponse",
+        "type": "object"
+      },
       "RegisterPayload": {
         "properties": {
           "confirm_password": {
@@ -347,6 +380,115 @@
           "has_subscription"
         ],
         "title": "SubscriptionStatusResponse",
+        "type": "object"
+      },
+      "UserProfilePayload": {
+        "properties": {
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "household_type": {
+            "title": "Household Type",
+            "type": "string"
+          },
+          "near_school": {
+            "title": "Near School",
+            "type": "boolean"
+          },
+          "preferred_towns": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Preferred Towns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preferred_towns",
+          "near_school",
+          "household_type",
+          "goal"
+        ],
+        "title": "UserProfilePayload",
+        "type": "object"
+      },
+      "UserProfileResponse": {
+        "properties": {
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "household_type": {
+            "title": "Household Type",
+            "type": "string"
+          },
+          "near_school": {
+            "title": "Near School",
+            "type": "boolean"
+          },
+          "preferred_towns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Preferred Towns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preferred_towns",
+          "near_school",
+          "household_type",
+          "goal"
+        ],
+        "title": "UserProfileResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -753,6 +895,51 @@
         ]
       }
     },
+    "/api/lookup/{category}": {
+      "get": {
+        "operationId": "list_lookup_values_api_lookup__category__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LookupCategory"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LookupValueResponse"
+                  },
+                  "title": "Response List Lookup Values Api Lookup  Category  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Lookup Values",
+        "tags": [
+          "Lookup"
+        ]
+      }
+    },
     "/api/subscription/checkout": {
       "post": {
         "operationId": "create_checkout_api_subscription_checkout_post",
@@ -792,6 +979,66 @@
         "summary": "Subscription Status",
         "tags": [
           "Subscription"
+        ]
+      }
+    },
+    "/api/user/profile": {
+      "get": {
+        "operationId": "read_profile_api_user_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Profile",
+        "tags": [
+          "User"
+        ]
+      },
+      "put": {
+        "operationId": "update_profile_api_user_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserProfilePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Profile",
+        "tags": [
+          "User"
         ]
       }
     }

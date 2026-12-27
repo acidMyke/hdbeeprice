@@ -17,10 +17,14 @@ import type {
   HTTPValidationError,
   LoginPayload,
   LoginResponse,
+  LookupCategory,
+  LookupValueResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
   SubscriptionStatusResponse,
+  UserProfilePayload,
+  UserProfileResponse,
   ValidationError,
 } from '.';
 
@@ -126,6 +130,18 @@ export const getRegisterResponseMock = (overrideResponse: Partial<RegisterRespon
   ...overrideResponse,
 });
 
+export const getLookupCategoryMock = (): LookupCategory =>
+  faker.helpers.arrayElement(['test_do_not_use', 'household_type', 'user_goal', 'profile_limit'] as const);
+
+export const getLookupValueResponseMock = (
+  overrideResponse: Partial<LookupValueResponse> = {},
+): LookupValueResponse => ({
+  code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  is_active: faker.datatype.boolean(),
+  label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getCreateCheckoutResponseMock = (
   overrideResponse: Partial<CreateCheckoutResponse> = {},
 ): CreateCheckoutResponse => ({
@@ -151,5 +167,31 @@ export const getSubscriptionStatusResponseMock = (
     ] as const),
     null,
   ]),
+  ...overrideResponse,
+});
+
+export const getUserProfileResponseMock = (
+  overrideResponse: Partial<UserProfileResponse> = {},
+): UserProfileResponse => ({
+  budget_max: faker.helpers.arrayElement([faker.number.int(), null]),
+  budget_min: faker.helpers.arrayElement([faker.number.int(), null]),
+  goal: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  household_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  near_school: faker.datatype.boolean(),
+  preferred_towns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  ...overrideResponse,
+});
+
+export const getUserProfilePayloadMock = (overrideResponse: Partial<UserProfilePayload> = {}): UserProfilePayload => ({
+  budget_max: faker.helpers.arrayElement([faker.number.int(), null]),
+  budget_min: faker.helpers.arrayElement([faker.number.int(), null]),
+  goal: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  household_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  near_school: faker.datatype.boolean(),
+  preferred_towns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 1, max: 64 } }),
+  ),
   ...overrideResponse,
 });
