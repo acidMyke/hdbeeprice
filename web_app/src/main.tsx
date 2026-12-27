@@ -9,15 +9,11 @@ const router = getRouter();
 const rootElement = document.getElementById('app')!;
 
 if (import.meta.env.VITE_API_MOCKING === 'true') {
-  const [{ network }, { default: handlers }] = await Promise.all([
-    import('virtual:msw'),
+  const [{ startNetwork }, { default: handlers }] = await Promise.all([
+    import('@/api/mocks/mock-api'),
     import('@/api/mocks/handlers'),
   ]);
-  network.configure({
-    handlers,
-    onUnhandledFrame: 'bypass',
-  });
-  await network.enable();
+  const network = await startNetwork(handlers);
 
   if (import.meta.hot) {
     import.meta.hot.accept('@/api/mocks/handlers', async newModule => {

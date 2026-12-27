@@ -2,7 +2,7 @@ from collections.abc import Collection
 
 from sqlmodel import Session, col, select, tuple_
 
-from application.features.lookup.models import LookupValue
+from application.features.lookup.models import LookupCategory, LookupValue
 
 
 def get_lookup_values(db: Session, category: str) -> list[LookupValue]:
@@ -15,8 +15,8 @@ def get_lookup_values(db: Session, category: str) -> list[LookupValue]:
 
 
 def are_active_codes(
-    db: Session, codes: Collection[tuple[str, str]]
-) -> dict[tuple[str, str], bool]:
+    db: Session, codes: Collection[tuple[LookupCategory, str]]
+) -> dict[tuple[LookupCategory, str], bool]:
     stmt = select(LookupValue.category, LookupValue.code).where(
         tuple_(col(LookupValue.category), col(LookupValue.code)).in_(codes),
         LookupValue.is_active == True,

@@ -87,7 +87,7 @@ def sync_seed[ModelT: SQLModel](
     seen: set[Hashable] = set()
 
     exclude = set(seed.exclude_fields)
-    current_env = "prd" if common_settings.IS_PROD else "nprod"
+    current_env = "prd" if common_settings.IS_PROD else "nprd"
 
     if seed.env not in ("both", current_env):
         return result
