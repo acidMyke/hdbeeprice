@@ -51,9 +51,6 @@ export function ProfileHighlights({ username, profile }: ProfileHighlightsProps)
                 {preference}
               </Badge>
             ))}
-            <Button size='sm' variant='link' render={<Link to='/account' />} nativeButton={false}>
-              Edit preferences
-            </Button>
           </div>
         </div>
         <div className='flex flex-col gap-4'>
