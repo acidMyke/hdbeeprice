@@ -8,12 +8,20 @@ from sqlmodel import SQLModel
 from application.core.database import DatabaseSession, MlAdbcConnectionDep
 from application.core.pathings import TMP_DIR
 from application.core.storage import ObjectStoreDep, stream_store_to_local
-from application.features.ml_data.models import IngestedHdbResale, MlDataIngest
+from application.features.ml_data.models import (
+    IngestedHdbBlock,
+    IngestedHdbResale,
+    IngestedMrtStation,
+    MlDataIngest,
+)
 from application.features.ml_data.paths import (
     WORKER_GET_DATA_PATH,
     WORKER_REGISTER_DATA_PATH,
 )
-from application.features.ml_data.service import get_internal_ml_data
+from application.features.ml_data.service import (
+    get_internal_ml_data,
+    update_source_state,
+)
 from application.features.ml_data.slim_models import (
     RegisterMlDataPayload,
     RegisterMlDataResponse,
@@ -34,6 +42,8 @@ if TYPE_CHECKING:
     from adbc_driver_postgresql.dbapi import Connection
 
 ML_DATASET_MODELS: dict[IngestSources, type[SQLModel]] = {
+    IngestSources.HDB: IngestedHdbBlock,
+    IngestSources.MRT: IngestedMrtStation,
     IngestSources.HDB_RESALE_CLEAN: IngestedHdbResale,
 }
 
@@ -71,25 +81,30 @@ async def worker_register_ml_data(
 
     artifect_id = register_artifect(session, job.id, payload.artifect, commit=False)
 
-    ingest = MlDataIngest(
-        source=payload.source.value,
-        row_count=payload.row_count,
-        artifect_id=artifect_id,
-        job_id=job.id,
-    )
-    session.add(ingest)
     local_parquet_path = TMP_DIR / payload.artifect.key.replace("/", "-")
     if not local_parquet_path.is_file():
         get_result = await store.get_async(payload.artifect.key)
         await stream_store_to_local(get_result, local_parquet_path)
 
-    session.commit()
+    row_count = pl.scan_parquet(local_parquet_path).select(pl.len()).collect().item()
+
+    ingest = MlDataIngest(
+        source=payload.source.value,
+        row_count=row_count,
+        artifect_id=artifect_id,
+        job_id=job.id,
+    )
+    session.add(ingest)
 
     num_row_imported = _import_data_to_db(
         ml_connection,
         payload.source,
         local_parquet_path,
     )
+
+    ml_connection.commit()
+    update_source_state(session, payload.source, row_count)
+    session.commit()
 
     return RegisterMlDataResponse(
         id=ingest.id,

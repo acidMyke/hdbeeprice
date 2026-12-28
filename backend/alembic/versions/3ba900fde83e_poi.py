@@ -12,8 +12,6 @@ import sqlalchemy as sa
 import sqlmodel.sql.sqltypes
 from alembic import op
 
-from application.features.ml_data.seed import get_poi_seed_data
-
 # revision identifiers, used by Alembic.
 revision: str = "3ba900fde83e"
 down_revision: str | Sequence[str] | None = "8d65f0190699"
@@ -23,7 +21,7 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    poi_table = op.create_table(
+    op.create_table(
         "pointofinterest",
         sa.Column("created_at", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
         sa.Column("updated_at", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
@@ -42,13 +40,6 @@ def upgrade() -> None:
         ["category"],
         unique=False,
     )
-
-    columns = set(poi_table.columns.keys())
-    poi_data_seed = [
-        {k: v for k, v in item.model_dump().items() if k in columns}
-        for item in get_poi_seed_data()
-    ]
-    op.bulk_insert(poi_table, poi_data_seed)
 
 
 def downgrade() -> None:

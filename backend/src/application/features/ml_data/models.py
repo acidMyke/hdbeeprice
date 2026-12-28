@@ -1,14 +1,17 @@
 from datetime import date
 from uuid import UUID
 
+from geoalchemy2 import Geography, Geometry
 from pydantic import AwareDatetime
-from sqlalchemy import BigInteger
+from sqlalchemy import BigInteger, Index
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
 from application.core.models import (
+    ArbitraryTypesMixin,
     IdMixin,
     MLSQLModel,
+    SpatialElement,
     TimestampMixin,
 )
 from application.features.ml_worker.models import WorkerJobArtifect
@@ -28,6 +31,10 @@ class MrtStage(IdMixin, TimestampMixin, table=True):
     station_numbers: list[str] = Field(nullable=False, sa_type=JSONB)
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
+    # by station number, for stations the LTA exits dataset does not list
+    station_locations: dict[str, dict] = Field(
+        default_factory=dict, nullable=False, sa_type=JSONB
+    )
 
 
 class GetMrtStagesResponse(SQLModel):
@@ -35,6 +42,7 @@ class GetMrtStagesResponse(SQLModel):
     station_numbers: list[str] = Field()
     announced_date: date
     operation_date: date | None = Field(default=None, index=True)
+    station_locations: dict[str, dict] = Field(default_factory=dict)
 
 
 class PointOfInterest(IdMixin, TimestampMixin, table=True):
@@ -105,9 +113,13 @@ class MlDataIngest(IdMixin, TimestampMixin, table=True):
 
 
 class IngestedHdbResale(MLSQLModel, table=True):
+    __table_args__ = (
+        Index("ix_ingestedhdbresale_street_block", "street_norm", "block_norm"),
+    )
+
     month: str
     town: str = Field(index=True)
-    flat_type: str = Field(index=True)
+    flat_type: str
     block: str
     street_name: str
     storey_range: str
@@ -118,8 +130,8 @@ class IngestedHdbResale(MLSQLModel, table=True):
     resale_price: float
     source_dataset: str
 
-    block_norm: str = Field(index=True)
-    street_norm: str = Field(index=True)
+    block_norm: str
+    street_norm: str
     transaction_year: int
     transaction_month: int
     lease_commence_year: int
@@ -136,4 +148,123 @@ class IngestedHdbResale(MLSQLModel, table=True):
     price_per_sqm: float
     txn_occurrence_idx: int = Field(sa_type=BigInteger)  # int64 in the parquet
     id: str = Field(max_length=36, primary_key=True)
-    transaction_hash: str = Field(max_length=64, index=True)
+    transaction_hash: str = Field(max_length=64)
+
+
+#  $ duckdb -c "summarize select * from 'hdb.parquet';"
+# ┌──────────────────────┬─────────────┬───────────────────────────┬──────────────────────┬───────────────┬───┬────────────────────┬────────────────────┬───────┬─────────────────┐
+# │     column_name      │ column_type │            min            │         max          │ approx_unique │ … │        q50         │        q75         │ count │ null_percentage │
+# │       varchar        │   varchar   │          varchar          │       varchar        │     int64     │ … │      varchar       │      varchar       │ int64 │  decimal(9,2)   │
+# ├──────────────────────┼─────────────┼───────────────────────────┼──────────────────────┼───────────────┼───┼────────────────────┼────────────────────┼───────┼─────────────────┤
+# │ street_norm          │ VARCHAR     │ ADMIRALTY DR              │ ZION RD              │           671 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ block_norm           │ VARCHAR     │ 1                         │ 9C                   │          3489 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ bldg_contract_town   │ VARCHAR     │ AMK                       │ YS                   │            25 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ year_completed       │ INTEGER     │ 1937                      │ 2026                 │            71 │ … │ 1994               │ 2006               │ 13201 │            0.00 │
+# │ max_floor_lvl        │ INTEGER     │ 1                         │ 50                   │            47 │ … │ 12                 │ 16                 │ 13201 │            0.00 │
+# │ total_dwelling_units │ INTEGER     │ 0                         │ 584                  │           372 │ … │ 91                 │ 121                │ 13201 │            0.00 │
+# │ residential          │ BOOLEAN     │ false                     │ true                 │             2 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ commercial           │ BOOLEAN     │ false                     │ true                 │             2 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ market_hawker        │ BOOLEAN     │ false                     │ true                 │             2 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ multistorey_carpark  │ BOOLEAN     │ false                     │ true                 │             2 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ town                 │ VARCHAR     │ ANG MO KIO                │ YISHUN               │            26 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ lease_commence_year  │ INTEGER     │ 1938                      │ 2027                 │            68 │ … │ 1996               │ 2008               │ 13201 │            0.00 │
+# │ st_cod               │ VARCHAR     │ ADD01P                    │ ZIO00W               │           652 │ … │ NULL               │ NULL               │ 13201 │            0.03 │
+# │ postal_code          │ VARCHAR     │ 050004                    │ 828726               │         12839 │ … │ NULL               │ NULL               │ 13201 │            0.05 │
+# │ entity_id            │ BIGINT      │ 0                         │ 11057660             │         12609 │ … │ 7679               │ 11609              │ 13201 │            0.05 │
+# │ latitude             │ DOUBLE      │ 1.2703795116681427        │ 1.4570492261697632   │         12940 │ … │ 1.3635708317049375 │ 1.393184067741431  │ 13201 │            0.05 │
+# │ longitude            │ DOUBLE      │ 103.68522560629975        │ 103.988705804569     │         13956 │ … │ 103.84811491168199 │ 103.89999437973393 │ 13201 │            0.05 │
+# │ geocode_source       │ VARCHAR     │ hdb_existing_building     │ hdb_existing_buildi… │             1 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ id                   │ VARCHAR     │ 00024eaf-0a45-5eeb-865e-… │ ffff8bbe-f601-5456-… │         12980 │ … │ NULL               │ NULL               │ 13201 │            0.00 │
+# │ wgs84_point          │ BLOB        │ \x01\x01\x00\x00 \xE6\x1… │ \x01\x01\x00\x00 \x… │         13053 │ … │ NULL               │ NULL               │ 13201 │            0.05 │
+# │ svy21_point          │ BLOB        │ \x01\x01\x00\x00 V\x0D\x… │ \x01\x01\x00\x00 V\… │         12340 │ … │ NULL               │ NULL               │ 13201 │            0.05 │
+# └──────────────────────┴─────────────┴───────────────────────────┴──────────────────────┴───────────────┴───┴────────────────────┴────────────────────┴───────┴─────────────────┘
+
+
+class IngestedHdbBlock(ArbitraryTypesMixin, table=True):
+    street_norm: str = Field(index=True)
+    block_norm: str = Field(index=True)
+    bldg_contract_town: str
+    year_completed: int
+    max_floor_lvl: int
+    total_dwelling_units: int
+    residential: bool
+    commercial: bool
+    market_hawker: bool
+    multistorey_carpark: bool
+    town: str = Field(index=True)
+    lease_commence_year: int
+
+    # Null when the block could not be matched or geocoded
+    st_cod: str | None = Field(default=None)
+    postal_code: str | None = Field(default=None, index=True)
+    entity_id: int | None = Field(default=None, sa_type=BigInteger)  # int64
+    latitude: float | None = Field(default=None)
+    longitude: float | None = Field(default=None)
+
+    geocode_source: str
+    id: str = Field(max_length=36, primary_key=True)
+
+    wgs84_point: SpatialElement | None = Field(
+        default=None, sa_type=Geography(geometry_type="POINT", srid=4326)
+    )
+    svy21_point: SpatialElement | None = Field(
+        default=None, sa_type=Geometry(geometry_type="POINT", srid=3414)
+    )
+
+
+# $ duckdb -c "summarize select * from 'mrt.parquet';"
+# ┌────────────────┬─────────────┬─────────────────────────────────┬──────────────────────┬───────────────┬───┬────────────────────┬────────────────────┬───────┬─────────────────┐
+# │  column_name   │ column_type │               min               │         max          │ approx_unique │ … │        q50         │        q75         │ count │ null_percentage │
+# │    varchar     │   varchar   │             varchar             │       varchar        │     int64     │ … │      varchar       │      varchar       │ int64 │  decimal(9,2)   │
+# ├────────────────┼─────────────┼─────────────────────────────────┼──────────────────────┼───────────────┼───┼────────────────────┼────────────────────┼───────┼─────────────────┤
+# │ station_name   │ VARCHAR     │ ADMIRALTY MRT STATION           │ YISHUN MRT STATION   │           182 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ station_code   │ VARCHAR     │ BP1                             │ TE9                  │           215 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ latitude       │ DOUBLE      │ 1.265389383749022               │ 1.449050821585015    │           210 │ … │ 1.3337765303893487 │ 1.3809404134144971 │   217 │            0.00 │
+# │ longitude      │ DOUBLE      │ 103.6369914251273               │ 103.9878835695896    │           216 │ … │ 103.84944847245893 │ 103.88975343676668 │   217 │            0.00 │
+# │ source         │ VARCHAR     │ mrt_exits                       │ mrt_exits            │             1 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ announced_date │ DATE        │ 2015-01-01                      │ 2024-07-31           │             7 │ … │ 2015-01-01         │ 2015-01-01         │   217 │            0.00 │
+# │ operation_date │ DATE        │ 2015-01-01                      │ 2024-12-10           │            13 │ … │ 2015-01-01         │ 2015-10-10         │   217 │            2.76 │
+# │ type           │ VARCHAR     │ LRT                             │ MRT                  │             2 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ line_code      │ VARCHAR     │ BPL                             │ TEL                  │            15 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ wgs84_point    │ BLOB        │ \x01\x01\x00\x00 \xE6\x10\x00\… │ \x01\x01\x00\x00 \x… │           213 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# │ svy21_point    │ BLOB        │ \x01\x01\x00\x00 V\x0D\x00\x00… │ \x01\x01\x00\x00 V\… │           212 │ … │ NULL               │ NULL               │   217 │            0.00 │
+# └────────────────┴─────────────┴─────────────────────────────────┴──────────────────────┴───────────────┴───┴────────────────────┴────────────────────┴───────┴─────────────────┘
+
+
+class IngestedMrtStation(ArbitraryTypesMixin, table=True):
+    station_name: str
+    station_code: str = Field(max_length=8, primary_key=True)
+    latitude: float
+    longitude: float
+    name_source: str
+    stationcode_source: str
+    geocode_source: str
+    announced_date: date
+    operation_date: date | None = Field(default=None)  # null when not yet open
+    type: str
+    line_code: str
+
+    wgs84_point: SpatialElement = Field(
+        sa_type=Geography(geometry_type="POINT", srid=4326)
+    )
+    svy21_point: SpatialElement = Field(
+        sa_type=Geometry(geometry_type="POINT", srid=3414)
+    )
+
+
+class NearbyMrtStation(SQLModel):
+    station_name: str
+    station_code: str
+    line_code: str
+    type: str
+    latitude: float
+    longitude: float
+    announced_date: date
+    operation_date: date | None  # null or in the future when not yet open
+    distance_m: float
+
+
+class TownPricePerSqm(SQLModel):
+    town: str
+    median_price_per_sqm: float
+    sale_count: int

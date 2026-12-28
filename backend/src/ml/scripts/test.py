@@ -13,14 +13,16 @@ async def test_ingest():
     from ml.client import AppServerCallbackClient
 
     async with AppServerCallbackClient() as client:
+        store = storage_settings.create_store()
         from ml.ingest.main import run_ingest
 
         await run_ingest(
             client,
+            store,
             ClaimJobResponse(
                 id=uuid4(),
                 job_type="test-ingest",
-                configuration={"need_download": False},
+                configuration={"need_download": False, "need_register": False},
             ),
         )
 
@@ -30,7 +32,7 @@ async def test_prepare_feature():
         prepare_feature_frame,
     )
 
-    feat_prep = await prepare_feature_frame()
+    feat_prep = prepare_feature_frame()
     feat_prep.feature_lazyframe.sink_parquet(
         DATA_PROCESSED_DIR / "feature_test.parquet"
     )
@@ -59,7 +61,7 @@ def main():
     sys.argv = ["", "00000000-0000-0000-0000-000000000000", "0" * 43]
 
     start = time.perf_counter()
-    run(test_prepare_feature())
+    run(test_ingest())
     elapsed = time.perf_counter() - start
     print(f"Elapsed: {elapsed:.4f}s")
 

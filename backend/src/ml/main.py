@@ -27,7 +27,7 @@ async def process_jobs(client: AppServerCallbackClient):
             if job_det.job_type == "ingest":
                 from ml.ingest.main import run_ingest
 
-                await run_ingest(client, job_det)
+                await run_ingest(client, storage, job_det)
             elif job_det.job_type == "train":
                 from ml.train.main import run_train
 

@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from geoalchemy2 import WKBElement, WKTElement
-from pydantic import AwareDatetime
+from pydantic import AwareDatetime, ConfigDict
 from sqlalchemy import MetaData
 from sqlmodel import Field, SQLModel
 
@@ -63,3 +63,7 @@ class MlSoftDeleteMixin(MLSQLModel):
 
 
 type SpatialElement = WKBElement | WKTElement
+
+
+class ArbitraryTypesMixin(MLSQLModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)  # type: ignore

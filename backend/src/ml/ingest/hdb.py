@@ -4,6 +4,7 @@ from typing import Literal
 
 import polars as pl
 import polars_hash as plh
+import polars_st as st
 
 from application.core.datafetcher import OneMapClient
 from application.core.pathings import DATA_RAW_DIR
@@ -18,6 +19,11 @@ from ml.ingest.core import (
 from ml.ingest.plexp import norm_block, norm_street
 
 HDB_BLOCK_CACHE_FILE = DATA_RAW_DIR / "hdb_blocks.json"
+
+# Town names come from the resales, these towns are too new to have any
+TOWNS_WITHOUT_RESALE_DF = pl.DataFrame(
+    {"bldg_contract_town": ["TG"], "town": ["TENGAH"]}
+)
 
 
 def _block_street(block: str, street: str) -> str:
@@ -132,32 +138,20 @@ async def _geocode_unverified_blocks(
     )
 
 
-async def ingest_hdb(
-    param: IngestParameters,
-    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
-    info_res: IngestReturn[Literal[IngestSources.HDB_INFO]],
-    building_res: IngestReturn[Literal[IngestSources.HDB_BUILDING]],
-) -> IngestLazyReturn[Literal[IngestSources.HDB]]:
-    normed_steet_blocks = pl.concat(
-        [
-            info_res.dataframe.select("street_norm", "block_norm"),
-            resale_res.dataframe.select("street_norm", "block_norm"),
-        ]
-    ).unique()
+def _is_name_match_expr(street_col: str, st_cod_col: str) -> pl.Expr:
+    words = pl.lit(" ") + pl.col(street_col)
+    word_start = pl.lit(" ") + pl.col(st_cod_col).str.slice(0, 2)
+    return words.str.contains(word_start, literal=True)
 
-    st_cod_blocks = building_res.dataframe.select("st_cod", "block_norm")
 
+def _score_street_codes(
+    street_blocks_df: pl.DataFrame, codes_df: pl.DataFrame
+) -> pl.DataFrame:
     streets_df = (
-        normed_steet_blocks.filter(
+        street_blocks_df.filter(
             (pl.col("street_norm") != "") & (pl.col("block_norm") != "")
         )
         .select("street_norm", "block_norm")
-        .unique()
-    )
-
-    codes_df = (
-        st_cod_blocks.filter((pl.col("st_cod") != "") & (pl.col("block_norm") != ""))
-        .select("st_cod", "block_norm")
         .unique()
     )
 
@@ -197,22 +191,56 @@ async def ingest_hdb(
         )
     )
 
-    # Find the highest scores
-    with_count_diff = candidates.with_columns(
+    return candidates.with_columns(
         (pl.col("street_block_count") - pl.col("st_cod_block_count"))
         .abs()
-        .alias("_count_diff")
+        .alias("_count_diff"),
+        _is_name_match_expr("street_norm", "st_cod").alias("is_name_match"),
     )
 
-    ranked_candidates = with_count_diff.sort(
+
+async def ingest_hdb(
+    param: IngestParameters,
+    resale_res: IngestReturn[Literal[IngestSources.HDB_RESALE]],
+    info_res: IngestReturn[Literal[IngestSources.HDB_INFO]],
+    building_res: IngestReturn[Literal[IngestSources.HDB_BUILDING]],
+) -> IngestLazyReturn[Literal[IngestSources.HDB]]:
+    current_blocks_df = info_res.dataframe.select("street_norm", "block_norm")
+    normed_steet_blocks = pl.concat(
+        [
+            current_blocks_df,
+            resale_res.dataframe.select("street_norm", "block_norm"),
+        ]
+    ).unique()
+
+    st_cod_blocks = building_res.dataframe.select("st_cod", "block_norm")
+
+    codes_df = (
+        st_cod_blocks.filter((pl.col("st_cod") != "") & (pl.col("block_norm") != ""))
+        .select("st_cod", "block_norm")
+        .unique()
+    )
+
+    # Demolished blocks are only in the resales and may or may not be in the
+    # building data, so score with and without them and keep the better score
+    scored_candidates = pl.concat(
+        [
+            _score_street_codes(normed_steet_blocks, codes_df),
+            _score_street_codes(current_blocks_df, codes_df),
+        ]
+    )
+
+    # Find the highest scores
+    ranked_candidates = scored_candidates.sort(
         [
             "street_norm",
             "jaccard_score",
+            "is_name_match",
             "shared_block_count",
             "_count_diff",
             "st_cod",
         ],
-        descending=[False, True, True, False, False],
+        descending=[False, True, True, True, False, False],
     ).drop("_count_diff")
 
     street_map_df = (
@@ -230,14 +258,21 @@ async def ingest_hdb(
     # street_map_df serves as a junction table to related those part of
     # normed_steet_blocks to existingBuilding.geojson with the lat lng
 
-    verified_street_map_df = street_map_df.filter(
-        pl.col("is_verified") & pl.col("st_cod").is_not_null()
-    ).select(pl.col("street_norm"), pl.col("st_cod"))
-
-    unverified_blocks_df = (
-        normed_steet_blocks.join(
-            verified_street_map_df.select("street_norm"), on="street_norm", how="anti"
+    # A st_cod belongs to one street only, the other streets are geocoded instead
+    verified_street_map_df = (
+        street_map_df.filter(pl.col("is_verified") & pl.col("st_cod").is_not_null())
+        .sort(
+            ["st_cod", "is_name_match", "jaccard_score", "street_norm"],
+            descending=[False, True, True, False],
         )
+        .unique(subset=["st_cod"], keep="first", maintain_order=True)
+        .select("street_norm", "st_cod")
+    )
+
+    # Blocks on an unmatched street, or not in the building data
+    unverified_blocks_df = (
+        normed_steet_blocks.join(verified_street_map_df, on="street_norm", how="left")
+        .join(codes_df, on=["st_cod", "block_norm"], how="anti")
         .filter((pl.col("street_norm") != "") & (pl.col("block_norm") != ""))
         .select("block_norm", "street_norm")
         .unique()
@@ -249,6 +284,14 @@ async def ingest_hdb(
         info_res.dataframe.join(resale_res.dataframe, on=["block_norm", "street_norm"])
         .select("bldg_contract_town", "town")
         .unique()
+    )
+    town_code_to_town_df = pl.concat(
+        [
+            town_code_to_town_df,
+            TOWNS_WITHOUT_RESALE_DF.join(
+                town_code_to_town_df, on="bldg_contract_town", how="anti"
+            ),
+        ]
     )
 
     known_leases_df = resale_res.dataframe.group_by(["block_norm", "street_norm"]).agg(
@@ -314,6 +357,14 @@ async def ingest_hdb(
     )
     stable_id_expr = key_cols_expr.uuidhash.uuid5(plh.UUIDNamespace.URL)
     hdb_df = hdb_with_coord_df.with_columns(stable_id_expr.alias("id"))
+
+    # Blocks that could not be geocoded get null points, not POINT(0 0)
+    has_coord = pl.col("longitude").is_not_null() & pl.col("latitude").is_not_null()
+    wgs84_point_expr = st.point(pl.concat_arr(["longitude", "latitude"]), srid=4326)
+    hdb_df = hdb_df.with_columns(
+        pl.when(has_coord).then(wgs84_point_expr).alias("wgs84_point"),
+        pl.when(has_coord).then(wgs84_point_expr.st.to_srid(3414)).alias("svy21_point"),
+    )
 
     # TODO: Stream these hdb data to Main app server
     save_dataframe_as_parquet(IngestSources.HDB, hdb_df)

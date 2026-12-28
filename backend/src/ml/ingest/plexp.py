@@ -93,6 +93,7 @@ def station_name_to_type(col_name) -> pl.Expr:
 
 JURONG_REGION_LINE_PREFIXES = ["JS", "JE", "JW"]
 CROSS_ISLAND_LINE_PREFIXES = ["CR", "CP"]
+DOWNTOWN_LINE_PREFIXES = ["DE"]
 
 
 def station_code_to_line_code(col_name) -> pl.Expr:
@@ -102,5 +103,7 @@ def station_code_to_line_code(col_name) -> pl.Expr:
         .then(pl.lit("JRL"))
         .when(prefix.is_in(CROSS_ISLAND_LINE_PREFIXES))
         .then(pl.lit("CRL"))
+        .when(prefix.is_in(DOWNTOWN_LINE_PREFIXES))
+        .then(pl.lit("DTL"))
         .otherwise(prefix + pl.lit("L"))
     )
