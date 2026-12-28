@@ -72,7 +72,7 @@ def train_xgboost_model(
     best_rounds = backtest_model.best_iteration + 1
 
     validation_metrics = evaluate_metric(
-        split.validation["resale_price"],
+        split.validation.select(THE_ONLY_TARGET).to_series(),
         backtest_model.predict(dvalidation, iteration_range=(0, best_rounds)),
     )
     predictions_df = build_predictions_frame(

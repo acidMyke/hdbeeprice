@@ -26,12 +26,15 @@ def worker_register_model_version(
     model_artifect_id = register_artifect(
         session, job.id, payload.artifect, commit=False
     )
+    register_artifect(session, job.id, payload.backtest_predictions, commit=False)
     model = TrainedModel(
         algorithm=payload.algorithm.value,
         features=payload.features,
         enum_constrains=payload.enum_constrains,
         metrics=payload.metrics,
         parameters=payload.parameters,
+        trained_to_month=payload.trained_to_month,
+        backtest_metrics=payload.backtest_metrics.model_dump(),
         artifect_id=model_artifect_id,
         job_id=job.id,
     )

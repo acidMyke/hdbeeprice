@@ -152,7 +152,8 @@ def backtest_metrics(predictions_frame: pl.DataFrame) -> dict[str, float | int]:
     return {
         **pct_metrics,
         **evaluate_metric(
-            predictions_frame["actual_price"], predictions_frame["predicted_price"]
+            predictions_frame.select("actual_price").to_series(),
+            predictions_frame.select("predicted_price").to_series(),
         ),
         "test_rows": predictions_frame.height,
     }
