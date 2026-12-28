@@ -62,7 +62,7 @@ async def run_train(
     )
 
     if config.algorithm == "xgboost":
-        results = train_xgboost_model(df)
+        results = train_xgboost_model(df, config)
     else:
         raise NotImplementedError()
 

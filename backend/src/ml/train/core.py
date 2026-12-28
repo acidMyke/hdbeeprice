@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple
 
 import polars as pl
 
@@ -82,10 +82,9 @@ class TrainingReturn:
     model_path: Path
     metrics: dict[str, float]
     parameters: dict[str, Any]
-    # TODO: make these required once every trainer runs the backtest
-    backtest_metrics: dict[str, float | int] | None = None
-    trained_to_month: date | None = None  # first day of the month
-    predictions_path: Path | None = None
+    backtest_metrics: dict[str, float | int]
+    trained_to_month: date  # first day of the month
+    predictions_path: Path
 
 
 class BacktestSplit(NamedTuple):
@@ -157,34 +156,6 @@ def backtest_metrics(predictions_frame: pl.DataFrame) -> dict[str, float | int]:
         ),
         "test_rows": predictions_frame.height,
     }
-
-
-def train_test_xy_split(
-    df: pl.DataFrame,
-    test_size: float = 0.2,
-    seed: int = 42,
-    mode: Literal["rand", "time"] = "rand",
-):
-    split_idx = int(df.height * (1 - test_size))
-    if mode == "rand":
-        df = df.sample(fraction=1.0, shuffle=True, seed=seed)
-
-    elif mode == "time":
-        df = df.sort("transaction_year", "transaction_month")
-
-    else:
-        raise NotImplementedError()
-
-    train_df = df.slice(0, split_idx)
-    test_df = df.slice(split_idx)
-
-    train_x = train_df.select(NOT_FINAL_TEMPORARY_FEATURES)
-    train_y = train_df.select(THE_ONLY_TARGET)
-
-    test_x = test_df.select(NOT_FINAL_TEMPORARY_FEATURES)
-    test_y = test_df.select(THE_ONLY_TARGET)
-
-    return (train_x, train_y, test_x, test_y)
 
 
 def evaluate_metric(acutal: Any, predicted: Any):
