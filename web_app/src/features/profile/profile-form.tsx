@@ -23,6 +23,11 @@ const SCHOOL_OPTIONS = [
   { value: 'near', label: 'Yes, primary school within 1 km' },
   { value: 'any', label: 'No preference' },
 ] as const;
+type SchoolChoice = (typeof SCHOOL_OPTIONS)[number]['value'];
+
+const toSchoolChoice = (nearSchool?: boolean | null): SchoolChoice | null =>
+  nearSchool == null ? null : nearSchool ? 'near' : 'any';
+const fromSchoolChoice = (choice: SchoolChoice | null) => (choice === null ? null : choice === 'near');
 
 const BUDGET_STEP = 50_000;
 const NO_LIMIT = 'any';
@@ -88,21 +93,18 @@ function LoadedProfileForm({
   const form = useAppForm({
     defaultValues: {
       preferredTowns: (profile?.preferred_towns ?? []).filter(isTown),
-      nearSchool: (profile?.near_school ? 'near' : 'any') as 'near' | 'any',
+      nearSchool: toSchoolChoice(profile?.near_school),
       householdType: profile?.household_type ?? (null as string | null),
       budgetMin: toBudgetValue(profile?.budget_min),
       budgetMax: toBudgetValue(profile?.budget_max),
       goal: profile?.goal ?? (null as string | null),
     },
     onSubmit: async ({ value }) => {
-      if (value.householdType === null || value.goal === null) {
-        return;
-      }
       try {
         const saved = await saveMutation.mutateAsync({
           data: {
             preferred_towns: value.preferredTowns,
-            near_school: value.nearSchool === 'near',
+            near_school: fromSchoolChoice(value.nearSchool),
             household_type: value.householdType,
             budget_min: fromBudgetValue(value.budgetMin),
             budget_max: fromBudgetValue(value.budgetMax),
@@ -135,9 +137,6 @@ function LoadedProfileForm({
           <FieldGroup>
             <form.AppField
               name='preferredTowns'
-              validators={{
-                onChange: ({ value }) => (value.length === 0 ? 'Add at least one town' : undefined),
-              }}
               children={field => (
                 <field.ChipsField
                   label={`Preferred towns (up to ${limits.maxTowns})`}
@@ -155,7 +154,6 @@ function LoadedProfileForm({
             />
             <form.AppField
               name='householdType'
-              validators={{ onChange: ({ value }) => (value === null ? 'Select your household type' : undefined) }}
               children={field => <field.LookupRadioGroupField label='Household type' category='household_type' />}
             />
             <FieldSet>
@@ -198,7 +196,6 @@ function LoadedProfileForm({
             </FieldSet>
             <form.AppField
               name='goal'
-              validators={{ onChange: ({ value }) => (value === null ? 'Select what you are here to do' : undefined) }}
               children={field => <field.LookupRadioGroupField label='I am mainly here to' category='user_goal' />}
             />
           </FieldGroup>

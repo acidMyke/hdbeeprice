@@ -31,6 +31,7 @@ type ProfileHighlightsProps = {
 /** Top of the home page for users who completed their profile. */
 export function ProfileHighlights({ username, profile }: ProfileHighlightsProps) {
   const householdType = useLookupLabel('household_type', profile.household_type);
+  const towns = profile.preferred_towns.filter(isTown);
   const preferences = [
     householdType,
     describeBudget(profile),
@@ -44,7 +45,9 @@ export function ProfileHighlights({ username, profile }: ProfileHighlightsProps)
           <h1 className='font-heading text-3xl font-semibold tracking-tight sm:text-4xl'>
             {username ? `Welcome, ${username}` : 'Welcome'}
           </h1>
-          <p className='max-w-2xl text-muted-foreground'>{GOAL_MESSAGES[profile.goal] ?? DEFAULT_GOAL_MESSAGE}</p>
+          <p className='max-w-2xl text-muted-foreground'>
+            {(profile.goal && GOAL_MESSAGES[profile.goal]) || DEFAULT_GOAL_MESSAGE}
+          </p>
           <div className='flex flex-wrap items-center gap-2'>
             {preferences.map(preference => (
               <Badge key={preference as string} variant='outline'>
@@ -53,29 +56,31 @@ export function ProfileHighlights({ username, profile }: ProfileHighlightsProps)
             ))}
           </div>
         </div>
-        <div className='flex flex-col gap-4'>
-          <h2 className='font-heading text-xl font-semibold'>Your towns</h2>
-          <ul className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-            {profile.preferred_towns.filter(isTown).map(town => (
-              <li key={town}>
-                <Card>
-                  <CardHeader>
-                    <CardTitle className='flex items-center gap-2'>
-                      <IconMapPin className='size-5 text-primary' />
-                      {toTitleCase(town)}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Button variant='outline' render={<Link to='/predict' search={{ town }} />} nativeButton={false}>
-                      Estimate a price
-                      <IconArrowRight data-icon='inline-end' />
-                    </Button>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {towns.length > 0 && (
+          <div className='flex flex-col gap-4'>
+            <h2 className='font-heading text-xl font-semibold'>Your towns</h2>
+            <ul className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+              {towns.map(town => (
+                <li key={town}>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className='flex items-center gap-2'>
+                        <IconMapPin className='size-5 text-primary' />
+                        {toTitleCase(town)}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <Button variant='outline' render={<Link to='/predict' search={{ town }} />} nativeButton={false}>
+                        Estimate a price
+                        <IconArrowRight data-icon='inline-end' />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );
