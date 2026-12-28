@@ -10,6 +10,7 @@ import {
 } from '@/api/generated/client';
 import { LoginPayload } from '@/api/generated/zod/auth';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { hasSkippedProfileToday } from '@/features/profile/skip';
 import { useAppForm } from '@/hooks/form';
 import { queryClient } from '@/lib/query';
 
@@ -33,11 +34,13 @@ export function PublicLoginForm({ navigateToHome, navigateToOnboarding, navigate
           // The previous user of this tab may have left their profile in the cache
           queryClient.removeQueries({ queryKey: getGetUserApiUserProfileQueryKey() });
           await invalidateGetAuthApiAuthMe(queryClient);
-          const { profile_completed } = await queryClient.query({
+          const me = await queryClient.query({
             ...getGetAuthApiAuthMeQueryOptions(),
             staleTime: 'static',
           });
-          await (profile_completed ? navigateToHome : navigateToOnboarding)?.();
+          // Asks for the profile again, unless the user already skipped it today
+          const showOnboarding = !me.profile_completed && !hasSkippedProfileToday(me.email ?? email);
+          await (showOnboarding ? navigateToOnboarding : navigateToHome)?.();
         }
       },
       onError: async error => {

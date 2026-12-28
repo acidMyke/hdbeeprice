@@ -1,9 +1,10 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 
-import { getGetAuthApiAuthMeQueryOptions } from '@/api/generated/client';
+import { getGetAuthApiAuthMeQueryOptions, useGetAuthApiAuthMeSuspense } from '@/api/generated/client';
 import { Button } from '@/components/ui/button';
 import { prefetchProfileOptions } from '@/features/profile/prefetch';
 import { ProfileForm } from '@/features/profile/profile-form';
+import { markProfileSkipped } from '@/features/profile/skip';
 import { queryClient } from '@/lib/query';
 
 export const Route = createFileRoute('/_public/_app/welcome')({
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/_public/_app/welcome')({
 
 function RouteComponent() {
   const navigate = Route.useNavigate();
+  const { data: me } = useGetAuthApiAuthMeSuspense();
 
   return (
     <div className='mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6'>
@@ -34,11 +36,17 @@ function RouteComponent() {
       <ProfileForm
         submitLabel='Save and continue'
         secondaryAction={
-          <Button size='lg' variant='outline' className='sm:min-w-32' render={<Link to='/' />} nativeButton={false}>
+          <Button
+            size='lg'
+            variant='outline'
+            className='sm:min-w-32'
+            render={<Link to='/predict' onClick={() => me.email && markProfileSkipped(me.email)} />}
+            nativeButton={false}
+          >
             Skip for now
           </Button>
         }
-        onSaved={() => navigate({ to: '/' })}
+        onSaved={() => navigate({ to: '/predict' })}
       />
     </div>
   );
