@@ -10,7 +10,6 @@ import {
 } from '@/api/generated/client';
 import { LoginPayload } from '@/api/generated/zod/auth';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { hasSkippedProfileToday } from '@/features/profile/skip';
 import { useAppForm } from '@/hooks/form';
 import { queryClient } from '@/lib/query';
 
@@ -38,8 +37,7 @@ export function PublicLoginForm({ navigateToHome, navigateToOnboarding, navigate
             ...getGetAuthApiAuthMeQueryOptions(),
             staleTime: 'static',
           });
-          // Asks for the profile again, unless the user already skipped it today
-          const showOnboarding = !me.profile_completed && !hasSkippedProfileToday(me.email ?? email);
+          const showOnboarding = !me.profile_completed && !me.profile_skipped;
           await (showOnboarding ? navigateToOnboarding : navigateToHome)?.();
         }
       },
