@@ -70,14 +70,17 @@ export function ChipsField<TValue extends string>({
             <IconPlus data-icon='inline-start' />
             {addLabel}
           </DropdownMenuTrigger>
-          <DropdownMenuContent className='max-h-[min(18rem,var(--available-height))] w-52'>
-            {options
-              .filter(option => !selected.includes(option.value))
-              .map(option => (
-                <DropdownMenuItem key={option.value} onClick={() => field.handleChange([...selected, option.value])}>
-                  {option.label}
-                </DropdownMenuItem>
-              ))}
+          {/* The list scrolls inside the popup: the popup's blurred background does not scroll along */}
+          <DropdownMenuContent className='w-52 overflow-hidden p-0'>
+            <div className='max-h-[min(18rem,var(--available-height))] overflow-y-auto p-1'>
+              {options
+                .filter(option => !selected.includes(option.value))
+                .map(option => (
+                  <DropdownMenuItem key={option.value} onClick={() => field.handleChange([...selected, option.value])}>
+                    {option.label}
+                  </DropdownMenuItem>
+                ))}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
