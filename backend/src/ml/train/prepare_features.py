@@ -14,6 +14,7 @@ def prepare_hdb_resale_lazyframe():
 
     return (
         hdb_resale_lf.select(
+            pl.col("id").alias("transaction_id"),
             pl.col("transaction_month"),
             pl.col("transaction_year"),
             pl.col("transaction_quarter"),
@@ -405,8 +406,6 @@ def prepare_feature_frame():
     feature_lf = feature_lf.drop(
         "hdb_id",
         "hdb_point",
-        "block_norm",
-        "street_norm",
         "_anmds",
         "_opnds",
         "_transaction_date",
