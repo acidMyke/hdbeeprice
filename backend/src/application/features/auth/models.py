@@ -88,3 +88,4 @@ class CheckAuthResponse(SQLModel):
     username: str | None = None
     plan: Plan = "free"
     profile_completed: bool = False
+    profile_skipped: bool = False

@@ -1,7 +1,13 @@
 from typing import TYPE_CHECKING, Annotated, Self
 from uuid import UUID
 
-from pydantic import EmailStr, StringConstraints, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    EmailStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import ARRAY, Column, String
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -19,6 +25,8 @@ TownName = Annotated[str, StringConstraints(min_length=1, max_length=64)]
 
 class User(IdMixin, TimestampMixin, SoftDeleteMixin, table=True):
     is_verified: bool = Field(default=False)
+    # Last time the user skipped the profile form, which postpones it for a day
+    profile_skipped_at: AwareDatetime | None = Field(default=None, nullable=True)
     emails: list[UserEmail] = Relationship(back_populates="user")
     names: list[UserName] = Relationship(back_populates="user")
     passwords: list[UserPassword] = Relationship(back_populates="user")
@@ -48,23 +56,26 @@ class CreateUser(SQLModel):
 
 
 class UserProfile(IdMixin, TimestampMixin, table=True):
-    preferred_towns: list[str] = Field(sa_column=Column(ARRAY(String), nullable=False))
-    near_school: bool = Field(nullable=False)
-    household_type: str = Field(nullable=False)
+    # Every answer is optional: an empty list or None is a question left open
+    preferred_towns: list[str] = Field(
+        default_factory=list, sa_column=Column(ARRAY(String), nullable=False)
+    )
+    near_school: bool | None = Field(default=None)
+    household_type: str | None = Field(default=None)
     budget_min: int | None = Field(default=None)
     budget_max: int | None = Field(default=None)
-    goal: str = Field(nullable=False)
+    goal: str | None = Field(default=None)
 
     user_id: UUID = Field(nullable=False, foreign_key="user.id", unique=True)
 
 
 class UserProfilePayload(SQLModel):
-    preferred_towns: list[TownName] = Field(min_length=1)
-    near_school: bool
-    household_type: str
+    preferred_towns: list[TownName] = []
+    near_school: bool | None = None
+    household_type: str | None = None
     budget_min: int | None = None
     budget_max: int | None = None
-    goal: str
+    goal: str | None = None
 
     @field_validator("preferred_towns")
     @classmethod
@@ -88,8 +99,8 @@ class UserProfilePayload(SQLModel):
 
 class UserProfileResponse(SQLModel):
     preferred_towns: list[str]
-    near_school: bool
-    household_type: str
+    near_school: bool | None = None
+    household_type: str | None = None
     budget_min: int | None = None
     budget_max: int | None = None
-    goal: str
+    goal: str | None = None

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func
@@ -71,6 +72,32 @@ def get_user_profile(db: Session, user_id: UUID) -> UserProfile | None:
     return db.exec(select(UserProfile).where(UserProfile.user_id == user_id)).first()
 
 
+def is_profile_complete(profile: UserProfile | None) -> bool:
+    return profile is not None and (
+        len(profile.preferred_towns) > 0
+        and profile.near_school is not None
+        and profile.household_type is not None
+        and profile.goal is not None
+    )
+
+
+PROFILE_SKIP_DURATION = timedelta(days=1)
+
+
+def skip_user_profile(db: Session, user: User) -> None:
+    user.profile_skipped_at = datetime.now(UTC)
+    db.add(user)
+    db.commit()
+
+
+def is_profile_skipped(user: User) -> bool:
+    skipped_at = user.profile_skipped_at
+    return (
+        skipped_at is not None
+        and datetime.now(UTC) - skipped_at < PROFILE_SKIP_DURATION
+    )
+
+
 class InvalidProfileError(ValueError):
     pass
 
@@ -101,9 +128,14 @@ def save_user_profile(
     values = payload.model_dump()
     profile = get_user_profile(db, user_id)
 
-    codes = {
+    answers = {
         "household_type": (LookupCategory.HOUSEHOLD_TYPE, payload.household_type),
         "goal": (LookupCategory.USER_GOAL, payload.goal),
+    }
+    codes = {
+        field: (category, code)
+        for field, (category, code) in answers.items()
+        if code is not None
     }
     is_active = are_active_codes(db, codes.values())
     for field, pair in codes.items():

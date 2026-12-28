@@ -11,6 +11,7 @@ from application.features.users.service import (
     InvalidProfileError,
     get_user_profile,
     save_user_profile,
+    skip_user_profile,
 )
 
 router = APIRouter()
@@ -39,3 +40,8 @@ def update_profile(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),
         ) from error
+
+
+@router.post("/profile/skip", status_code=status.HTTP_204_NO_CONTENT)
+def skip_profile(db: DatabaseSession, user: CurrentUser) -> None:
+    skip_user_profile(db, user)
