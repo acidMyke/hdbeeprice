@@ -1,6 +1,7 @@
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 import polars as pl
 
@@ -81,6 +82,81 @@ class TrainingReturn:
     model_path: Path
     metrics: dict[str, float]
     parameters: dict[str, Any]
+    # TODO: make these required once every trainer runs the backtest
+    backtest_metrics: dict[str, float | int] | None = None
+    trained_to_month: date | None = None  # first day of the month
+    predictions_path: Path | None = None
+
+
+class BacktestSplit(NamedTuple):
+    fit: pl.DataFrame
+    validation: pl.DataFrame
+    test: pl.DataFrame
+
+
+def backtest_split(
+    df: pl.DataFrame, backtest_year: int, validation_fraction: float, seed: int
+) -> BacktestSplit:
+    pre_df = (
+        df.filter(pl.col("transaction_year") < backtest_year)
+        .sort("transaction_id")
+        .sample(fraction=1.0, shuffle=True, seed=seed)
+    )
+    validation_size = max(0, round(pre_df.height * validation_fraction))
+
+    split = BacktestSplit(
+        fit=pre_df.slice(validation_size),
+        validation=pre_df.slice(0, validation_size),
+        test=df.filter(pl.col("transaction_year") == backtest_year),
+    )
+
+    for name, slice_df in split._asdict().items():
+        if slice_df.is_empty():
+            raise ValueError(
+                f"The {name} slice is empty "
+                f"({backtest_year=}, {validation_fraction=}, rows={df.height})"
+            )
+
+    return split
+
+
+def build_predictions_frame(test_df: pl.DataFrame, predictions: Any) -> pl.DataFrame:
+    predicted_price = pl.Series("predicted_price", predictions).cast(pl.Float64)
+    if predicted_price.len() != test_df.height:
+        raise ValueError(
+            f"Got {predicted_price.len()} predictions for {test_df.height} test rows"
+        )
+
+    residual_expr = pl.col("predicted_price") - pl.col("actual_price")
+
+    return test_df.select(
+        pl.col("transaction_id"),
+        pl.col("transaction_year"),
+        pl.col("transaction_month"),
+        pl.col("town", "flat_type", "flat_model").cast(pl.String),
+        pl.col("block_norm"),
+        pl.col("street_norm"),
+        pl.col("storey_mid"),
+        pl.col("floor_area_sqm"),
+        pl.col("resale_price").alias("actual_price"),
+        predicted_price,
+    ).with_columns((residual_expr.abs() / pl.col("actual_price")).alias("pct_error"))
+
+
+def backtest_metrics(predictions_frame: pl.DataFrame) -> dict[str, float | int]:
+    pct_error = pl.col("pct_error")
+    pct_metrics = predictions_frame.select(
+        (pct_error <= 0.10).mean().alias("within_10pct"),
+        pct_error.median().alias("mdape"),
+    ).row(0, named=True)
+
+    return {
+        **pct_metrics,
+        **evaluate_metric(
+            predictions_frame["actual_price"], predictions_frame["predicted_price"]
+        ),
+        "test_rows": predictions_frame.height,
+    }
 
 
 def train_test_xy_split(
