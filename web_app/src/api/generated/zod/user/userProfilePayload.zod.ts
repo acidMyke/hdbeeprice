@@ -8,20 +8,26 @@ import * as zod from 'zod/mini';
 
 export const userProfilePayloadPreferredTownsItemMax = 64;
 
+export const userProfilePayloadPreferredTownsDefault = [];
 export const UserProfilePayload = /*#__PURE__*/ zod.object({
   budget_max: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(), /*#__PURE__*/ zod.null()])),
   budget_min: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(), /*#__PURE__*/ zod.null()])),
-  goal: /*#__PURE__*/ zod.string(),
-  household_type: /*#__PURE__*/ zod.string(),
-  near_school: /*#__PURE__*/ zod.boolean(),
-  preferred_towns: /*#__PURE__*/ zod
-    .array(
+  goal: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()])),
+  household_type: /*#__PURE__*/ zod.optional(
+    /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()]),
+  ),
+  near_school: /*#__PURE__*/ zod.optional(
+    /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.boolean(), /*#__PURE__*/ zod.null()]),
+  ),
+  preferred_towns: /*#__PURE__*/ zod._default(
+    /*#__PURE__*/ zod.array(
       /*#__PURE__*/ zod
         .string()
         .check(/*#__PURE__*/ zod.minLength(1))
         .check(/*#__PURE__*/ zod.maxLength(userProfilePayloadPreferredTownsItemMax)),
-    )
-    .check(/*#__PURE__*/ zod.minLength(1)),
+    ),
+    userProfilePayloadPreferredTownsDefault,
+  ),
 });
 
 export type UserProfilePayload = zod.input<typeof UserProfilePayload>;

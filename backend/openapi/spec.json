@@ -156,6 +156,11 @@
             "title": "Profile Completed",
             "type": "boolean"
           },
+          "profile_skipped": {
+            "default": false,
+            "title": "Profile Skipped",
+            "type": "boolean"
+          },
           "username": {
             "anyOf": [
               {
@@ -407,34 +412,49 @@
             "title": "Budget Min"
           },
           "goal": {
-            "title": "Goal",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
           },
           "household_type": {
-            "title": "Household Type",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Household Type"
           },
           "near_school": {
-            "title": "Near School",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Near School"
           },
           "preferred_towns": {
+            "default": [],
             "items": {
               "maxLength": 64,
               "minLength": 1,
               "type": "string"
             },
-            "minItems": 1,
             "title": "Preferred Towns",
             "type": "array"
           }
         },
-        "required": [
-          "preferred_towns",
-          "near_school",
-          "household_type",
-          "goal"
-        ],
         "title": "UserProfilePayload",
         "type": "object"
       },
@@ -463,16 +483,37 @@
             "title": "Budget Min"
           },
           "goal": {
-            "title": "Goal",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
           },
           "household_type": {
-            "title": "Household Type",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Household Type"
           },
           "near_school": {
-            "title": "Near School",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Near School"
           },
           "preferred_towns": {
             "items": {
@@ -483,10 +524,7 @@
           }
         },
         "required": [
-          "preferred_towns",
-          "near_school",
-          "household_type",
-          "goal"
+          "preferred_towns"
         ],
         "title": "UserProfileResponse",
         "type": "object"
@@ -1037,6 +1075,20 @@
           }
         },
         "summary": "Update Profile",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/api/user/profile/skip": {
+      "post": {
+        "operationId": "skip_profile_api_user_profile_skip_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Skip Profile",
         "tags": [
           "User"
         ]

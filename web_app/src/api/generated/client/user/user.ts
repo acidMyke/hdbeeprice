@@ -425,3 +425,73 @@ export const usePutUserApiUserProfile = <
 > => {
   return useMutation(getPutUserApiUserProfileMutationOptions(options), queryClient);
 };
+export const getPostUserApiUserProfileSkipUrl = () => {
+  return `/api/user/profile/skip`;
+};
+
+/**
+ * @summary Skip Profile
+ */
+export const postUserApiUserProfileSkip = async (options?: RequestInit): Promise<void> => {
+  const res = await fetch(getPostUserApiUserProfileSkipUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: any; status?: number } = new globalThis.Error();
+    const data = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: void = body ? JSON.parse(body) : undefined;
+  return data;
+};
+
+export const getPostUserApiUserProfileSkipMutationKey = () => ['postUserApiUserProfileSkip'] as const;
+
+export const getPostUserApiUserProfileSkipMutationOptions = <
+  TError = globalThis.Error & { info?: unknown; status?: number },
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof postUserApiUserProfileSkip>>, TError, void, TContext>;
+  fetch?: RequestInit;
+}): UseMutationOptions<Awaited<ReturnType<typeof postUserApiUserProfileSkip>>, TError, void, TContext> => {
+  const mutationKey = getPostUserApiUserProfileSkipMutationKey();
+  const { mutation: mutationOptions, fetch: fetchOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, fetch: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof postUserApiUserProfileSkip>>, void> = () => {
+    return postUserApiUserProfileSkip(fetchOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostUserApiUserProfileSkipMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postUserApiUserProfileSkip>>
+>;
+
+export type PostUserApiUserProfileSkipMutationError = globalThis.Error & { info?: unknown; status?: number };
+
+/**
+ * @summary Skip Profile
+ * @route POST /api/user/profile/skip
+ */
+export const usePostUserApiUserProfileSkip = <
+  TError = globalThis.Error & { info?: unknown; status?: number },
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof postUserApiUserProfileSkip>>, TError, void, TContext>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof postUserApiUserProfileSkip>>, TError, void, TContext> => {
+  return useMutation(getPostUserApiUserProfileSkipMutationOptions(options), queryClient);
+};

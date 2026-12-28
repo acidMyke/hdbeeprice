@@ -63,4 +63,25 @@ export const getPutUserApiUserProfileMockHandler = (
     options,
   );
 };
-export const getUserMock = () => [getGetUserApiUserProfileMockHandler(), getPutUserApiUserProfileMockHandler()];
+
+export const getPostUserApiUserProfileSkipMockHandler = (
+  overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '/api/user/profile/skip',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      if (typeof overrideResponse === 'function') {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+export const getUserMock = () => [
+  getGetUserApiUserProfileMockHandler(),
+  getPutUserApiUserProfileMockHandler(),
+  getPostUserApiUserProfileSkipMockHandler(),
+];

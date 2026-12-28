@@ -23,6 +23,7 @@ export const getGetAuthApiAuthMeResponseMock = (
   is_authenticated: faker.datatype.boolean(),
   plan: faker.helpers.arrayElement(['free', 'premium'] as const),
   profile_completed: faker.datatype.boolean(),
+  profile_skipped: faker.datatype.boolean(),
   username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });

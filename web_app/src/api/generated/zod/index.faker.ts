@@ -106,6 +106,7 @@ export const getCheckAuthResponseMock = (overrideResponse: Partial<CheckAuthResp
   is_authenticated: faker.datatype.boolean(),
   plan: faker.helpers.arrayElement(['free', 'premium'] as const),
   profile_completed: faker.datatype.boolean(),
+  profile_skipped: faker.datatype.boolean(),
   username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
@@ -175,9 +176,9 @@ export const getUserProfileResponseMock = (
 ): UserProfileResponse => ({
   budget_max: faker.helpers.arrayElement([faker.number.int(), null]),
   budget_min: faker.helpers.arrayElement([faker.number.int(), null]),
-  goal: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  household_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  near_school: faker.datatype.boolean(),
+  goal: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  household_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  near_school: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
   preferred_towns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -187,9 +188,9 @@ export const getUserProfileResponseMock = (
 export const getUserProfilePayloadMock = (overrideResponse: Partial<UserProfilePayload> = {}): UserProfilePayload => ({
   budget_max: faker.helpers.arrayElement([faker.number.int(), null]),
   budget_min: faker.helpers.arrayElement([faker.number.int(), null]),
-  goal: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  household_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  near_school: faker.datatype.boolean(),
+  goal: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  household_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  near_school: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
   preferred_towns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 1, max: 64 } }),
   ),

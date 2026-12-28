@@ -8,6 +8,7 @@ import * as zod from 'zod/mini';
 
 export const checkAuthResponsePlanDefault = `free`;
 export const checkAuthResponseProfileCompletedDefault = false;
+export const checkAuthResponseProfileSkippedDefault = false;
 export const CheckAuthResponse = /*#__PURE__*/ zod.object({
   email: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.email(), /*#__PURE__*/ zod.null()])),
   ephemeral_purpose: /*#__PURE__*/ zod.optional(
@@ -19,6 +20,7 @@ export const CheckAuthResponse = /*#__PURE__*/ zod.object({
   is_authenticated: /*#__PURE__*/ zod.boolean(),
   plan: /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['free', 'premium']), checkAuthResponsePlanDefault),
   profile_completed: /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), checkAuthResponseProfileCompletedDefault),
+  profile_skipped: /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), checkAuthResponseProfileSkippedDefault),
   username: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()])),
 });
 
