@@ -11,6 +11,7 @@ from application.features.ml_data.paths import (
     WORKER_REGISTER_DATA_PATH,
 )
 from application.features.ml_data.slim_models import (
+    MlDataIngestStatus,
     RegisterMlDataPayload,
     RegisterMlDataResponse,
 )
@@ -108,6 +109,10 @@ class AppServerCallbackClient(BaseHTTPClient):
         res = await self.post(path, json=data, retry=False)
         res.raise_for_status()
         return RegisterMlDataResponse.model_validate(res.json())
+
+    async def get_ml_data_statuses(self, job_id: UUID) -> list[MlDataIngestStatus]:
+        res = await self.get(WORKER_REGISTER_DATA_PATH.format(job_id=job_id))
+        return [MlDataIngestStatus.model_validate(item) for item in res.json()]
 
     async def register_trained_model(
         self, job_id: UUID, payload: RegisterTrainedModelPayload
