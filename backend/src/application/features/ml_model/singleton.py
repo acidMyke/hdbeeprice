@@ -2,17 +2,16 @@
 # and https://github.com/danielmaddaleno/fastapi-ml-serving/blob/main/app/models/registry.py
 
 
-from asyncio import Lock, TaskGroup, to_thread
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import polars as pl
 import xgboost as xgb
 from obstore.store import ObjectStore
-from sqlmodel import Session
 
 from application.core.pathings import TMP_DIR
-from application.core.storage import stream_store_to_local
+from application.core.storage import stream_store_to_local_sync
 from application.features.ml_train.models import ModelReferenceFile, TrainedModel
 from application.features.ml_worker.slim_models import ModelAlgorithm
 
@@ -23,52 +22,38 @@ if TYPE_CHECKING:
 type ActualModel = xgb.Booster  # TODO add lightgbm later
 
 
+@dataclass(frozen=True)
+class LoadedModel:
+    info: TrainedModel
+    actual_model: ActualModel
+    references: list[tuple[ModelReferenceFile, pl.LazyFrame]]  # in join order
+
+
 class ModelRegistry:
     def __init__(self) -> None:
-        self.model_info: TrainedModel | None = None
-        self.actual_model: ActualModel | None = None
-        self.ref_lazyframes: list[pl.LazyFrame] = []
-        self._lock = Lock()
+        # Replaced as a whole, so read it once per request
+        self.current: LoadedModel | None = None
 
-    async def load(
-        self, session: Session, store: ObjectStore, model_info: TrainedModel
-    ):
-        async with TaskGroup() as tg:
-            model_task = tg.create_task(self._load_model(store, model_info))
-            rf_tasks = [
-                tg.create_task(self._load_ref_file(store, rf))
-                for rf in model_info.ref_files
-            ]
+    def load(self, store: ObjectStore, info: TrainedModel) -> None:
+        if info.algorithm != ModelAlgorithm.XGBoost:
+            raise NotImplementedError(info.algorithm)  # TODO implement lightgbm
 
-        self.actual_model = model_task.result()
-        self.ref_lazyframes = [t.result() for t in rf_tasks]
-
-    async def _load_model(self, store: ObjectStore, model_info: TrainedModel):
-        local_model_path = TMP_DIR / model_info.artifect.key.replace("/", "-")
-
-        if not local_model_path.is_file():
-            resp = await store.get_async(model_info.artifect.key)
-            await stream_store_to_local(resp, local_model_path)
-
-        return await to_thread(self._load_from_disk, local_model_path, model_info)
-
-    async def _load_ref_file(self, store: ObjectStore, ref_file: ModelReferenceFile):
-        local_parquet_path = TMP_DIR / ref_file.artifect.key.replace("/", "-")
-        if not local_parquet_path.is_file():
-            resp = await store.get_async(ref_file.artifect.key)
-            await stream_store_to_local(resp, local_parquet_path)
-
-        return pl.scan_parquet(local_parquet_path)
-
-    def _load_from_disk(self, path: Path, model_info: TrainedModel) -> ActualModel:
-        if model_info.algorithm == ModelAlgorithm.XGBoost:
-            booster = xgb.Booster()
-            booster.load_model(path)
-            return booster
-
-        # TODO implement lightgbm
-        raise NotImplementedError()
+        booster = xgb.Booster()
+        booster.load_model(_download(store, info.artifect.key))
+        references = [
+            (rf, pl.scan_parquet(_download(store, rf.artifect.key)))
+            for rf in sorted(info.ref_files, key=lambda rf: rf.join_order)
+        ]
+        self.current = LoadedModel(info, booster, references)
 
 
-def add_singleton_model_registry(app: FastAPI):
+def _download(store: ObjectStore, key: str) -> Path:
+    local_path = TMP_DIR / key.replace("/", "-")
+    if not local_path.is_file():
+        stream_store_to_local_sync(store.get(key), local_path)
+    return local_path
+
+
+def add_singleton_model_registry(app: FastAPI) -> ModelRegistry:
     app.state.model_registry = ModelRegistry()
+    return app.state.model_registry

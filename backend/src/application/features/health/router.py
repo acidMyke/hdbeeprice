@@ -12,6 +12,6 @@ async def health_check():
 
 
 @router.get("/db")
-async def db_check(db: DatabaseSession):
+def db_check(db: DatabaseSession):
     db.exec(select(1)).all()
     return {"status": "ok"}

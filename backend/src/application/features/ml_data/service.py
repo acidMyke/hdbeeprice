@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
 from sqlmodel import Session, col, func, select
 
@@ -8,12 +9,14 @@ from application.features.ml_data.models import (
     IngestedHdbBlock,
     IngestedHdbResale,
     IngestedMrtStation,
+    MlDataIngest,
     MrtStage,
     NearbyMrtStation,
     PointOfInterest,
     SourceState,
     TownPricePerSqm,
 )
+from application.features.ml_data.slim_models import MlDataIngestStatus
 from application.features.ml_data.source import (
     MRT_STAGE_DATASET_ID,
     POI_DATASET_ID,
@@ -50,15 +53,27 @@ def get_internal_ml_data(session: Session, machine: WorkerMachine, dataset_id: s
         raise NotImplementedError()
 
 
-def update_source_state(session: Session, source: IngestSources, row_count: int):
+def get_ingest_statuses(session: Session, job_id: UUID) -> list[MlDataIngestStatus]:
+    stmt = select(MlDataIngest).where(MlDataIngest.job_id == job_id)
+    return [
+        MlDataIngestStatus(
+            source=IngestSources(ingest.source),
+            status=ingest.status,
+            error_msg=ingest.error_msg,
+        )
+        for ingest in session.exec(stmt).all()
+    ]
+
+
+def update_source_state(session: Session, ingest: MlDataIngest):
     state = session.exec(
-        select(SourceState).where(SourceState.source == source.value)
+        select(SourceState).where(SourceState.source == ingest.source)
     ).first()
     if state is None:
-        state = SourceState(source=source.value)
+        state = SourceState(source=ingest.source)
 
     state.last_ingested_at = datetime.now(UTC)
-    state.row_count = row_count
+    state.row_count = ingest.row_count
     session.add(state)
 
 
