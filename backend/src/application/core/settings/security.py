@@ -37,10 +37,17 @@ class SecuritySettings(BaseAppSettings):
         }
     )
 
+    DEVELOPER_TOKENS: list[str] = Field(default_factory=list)
+
     @field_validator("ADMIN_ALLOWED_EMAIL_DOMAINS", mode="after")
     @classmethod
     def normalize_admin_allowed_email_domains(cls, v: list[str]) -> list[str]:
         return [domain.strip().lower() for domain in v if domain.strip()]
+
+    @field_validator("DEVELOPER_TOKENS", mode="after")
+    @classmethod
+    def normalize_developer_tokens(cls, v: list[str]) -> list[str]:
+        return [token.strip() for token in v if token.strip()]
 
 
 security_settings = SecuritySettings()  # pyright: ignore[reportCallIssue]
