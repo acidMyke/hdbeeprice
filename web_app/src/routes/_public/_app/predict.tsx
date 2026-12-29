@@ -24,49 +24,22 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAppForm } from '@/hooks/form';
+import { isTown, TOWN_OPTIONS } from '@/lib/towns';
+import type { Town } from '@/lib/towns';
+import { toTitleCase } from '@/lib/utils';
 
 export const Route = createFileRoute('/_public/_app/predict')({
   component: PredictPage,
+  // Lets other pages open the form with a town already selected
+  validateSearch: (search: Record<string, unknown>): { town?: Town } =>
+    isTown(search.town) ? { town: search.town } : {},
 });
 
-// Town and flat type values follow the spelling used in the HDB resale flat prices dataset on data.gov.sg.
-const TOWNS = [
-  'ANG MO KIO',
-  'BEDOK',
-  'BISHAN',
-  'BUKIT BATOK',
-  'BUKIT MERAH',
-  'BUKIT PANJANG',
-  'BUKIT TIMAH',
-  'CENTRAL AREA',
-  'CHOA CHU KANG',
-  'CLEMENTI',
-  'GEYLANG',
-  'HOUGANG',
-  'JURONG EAST',
-  'JURONG WEST',
-  'KALLANG/WHAMPOA',
-  'MARINE PARADE',
-  'PASIR RIS',
-  'PUNGGOL',
-  'QUEENSTOWN',
-  'SEMBAWANG',
-  'SENGKANG',
-  'SERANGOON',
-  'TAMPINES',
-  'TOA PAYOH',
-  'WOODLANDS',
-  'YISHUN',
-] as const;
-
+// Flat type values follow the spelling used in the HDB resale flat prices dataset on data.gov.sg.
 const FLAT_TYPES = ['1 ROOM', '2 ROOM', '3 ROOM', '4 ROOM', '5 ROOM', 'EXECUTIVE', 'MULTI-GENERATION'] as const;
 
-type Town = (typeof TOWNS)[number];
 type FlatType = (typeof FLAT_TYPES)[number];
 
-const toTitleCase = (text: string) => text.toLowerCase().replace(/(^|[\s/-])\w/g, match => match.toUpperCase());
-
-const TOWN_OPTIONS: SelectOption<Town>[] = TOWNS.map(town => ({ value: town, label: toTitleCase(town) }));
 const FLAT_TYPE_OPTIONS: SelectOption<FlatType>[] = FLAT_TYPES.map(type => ({ value: type, label: toTitleCase(type) }));
 
 // Storey ranges are grouped in threes in the dataset ("01 TO 03", "04 TO 06", ...).
@@ -198,11 +171,12 @@ type PredictionState =
   | { status: 'error' };
 
 function PredictPage() {
+  const { town } = Route.useSearch();
   const [prediction, setPrediction] = useState<PredictionState>({ status: 'idle' });
 
   const form = useAppForm({
     defaultValues: {
-      town: null as Town | null,
+      town: town ?? (null as Town | null),
       flatType: null as FlatType | null,
       floorAreaSqm: null as number | null,
       storeyRange: null as string | null,

@@ -8,6 +8,7 @@ import { useFieldContext } from '@/hooks/form-context';
 import { useLookupOptions } from '@/hooks/lookup';
 
 import { CheckboxGroupField } from './checkbox-group-field';
+import { ChipsField } from './chips-field';
 import { RadioGroupField } from './radio-group-field';
 import { SelectField } from './select-field';
 import type { SelectOption } from './select-field';
@@ -63,3 +64,4 @@ function withLookup<TProps extends OptionFieldProps>(OptionField: ComponentType<
 export const LookupSelectField = withLookup(SelectField<string>);
 export const LookupRadioGroupField = withLookup(RadioGroupField<string>);
 export const LookupCheckboxGroupField = withLookup(CheckboxGroupField<string>);
+export const LookupChipsField = withLookup(ChipsField<string>);
