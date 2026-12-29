@@ -7,7 +7,7 @@ from sqlmodel import SQLModel
 
 from application.core.database import DatabaseSession, MlAdbcConnectionDep
 from application.core.pathings import TMP_DIR
-from application.core.storage import ObjectStoreDep, stream_store_to_local
+from application.core.storage import ObjectStoreDep, stream_store_to_local_sync
 from application.features.ml_data.models import (
     IngestedHdbBlock,
     IngestedHdbResale,
@@ -71,7 +71,7 @@ def _import_data_to_db(
 
 
 @router.post(WORKER_REGISTER_DATA_PATH)
-async def worker_register_ml_data(
+def worker_register_ml_data(
     session: DatabaseSession,
     ml_connection: MlAdbcConnectionDep,
     store: ObjectStoreDep,
@@ -83,8 +83,8 @@ async def worker_register_ml_data(
 
     local_parquet_path = TMP_DIR / payload.artifect.key.replace("/", "-")
     if not local_parquet_path.is_file():
-        get_result = await store.get_async(payload.artifect.key)
-        await stream_store_to_local(get_result, local_parquet_path)
+        get_result = store.get(payload.artifect.key)
+        stream_store_to_local_sync(get_result, local_parquet_path)
 
     row_count = pl.scan_parquet(local_parquet_path).select(pl.len()).collect().item()
 

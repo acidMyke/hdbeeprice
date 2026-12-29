@@ -15,5 +15,5 @@ class DevCreateJob(SQLModel):
 
 
 @router.post("/dev/create_job")
-async def dev_create_job(db: DatabaseSession, body: DevCreateJob):
+def dev_create_job(db: DatabaseSession, body: DevCreateJob):
     create_job(db, body.job_type, body.configuration)
