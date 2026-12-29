@@ -104,6 +104,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_HOST: postgis
       POSTGRES_PORT: 5432
+      SQL_ECHO: "false"
+      # Keep memory low, the server has 1 vCPU and 1 GB of RAM
+      POLARS_MAX_THREADS: 1
+      OMP_NUM_THREADS: 1
+      MALLOC_ARENA_MAX: 2
     volumes:
       - ./data:/app/data
     depends_on:

@@ -201,12 +201,19 @@ It creates the database and the `postgis` extension when missing, then uses Alem
   - `MlIdMixin` / `MlTimestampMixin` / `MlSoftDeleteMixin` are the ML database equivalents.
   - Use `TYPE_CHECKING` imports to avoid circular imports between `users`/`admin` and `auth`/`admin_auth` models.
 - **Database is synchronous**: `core/database.py` uses `create_engine` + `sqlmodel.Session` and injects it via `DatabaseSession` (app DB), `MLDatabaseSession` or `MlAdbcConnectionDep` (ML DB, bulk ingest). `sqlalchemy[asyncio]`/`greenlet` are installed and `database_settings.async_connection_string` exists, but nothing uses an async engine today — do **not** introduce `AsyncSession`/async engine without coordinating, it would break Alembic and the existing services.
+- **Route handlers and dependencies that use the database are plain `def`**, FastAPI then runs them in a threadpool. In an `async def` the sync session blocks the event loop, and with it every other request.
+- **Background tasks** (`BackgroundTasks`, see `ml_data/importer.py` and `ml_model/loader.py`) run inside the API process, and production has 1 GB of RAM for everything:
+  - Write them as plain `def`, for the same reason as the handlers.
+  - Open a new `Session(database_engine)` in the task. The dependencies of the request stay open until the task ends, so do not inject `MlAdbcConnectionDep`, and do not read models after the commit in the handler.
+  - Hold `heavy_work_lock` (`core/heavy_work.py`) for work that needs a lot of memory. It works within one process only: do not add uvicorn workers.
+  - Stream files in batches (`pyarrow.parquet.ParquetFile.iter_batches`) instead of reading them whole.
+  - Tasks are lost on a restart. Save their status in the database, and mark unfinished ones as failed in `lifespan.py` instead of starting them again.
 - **Pydantic schemas** (request/response bodies) live alongside the models; base "table-less" models are plain `SQLModel` classes, table models set `table=True`.
 - **Security** (`core/security.py`): argon2 for password hashing, HMAC-SHA256 for OTP codes, PyJWT for ephemeral tokens and short verification flows, opaque random `secrets.token_urlsafe` session tokens stored in httpOnly, `secure`, `samesite="lax"` cookies. Do not leak secrets to logs.
 - **Email** (`core/mailer.py`): sends through `src/mailjet_send_client/`, or SMTP to Mailpit when Mailjet is unconfigured. Regenerate the client (`uv run genpyclient`) instead of hand-editing it.
 - **Paths** (`core/pathings.py`): the one place that resolves repo-relative locations (`openapi/spec.json`, `web_app/`, `web_app/dist/`, `data/`, `tmp/`). Use it instead of recomputing `Path(__file__).parents[...]`.
 - **`src/ml/`** is the worker, a second top-level module in the same distribution. Keep it import-light: it shares only `slim_models.py`, `paths.py`, settings and a few `core` helpers with the API (no SQLModel/SQLAlchemy). Web-only dependencies live in the `webonly` uv group, which the worker image omits.
-- **Worker job flow**: `create_job` (`ml_worker/services.py`) queues a `WorkerJob` and, if no machine is active, creates one. The worker claims jobs over `/api/ml-worker`, runs `ingest` or `train`, reports status and exits when the queue is empty. In dev, queue one with `POST /api/dev/create_job` (`{"job_type": "ingest"}`).
+- **Worker job flow**: `create_job` (`ml_worker/services.py`) queues a `WorkerJob` and, if no machine is active, creates one. The worker claims jobs over `/api/ml-worker`, runs `ingest` or `train` (after `ingest` it polls `/{job_id}/data` until the API has imported the files), reports status and exits when the queue is empty. In dev, queue one with `POST /api/dev/create_job` (`{"job_type": "ingest"}`).
 - **Gotcha:** Fly.io machine creation raises `NotImplementedError`. Leave `FLY_API_TOKEN` or `FLY_MACHINES_WORKER_IMAGE` empty locally.
 
 ### Backend guardrails
