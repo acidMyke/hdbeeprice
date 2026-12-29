@@ -4,6 +4,7 @@ import polars as pl
 from obstore.store import ObjectStore
 
 from application.features.ml_train.slim_models import (
+    BacktestMetrics,
     RegisterModelReferenceFile,
     RegisterTrainedModelPayload,
 )
@@ -49,11 +50,13 @@ async def run_train(
             for rf in feat_prep.ref_files
         ]
 
-    df = df_task.result()
+    df = df_task.result().sort("transaction_id")
 
-    distinct_town = df.select("town").drop_nulls().unique().to_series()
-    distinct_flat_type = df.select("flat_type").drop_nulls().unique().to_series()
-    distinct_flat_model = df.select("flat_model").drop_nulls().unique().to_series()
+    distinct_town = df.select("town").drop_nulls().unique().to_series().sort()
+    distinct_flat_type = df.select("flat_type").drop_nulls().unique().to_series().sort()
+    distinct_flat_model = (
+        df.select("flat_model").drop_nulls().unique().to_series().sort()
+    )
 
     df = df.with_columns(
         pl.col("town").cast(pl.Enum(distinct_town)),
@@ -62,12 +65,13 @@ async def run_train(
     )
 
     if config.algorithm == "xgboost":
-        results = train_xgboost_model(df)
+        results = train_xgboost_model(df, config)
     else:
         raise NotImplementedError()
 
     for res in results:
         artifect = await upload_artifect(store, job, res.model_path)
+        backtest_predictions = await upload_artifect(store, job, res.predictions_path)
         await callback_client.register_trained_model(
             job.id,
             RegisterTrainedModelPayload(
@@ -81,6 +85,9 @@ async def run_train(
                 },
                 metrics=res.metrics,
                 parameters=res.parameters,
+                backtest_metrics=BacktestMetrics.model_validate(res.backtest_metrics),
+                trained_to_month=res.trained_to_month,
+                backtest_predictions=backtest_predictions,
                 ref_files=[t.result() for t in upload_ref_tasks],
             ),
         )

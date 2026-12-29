@@ -72,6 +72,8 @@ class ModelAlgorithm(StrEnum):
 
 class TrainingConfiguration(SafeConfiguration):
     algorithm: ModelAlgorithm = ModelAlgorithm.XGBoost
+    backtest_year: int = 2026
+    validation_fraction: float = 0.1
 
 
 class RegisterWorkerJobArtifect(BaseModel):

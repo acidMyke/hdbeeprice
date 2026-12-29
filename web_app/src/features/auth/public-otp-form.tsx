@@ -7,17 +7,17 @@ import { useAppForm } from '@/hooks/form';
 
 export type PublicOtpFormProps = {
   email: string;
-  navigateToHome: () => any;
+  navigateToOnboarding: () => any;
 };
 
-export function PublicOtpForm({ email, navigateToHome }: PublicOtpFormProps) {
+export function PublicOtpForm({ email, navigateToOnboarding }: PublicOtpFormProps) {
   const setCheckAuthData = useSetGetAuthApiAuthMeQueryData();
   const verifyOtpMutation = usePostAuthApiAuthRegisterVerifyOtp({
     mutation: {
       onSuccess: async res => {
         toast.success(res.message, { description: `Welcome to HDBee Price, ${res.username}` });
         setCheckAuthData({ is_authenticated: res.is_success, email: res.email, username: res.username });
-        await navigateToHome?.();
+        await navigateToOnboarding();
       },
       onError: async error => {
         console.error(error);

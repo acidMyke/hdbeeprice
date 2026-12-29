@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 import {
+  getGetAuthApiAuthMeQueryOptions,
+  getGetUserApiUserProfileQueryKey,
   invalidateGetAuthApiAuthMe,
   usePostAuthApiAuthLogin,
   useSetGetAuthApiAuthMeQueryData,
@@ -14,9 +16,10 @@ import { queryClient } from '@/lib/query';
 export type PublicLoginFormProps = {
   navigateToVerifyOtp?: () => any;
   navigateToHome?: () => any;
+  navigateToOnboarding?: () => any;
 };
 
-export function PublicLoginForm({ navigateToHome, navigateToVerifyOtp }: PublicLoginFormProps) {
+export function PublicLoginForm({ navigateToHome, navigateToOnboarding, navigateToVerifyOtp }: PublicLoginFormProps) {
   const setCheckAuthData = useSetGetAuthApiAuthMeQueryData();
   const loginMutation = usePostAuthApiAuthLogin({
     mutation: {
@@ -27,8 +30,15 @@ export function PublicLoginForm({ navigateToHome, navigateToVerifyOtp }: PublicL
           await navigateToVerifyOtp?.();
         } else {
           toast.success('Welcome back!');
+          // The previous user of this tab may have left their profile in the cache
+          queryClient.removeQueries({ queryKey: getGetUserApiUserProfileQueryKey() });
           await invalidateGetAuthApiAuthMe(queryClient);
-          await navigateToHome?.();
+          const me = await queryClient.query({
+            ...getGetAuthApiAuthMeQueryOptions(),
+            staleTime: 'static',
+          });
+          const showOnboarding = !me.profile_completed && !me.profile_skipped;
+          await (showOnboarding ? navigateToOnboarding : navigateToHome)?.();
         }
       },
       onError: async error => {

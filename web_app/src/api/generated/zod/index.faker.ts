@@ -13,6 +13,7 @@ import type {
   AdminRegisterPayload,
   AdminVerifyOtpPayload,
   CheckAuthResponse,
+  CreateCheckoutResponse,
   HTTPValidationError,
   LoginPayload,
   LoginResponse,
@@ -21,6 +22,9 @@ import type {
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
+  SubscriptionStatusResponse,
+  UserProfilePayload,
+  UserProfileResponse,
   ValidationError,
 } from '.';
 
@@ -100,6 +104,9 @@ export const getCheckAuthResponseMock = (overrideResponse: Partial<CheckAuthResp
     null,
   ]),
   is_authenticated: faker.datatype.boolean(),
+  plan: faker.helpers.arrayElement(['free', 'premium'] as const),
+  profile_completed: faker.datatype.boolean(),
+  profile_skipped: faker.datatype.boolean(),
   username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 });
@@ -124,7 +131,8 @@ export const getRegisterResponseMock = (overrideResponse: Partial<RegisterRespon
   ...overrideResponse,
 });
 
-export const getLookupCategoryMock = (): LookupCategory => faker.helpers.arrayElement(['test_do_not_use'] as const);
+export const getLookupCategoryMock = (): LookupCategory =>
+  faker.helpers.arrayElement(['test_do_not_use', 'household_type', 'user_goal', 'profile_limit'] as const);
 
 export const getLookupValueResponseMock = (
   overrideResponse: Partial<LookupValueResponse> = {},
@@ -132,5 +140,59 @@ export const getLookupValueResponseMock = (
   code: faker.string.alpha({ length: { min: 10, max: 20 } }),
   is_active: faker.datatype.boolean(),
   label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCreateCheckoutResponseMock = (
+  overrideResponse: Partial<CreateCheckoutResponse> = {},
+): CreateCheckoutResponse => ({
+  checkout_url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getSubscriptionStatusResponseMock = (
+  overrideResponse: Partial<SubscriptionStatusResponse> = {},
+): SubscriptionStatusResponse => ({
+  cancel_at_period_end: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+  has_subscription: faker.datatype.boolean(),
+  status: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      'active',
+      'past_due',
+      'canceled',
+      'incomplete',
+      'incomplete_expired',
+      'trialing',
+      'unpaid',
+      'paused',
+    ] as const),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getUserProfileResponseMock = (
+  overrideResponse: Partial<UserProfileResponse> = {},
+): UserProfileResponse => ({
+  budget_max: faker.helpers.arrayElement([faker.number.int(), null]),
+  budget_min: faker.helpers.arrayElement([faker.number.int(), null]),
+  goal: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  household_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  near_school: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+  preferred_towns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  ...overrideResponse,
+});
+
+export const getUserProfilePayloadMock = (overrideResponse: Partial<UserProfilePayload> = {}): UserProfilePayload => ({
+  budget_max: faker.helpers.arrayElement([faker.number.int(), null]),
+  budget_min: faker.helpers.arrayElement([faker.number.int(), null]),
+  goal: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  household_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  near_school: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+  preferred_towns: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 1, max: 64 } }),
+  ),
   ...overrideResponse,
 });

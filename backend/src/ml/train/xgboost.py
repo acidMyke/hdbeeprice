@@ -1,33 +1,47 @@
+from datetime import date
+
 import polars as pl
 from xgboost import DMatrix, train
 
 from application.core.pathings import DATA_MODEL_DIR
-from application.features.ml_worker.slim_models import ModelAlgorithm
+from application.features.ml_worker.slim_models import (
+    ModelAlgorithm,
+    TrainingConfiguration,
+)
 from ml.train.core import (
     NOT_FINAL_TEMPORARY_FEATURES,
+    THE_ONLY_TARGET,
     TrainingReturn,
+    backtest_metrics,
+    backtest_split,
+    build_predictions_frame,
     evaluate_metric,
-    train_test_xy_split,
 )
 
 
-def train_xgboost_model(df: pl.DataFrame) -> list[TrainingReturn]:
-    train_x, train_y, test_x, test_y = train_test_xy_split(df)
-
-    dtrain = DMatrix(
-        train_x,
-        label=train_y,
+def _to_dmatrix(df: pl.DataFrame) -> DMatrix:
+    return DMatrix(
+        df.select(NOT_FINAL_TEMPORARY_FEATURES),
+        # A Series, because XGBoost converts a DataFrame label through pandas,
+        # which the worker image does not have
+        label=df.select(THE_ONLY_TARGET).to_series(),
         feature_names=NOT_FINAL_TEMPORARY_FEATURES,
         enable_categorical=True,
     )
 
-    dtest = DMatrix(
-        test_x,
-        label=test_y,
-        feature_names=NOT_FINAL_TEMPORARY_FEATURES,
-        enable_categorical=True,
-    )
 
+def _latest_month(df: pl.DataFrame) -> date:
+    year, month = (
+        df.filter(pl.col("transaction_year") == pl.col("transaction_year").max())
+        .select(pl.col("transaction_year").max(), pl.col("transaction_month").max())
+        .row(0)
+    )
+    return date(year, month, 1)
+
+
+def train_xgboost_model(
+    df: pl.DataFrame, config: TrainingConfiguration
+) -> list[TrainingReturn]:
     params = {
         "objective": "reg:squarederror",
         "eval_metric": "rmse",
@@ -38,24 +52,57 @@ def train_xgboost_model(df: pl.DataFrame) -> list[TrainingReturn]:
         "seed": 42,
     }
 
-    model = train(
+    split = backtest_split(
+        df,
+        backtest_year=config.backtest_year,
+        validation_fraction=config.validation_fraction,
+        seed=params["seed"],
+    )
+
+    # Fit 1: only for the metrics and the number of rounds
+    dvalidation = _to_dmatrix(split.validation)
+    backtest_model = train(
         params=params,
-        dtrain=dtrain,
+        dtrain=_to_dmatrix(split.fit),
         num_boost_round=1000,
-        evals=[(dtrain, "train"), (dtest, "test")],
+        evals=[(dvalidation, "validation")],
         early_stopping_rounds=50,
         verbose_eval=100,
     )
+    best_rounds = backtest_model.best_iteration + 1
 
-    predictions = model.predict(dtest, iteration_range=(0, model.best_iteration + 1))
-    metrics = evaluate_metric(test_y, predictions)
+    validation_metrics = evaluate_metric(
+        split.validation.select(THE_ONLY_TARGET).to_series(),
+        backtest_model.predict(dvalidation, iteration_range=(0, best_rounds)),
+    )
+    predictions_df = build_predictions_frame(
+        split.test,
+        backtest_model.predict(
+            _to_dmatrix(split.test), iteration_range=(0, best_rounds)
+        ),
+    )
+    predictions_path = DATA_MODEL_DIR / "backtest_predictions.parquet"
+    predictions_df.write_parquet(predictions_path)
+    del backtest_model, dvalidation
+
+    # Fit 2: the model that is served, trained on all rows
+    model = train(params=params, dtrain=_to_dmatrix(df), num_boost_round=best_rounds)
     model_path = DATA_MODEL_DIR / "xgboost_0.ubj"
     model.save_model(model_path)
+
     return [
         TrainingReturn(
             algorithm=ModelAlgorithm.XGBoost,
-            parameters=params,
-            metrics=metrics,
             model_path=model_path,
+            metrics=validation_metrics,
+            parameters={
+                **params,
+                "num_boost_round": best_rounds,
+                "backtest_year": config.backtest_year,
+                "validation_fraction": config.validation_fraction,
+            },
+            backtest_metrics=backtest_metrics(predictions_df),
+            trained_to_month=_latest_month(df),
+            predictions_path=predictions_path,
         )
     ]

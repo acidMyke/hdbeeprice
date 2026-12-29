@@ -142,6 +142,25 @@
             "title": "Is Authenticated",
             "type": "boolean"
           },
+          "plan": {
+            "default": "free",
+            "enum": [
+              "free",
+              "premium"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "profile_completed": {
+            "default": false,
+            "title": "Profile Completed",
+            "type": "boolean"
+          },
+          "profile_skipped": {
+            "default": false,
+            "title": "Profile Skipped",
+            "type": "boolean"
+          },
           "username": {
             "anyOf": [
               {
@@ -158,6 +177,19 @@
           "is_authenticated"
         ],
         "title": "CheckAuthResponse",
+        "type": "object"
+      },
+      "CreateCheckoutResponse": {
+        "properties": {
+          "checkout_url": {
+            "title": "Checkout Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkout_url"
+        ],
+        "title": "CreateCheckoutResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -206,7 +238,10 @@
       },
       "LookupCategory": {
         "enum": [
-          "test_do_not_use"
+          "test_do_not_use",
+          "household_type",
+          "user_goal",
+          "profile_limit"
         ],
         "title": "LookupCategory",
         "type": "string"
@@ -305,6 +340,193 @@
           "otp"
         ],
         "title": "RegisterVerifyOtpPayload",
+        "type": "object"
+      },
+      "SubscriptionStatusResponse": {
+        "properties": {
+          "cancel_at_period_end": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel At Period End"
+          },
+          "has_subscription": {
+            "title": "Has Subscription",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "past_due",
+                  "canceled",
+                  "incomplete",
+                  "incomplete_expired",
+                  "trialing",
+                  "unpaid",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "has_subscription"
+        ],
+        "title": "SubscriptionStatusResponse",
+        "type": "object"
+      },
+      "UserProfilePayload": {
+        "properties": {
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "household_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Household Type"
+          },
+          "near_school": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Near School"
+          },
+          "preferred_towns": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Preferred Towns",
+            "type": "array"
+          }
+        },
+        "title": "UserProfilePayload",
+        "type": "object"
+      },
+      "UserProfileResponse": {
+        "properties": {
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "household_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Household Type"
+          },
+          "near_school": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Near School"
+          },
+          "preferred_towns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Preferred Towns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preferred_towns"
+        ],
+        "title": "UserProfileResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -753,6 +975,122 @@
         "summary": "List Lookup Values",
         "tags": [
           "Lookup"
+        ]
+      }
+    },
+    "/api/subscription/checkout": {
+      "post": {
+        "operationId": "create_checkout_api_subscription_checkout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCheckoutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create Checkout",
+        "tags": [
+          "Subscription"
+        ]
+      }
+    },
+    "/api/subscription/status": {
+      "get": {
+        "operationId": "subscription_status_api_subscription_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Subscription Status",
+        "tags": [
+          "Subscription"
+        ]
+      }
+    },
+    "/api/user/profile": {
+      "get": {
+        "operationId": "read_profile_api_user_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Profile",
+        "tags": [
+          "User"
+        ]
+      },
+      "put": {
+        "operationId": "update_profile_api_user_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserProfilePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Profile",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/api/user/profile/skip": {
+      "post": {
+        "operationId": "skip_profile_api_user_profile_skip_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Skip Profile",
+        "tags": [
+          "User"
         ]
       }
     }

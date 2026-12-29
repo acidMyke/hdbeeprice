@@ -8,6 +8,9 @@ from application.core.models import IdMixin, TimestampMixin
 
 class LookupCategory(StrEnum):
     TEST_DO_NOT_USE = "test_do_not_use"
+    HOUSEHOLD_TYPE = "household_type"
+    USER_GOAL = "user_goal"
+    PROFILE_LIMIT = "profile_limit"
 
 
 class LookupValue(IdMixin, TimestampMixin, table=True):

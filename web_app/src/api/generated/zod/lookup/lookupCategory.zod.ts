@@ -6,7 +6,12 @@
  */
 import * as zod from 'zod/mini';
 
-export const LookupCategory = /*#__PURE__*/ zod.enum(['test_do_not_use']);
+export const LookupCategory = /*#__PURE__*/ zod.enum([
+  'test_do_not_use',
+  'household_type',
+  'user_goal',
+  'profile_limit',
+]);
 
 export type LookupCategory = zod.input<typeof LookupCategory>;
 export type LookupCategoryOutput = zod.output<typeof LookupCategory>;

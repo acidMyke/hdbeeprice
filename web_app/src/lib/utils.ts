@@ -13,3 +13,7 @@ export function isComponentType(value: unknown): value is ComponentType<any> {
 
   return false;
 }
+
+export const formatDollars = (amount: number) => `$${amount.toLocaleString('en-SG')}`;
+
+export const toTitleCase = (text: string) => text.toLowerCase().replace(/(^|[\s/-])\w/g, match => match.toUpperCase());

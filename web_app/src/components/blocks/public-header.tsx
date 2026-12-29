@@ -1,10 +1,19 @@
-import { IconLogout } from '@tabler/icons-react';
+import { IconChevronDown, IconLogout } from '@tabler/icons-react';
 import { Link, useRouter } from '@tanstack/react-router';
 
 import { invalidateGetAuthApiAuthMe, usePostAuthApiAuthLogout } from '@/api/generated/client';
 import { Logo } from '@/components/blocks/logo';
 import { Button } from '@/components/ui/button';
-import { NAVIGATIONS, PUBLIC_AUTH_NAVIGATIONS } from '@/lib/constants';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { APP_ACCOUNT_NAVIGATIONS, NAVIGATIONS, PUBLIC_AUTH_NAVIGATIONS } from '@/lib/constants';
 import { queryClient } from '@/lib/query';
 
 type PublicHeaderProps = {
@@ -57,16 +66,27 @@ export function PublicHeader({ isAuthenticated, username, email }: PublicHeaderP
               showHeader && (!requireAuth || isAuthenticated) && <NavLink key={to} to={to} label={label} />,
           )}
           {isAuthenticated ? (
-            <div className='flex items-center gap-4'>
-              <div className='flex flex-col items-end leading-tight'>
-                <span className='text-sm font-medium'>{username}</span>
-                <span className='text-xs text-muted-foreground'>{email}</span>
-              </div>
-              <Button variant='ghost' size='sm' onClick={handleLogout} disabled={logout.isPending}>
-                <IconLogout className='size-4' />
-                Logout
-              </Button>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant='ghost' size='sm' aria-label='Account menu' />}>
+                <span className='max-w-40 truncate'>{username ?? email ?? 'Account'}</span>
+                <IconChevronDown data-icon='inline-end' />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end' className='w-56'>
+                <DropdownMenuGroup>
+                  {email && <DropdownMenuLabel className='truncate'>{email}</DropdownMenuLabel>}
+                  {APP_ACCOUNT_NAVIGATIONS.map(({ label, to }) => (
+                    <DropdownMenuItem key={to} render={<Link to={to} />}>
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} disabled={logout.isPending}>
+                  <IconLogout />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             PUBLIC_AUTH_NAVIGATIONS.map(({ label, to }) => <NavLink key={to} to={to} label={label} />)
           )}
