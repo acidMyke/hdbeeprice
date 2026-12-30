@@ -144,6 +144,10 @@ def worker_callback_status(
 
 @router.post(WORKER_CALLBACK_CLAIMJOB_PATH)
 def worker_callback_claim_job(session: DatabaseSession, machine: WorkerMachineDep):
+    session.refresh(machine, with_for_update=True)
+    if machine.suicide_at is not None:
+        return Response(status_code=204)
+
     job = session.exec(
         select(WorkerJob)
         .where(WorkerJob.completed_at == None)
@@ -153,6 +157,10 @@ def worker_callback_claim_job(session: DatabaseSession, machine: WorkerMachineDe
     ).first()
 
     if job is None:
+        # The worker exits when there are no more jobs
+        machine.suicide_at = datetime.now(UTC)
+        session.add(machine)
+        session.commit()
         return Response(status_code=204)
 
     job.status = WorkerJobStatus.PROCESSING
