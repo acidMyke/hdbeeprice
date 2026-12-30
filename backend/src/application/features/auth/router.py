@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Response, status
 from sqlmodel import select
 
+from application.core.api_error import ApiError, ApiErrorCode, api_error_responses
 from application.core.database import DatabaseSession
 from application.features.auth.deps import (
     RegistrationToken,
@@ -41,7 +42,11 @@ from application.features.users.service import (
 router = APIRouter()
 
 
-@router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/register",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=api_error_responses(status.HTTP_409_CONFLICT),
+)
 def register_user(
     db: DatabaseSession,
     payload: RegisterPayload,
@@ -51,9 +56,11 @@ def register_user(
     if user_emails:
         user = user_emails[0].user
         if user.is_verified:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Email is already registered",
+            raise ApiError(
+                status.HTTP_409_CONFLICT,
+                ApiErrorCode.EMAIL_TAKEN,
+                "Email is already registered",
+                "email",
             )
     else:
         user = create_user(db, payload)
@@ -74,7 +81,15 @@ def register_user(
     )
 
 
-@router.post("/register/verify-otp", response_model=RegisterResponse)
+@router.post(
+    "/register/verify-otp",
+    response_model=RegisterResponse,
+    responses=api_error_responses(
+        status.HTTP_400_BAD_REQUEST,
+        status.HTTP_401_UNAUTHORIZED,
+        status.HTTP_404_NOT_FOUND,
+    ),
+)
 def register_verify_otp_user(
     db: DatabaseSession,
     payload: RegisterVerifyOtpPayload,
@@ -83,15 +98,18 @@ def register_verify_otp_user(
 ) -> RegisterResponse:
     user = db.get(User, registration_token.user_id)
     if not user or user.deleted_at is not None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND,
+            ApiErrorCode.USER_NOT_FOUND,
+            "This account no longer exists. Please register again.",
         )
 
     if not verify_user_otp(db, user.id, payload.otp):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired OTP",
+        raise ApiError(
+            status.HTTP_400_BAD_REQUEST,
+            ApiErrorCode.INVALID_OTP,
+            "Invalid or expired OTP",
+            "otp",
         )
 
     user.is_verified = True
@@ -119,7 +137,11 @@ def register_verify_otp_user(
     )
 
 
-@router.post("/login", response_model=LoginResponse)
+@router.post(
+    "/login",
+    response_model=LoginResponse,
+    responses=api_error_responses(status.HTTP_401_UNAUTHORIZED),
+)
 def login_user(
     db: DatabaseSession,
     payload: LoginPayload,
@@ -127,9 +149,10 @@ def login_user(
 ) -> LoginResponse:
     user = authenticate_user(db, str(payload.email), payload.password)
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
+        raise ApiError(
+            status.HTTP_401_UNAUTHORIZED,
+            ApiErrorCode.INVALID_CREDENTIALS,
+            "Invalid email or password",
         )
 
     if not user.is_verified:
