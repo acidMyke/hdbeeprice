@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FieldError, FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppForm } from '@/hooks/form';
+import { getApiErrorMessage } from '@/lib/api-error';
 import { queryClient } from '@/lib/query';
 import { isTown, TOWN_OPTIONS } from '@/lib/towns';
 import { formatDollars } from '@/lib/utils';
@@ -115,7 +116,7 @@ function LoadedProfileForm({
         await invalidateGetAuthApiAuthMe(queryClient);
       } catch (error) {
         console.error(error);
-        toast.error('Could not save your answers. Please try again.');
+        toast.error('Could not save your answers', { description: getApiErrorMessage(error) });
         return;
       }
       toast.success('Your preferences are saved');

@@ -7,6 +7,7 @@ import {
   usePostAdminAuthApiAdminAuthLoginVerifyOtp,
 } from '@/api/generated/client';
 import { AdminLoginPayload, AdminVerifyOtpPayload } from '@/api/generated/zod';
+import { setApiFieldErrors } from '@/components/fields/form-error';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
 import { queryClient } from '@/lib/query';
@@ -34,16 +35,13 @@ function StepZeroForm({ nextStep }: AdminLoginSubFormProps) {
       onSuccess: async () => {
         await nextStep();
       },
-      onError: error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
     validators: { onChange: AdminLoginPayload },
-    onSubmit: ({ value }) => loginMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      loginMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
 
   return (
@@ -62,6 +60,7 @@ function StepZeroForm({ nextStep }: AdminLoginSubFormProps) {
               name='password'
               children={field => <field.TextField label='Password' type='password' autoComplete='current-password' />}
             />
+            <form.FormError error={loginMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Signing in...'>
               Sign in
             </form.SubmitButton>
@@ -85,16 +84,13 @@ function StepOneForm({ nextStep }: AdminLoginSubFormProps) {
         await invalidateGetAdminAuthApiAdminAuthMe(queryClient);
         await nextStep();
       },
-      onError: async error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { otp: '' },
     validators: { onChange: AdminVerifyOtpPayload },
-    onSubmit: ({ value }) => otpMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      otpMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
 
   return (
@@ -106,6 +102,7 @@ function StepOneForm({ nextStep }: AdminLoginSubFormProps) {
         <form className='flex flex-col gap-4' action={() => form.handleSubmit()}>
           <form.AppForm>
             <form.AppField name='otp' children={field => <field.OtpField label='Verification code' autoFocus />} />
+            <form.FormError error={otpMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Verifying...'>
               Verify
             </form.SubmitButton>

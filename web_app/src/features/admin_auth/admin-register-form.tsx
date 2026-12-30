@@ -8,6 +8,7 @@ import {
   usePostAdminAuthApiAdminAuthRegisterVerifyOtp,
 } from '@/api/generated/client';
 import { AdminCompleteRegistrationPayload, AdminRegisterPayload, AdminVerifyOtpPayload } from '@/api/generated/zod';
+import { setApiFieldErrors } from '@/components/fields/form-error';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
 import { queryClient } from '@/lib/query';
@@ -35,16 +36,13 @@ function StepZeroForm({ nextStep }: AdminRegisterCommonProps) {
       onSuccess: () => {
         nextStep();
       },
-      onError: error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { email: '', name: '' },
     validators: { onChange: AdminRegisterPayload },
-    onSubmit: ({ value }) => registerMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      registerMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
@@ -64,6 +62,7 @@ function StepZeroForm({ nextStep }: AdminRegisterCommonProps) {
                 <field.TextField label='Email' type='email' placeholder='ab123@uowmail.edu.au' autoComplete='email' />
               )}
             />
+            <form.FormError error={registerMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Sending code...'>
               Send Code
             </form.SubmitButton>
@@ -86,16 +85,13 @@ function StepOneForm({ nextStep }: AdminRegisterCommonProps) {
       onSuccess: () => {
         nextStep();
       },
-      onError: error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { otp: '' },
     validators: { onChange: AdminVerifyOtpPayload },
-    onSubmit: ({ value }) => verifyOtpMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      verifyOtpMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
@@ -106,6 +102,7 @@ function StepOneForm({ nextStep }: AdminRegisterCommonProps) {
         <form action={() => form.handleSubmit()} className='flex flex-col gap-4'>
           <form.AppForm>
             <form.AppField name='otp' children={field => <field.OtpField label='Verification code' autoFocus />} />
+            <form.FormError error={verifyOtpMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Verifying...'>
               Verify
             </form.SubmitButton>
@@ -123,16 +120,13 @@ function StepTwoForm({ nextStep }: AdminRegisterCommonProps) {
         await invalidateGetAdminAuthApiAdminAuthMe(queryClient);
         await nextStep();
       },
-      onError: error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { password: '', confirm_password: '' },
     validators: { onChange: AdminCompleteRegistrationPayload },
-    onSubmit: ({ value }) => completeMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      completeMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
@@ -160,6 +154,7 @@ function StepTwoForm({ nextStep }: AdminRegisterCommonProps) {
                 <field.TextField label='Confirm password' type='password' autoComplete='new-password' />
               )}
             />
+            <form.FormError error={completeMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Creating...'>
               Create account
             </form.SubmitButton>
