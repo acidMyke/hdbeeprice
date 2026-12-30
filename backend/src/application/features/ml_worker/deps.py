@@ -1,11 +1,10 @@
 from typing import Annotated
-from uuid import NIL, UUID
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from application.core.database import DatabaseSession
-from application.core.settings.base import common_settings
 from application.features.ml_worker.models import (
     WorkerJob,
     WorkerMachine,
@@ -48,21 +47,15 @@ def _get_worker_machine_unsafe(
 
     machine = session.get(WorkerMachine, machine_id)
     if not machine:
-        if not common_settings.IS_PROD and machine_id == NIL:
-            return WorkerMachine(id=NIL, hashed_token="")
         raise HTTPException(status_code=404, detail=f"Machine ({machine_id}) not found")
 
     return machine
 
 
 def get_worker_machine(
-    session: DatabaseSession,
     machine: Annotated[WorkerMachine, Depends(_get_worker_machine_unsafe)],
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
 ) -> WorkerMachine:
-    if not common_settings.IS_PROD and machine.id == NIL:
-        return machine
-
     if not verify_worker_token(machine, credentials.credentials):
         raise HTTPException(status_code=401, detail="Invalid worker credentials")
 
