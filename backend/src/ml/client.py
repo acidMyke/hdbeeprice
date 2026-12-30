@@ -73,12 +73,14 @@ class AppServerCallbackClient(BaseHTTPClient):
         status: WorkerJobStatus,
         *,
         error: Exception | None = None,
+        logs: str | None = None,
     ):
         path = WORKER_CALLBACK_STATUS_PATH.format(job_id=job_id, status=status)
         if error:
             payload = StatusPayload.from_exception(error)
         else:
             payload = StatusPayload()
+        payload.logs = logs
 
         res = await self.post(path, json=payload.model_dump(mode="json"))
         res.raise_for_status()

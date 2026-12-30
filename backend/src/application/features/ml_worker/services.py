@@ -78,6 +78,7 @@ def _get_active_machine(session: Session) -> WorkerMachine | None:
         .where(WorkerMachine.suicide_at == None)
         .where(WorkerMachine.last_heartbeat > _get_oldest_valid_heartbeat())
         .order_by(desc(WorkerMachine.last_heartbeat))
+        .with_for_update()
     )
     return session.exec(stmt).first()
 

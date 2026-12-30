@@ -1,3 +1,4 @@
+import logging
 import os
 from asyncio import run
 from dataclasses import dataclass
@@ -9,6 +10,9 @@ from application.core.settings.storage import storage_settings
 from application.core.settings.worker import worker_settings
 from application.features.ml_worker.slim_models import WorkerJobStatus
 from ml.client import AppServerCallbackClient
+from ml.job_logs import job_log_handler, setup_logging
+
+logger = logging.getLogger(__name__)
 
 HEARTBEAT_INTERVAL_SECONDS = 3 * 60
 
@@ -31,10 +35,15 @@ async def send_heartbeat(current: CurrentJob):
             return
 
         error = TimeoutError(f"Job ({job_id}) ran longer than {limit} minutes")
-        print(f"{error}, stopping the worker", flush=True)
+        logger.error("%s, stopping the worker", error)
         try:
             if isinstance(job_id, UUID):
-                await client.post_status(job_id, WorkerJobStatus.FAILED, error=error)
+                await client.post_status(
+                    job_id,
+                    WorkerJobStatus.FAILED,
+                    error=error,
+                    logs=job_log_handler.get_text(),
+                )
         finally:
             os._exit(1)
 
@@ -43,8 +52,8 @@ def heart(stop: Event, current: CurrentJob):
     while not stop.is_set():
         try:
             run(send_heartbeat(current))
-        except Exception:  # noqa: BLE001
-            print("Heartbeat failed")
+        except Exception:
+            logger.warning("Heartbeat failed", exc_info=True)
         stop.wait(HEARTBEAT_INTERVAL_SECONDS)
 
 
@@ -54,10 +63,18 @@ async def process_jobs(client: AppServerCallbackClient, current: CurrentJob):
         job_det = await client.claim_job()
 
         if job_det is None:
+            logger.info("No more jobs")
             break
 
         current.started_at = monotonic()
         current.id = job_det.id
+        job_log_handler.clear()
+        logger.info(
+            "Started %s job %s with configuration %s",
+            job_det.job_type,
+            job_det.id,
+            job_det.configuration,
+        )
         try:
             if job_det.job_type == "ingest":
                 from ml.ingest.main import run_ingest
@@ -70,11 +87,25 @@ async def process_jobs(client: AppServerCallbackClient, current: CurrentJob):
             else:
                 raise NotImplementedError()
 
-            await client.post_status(job_det.id, WorkerJobStatus.SUCCEEDED)
-        except Exception as error:  # noqa: BLE001
-            await client.post_status(job_det.id, WorkerJobStatus.FAILED, error=error)
+            logger.info("Finished in %.1fs", monotonic() - current.started_at)
+            await client.post_status(
+                job_det.id,
+                WorkerJobStatus.SUCCEEDED,
+                logs=job_log_handler.get_text(),
+            )
+        except Exception as error:
+            logger.exception("Failed after %.1fs", monotonic() - current.started_at)
+            await client.post_status(
+                job_det.id,
+                WorkerJobStatus.FAILED,
+                error=error,
+                logs=job_log_handler.get_text(),
+            )
         except:  # noqa: E722
-            await client.post_status(job_det.id, WorkerJobStatus.FAILED)
+            logger.warning("Interrupted")
+            await client.post_status(
+                job_det.id, WorkerJobStatus.FAILED, logs=job_log_handler.get_text()
+            )
         finally:
             current.id = None
 
@@ -85,6 +116,7 @@ async def async_main(current: CurrentJob):
 
 
 def main():
+    setup_logging()
     stop = Event()
     current = CurrentJob()
     Thread(target=heart, args=(stop, current), name="heartbeat", daemon=True).start()

@@ -1,3 +1,4 @@
+import logging
 from asyncio import Task, TaskGroup
 from typing import Any
 
@@ -26,6 +27,8 @@ from ml.ingest.mrt_exits import ingest_mrt_exits
 from ml.ingest.mrt_stage import ingest_mrt_stages
 from ml.ingest.poi import ingest_poi
 
+logger = logging.getLogger(__name__)
+
 
 async def register_when_ready(
     param: IngestParameters,
@@ -38,9 +41,12 @@ async def register_when_ready(
         return
 
     artifect = await upload_artifect(store, job, get_path_by_source(source))
-    await param.callback_client.register_ml_data(
+    res = await param.callback_client.register_ml_data(
         job.id,
         RegisterMlDataPayload(source=source, artifect=artifect),
+    )
+    logger.info(
+        "%s: registered, %d rows imported to the database", source, res.num_row_imported
     )
 
 

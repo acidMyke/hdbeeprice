@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from typing import Literal
 
 import polars as pl
@@ -17,6 +18,8 @@ from ml.ingest.core import (
     save_dataframe_as_parquet,
 )
 from ml.ingest.plexp import norm_block, norm_street
+
+logger = logging.getLogger(__name__)
 
 HDB_BLOCK_CACHE_FILE = DATA_RAW_DIR / "hdb_blocks.json"
 
@@ -111,6 +114,13 @@ async def _geocode_unverified_blocks(
         for (block, street), result in zip(missing_targets, fetched):
             if result is not None:
                 cache[_block_street(block, street)] = result
+
+        logger.info(
+            "%s: found %d of %d missing blocks on OneMap",
+            HDB_SOURCE_SPEC.id,
+            sum(result is not None for result in fetched),
+            len(missing_targets),
+        )
 
         _write_block_cache(cache)
 
