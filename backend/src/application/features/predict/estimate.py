@@ -1,8 +1,12 @@
+import logging
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
+import polars as pl
+import xgboost as xgb
 from fastapi import status
 from sqlmodel import Session
 
@@ -15,7 +19,12 @@ from application.features.ml_data.service import (
     get_hdb_block_by_postal_code,
     get_resale_limits,
 )
-from application.features.ml_model.singleton import LoadedModel
+from application.features.ml_model.loader import ModelUnavailableError
+from application.features.ml_model.singleton import (
+    LoadedModel,
+    ModelInfo,
+    ModelRegistry,
+)
 from application.features.predict.models import (
     EstimateRequest,
     EstimateWarning,
@@ -25,10 +34,24 @@ from application.features.predict.models import (
     ResolvedInputs,
 )
 
+logger = logging.getLogger(__name__)
+
+SINGAPORE = ZoneInfo("Asia/Singapore")
 LEASE_YEARS = 99
 # Only the start year is known. HDB counts from the start month, which is June on average
 LEASE_START_MONTH_OFFSET = 6
 PRICE_STEP = 1000
+# Same as flat_type_to_room_count_expr in ml.ingest.plexp, which cannot be imported here
+DEFAULT_ROOM_COUNT = 4
+ROOM_COUNTS = {
+    "1 ROOM": 1,
+    "2 ROOM": 2,
+    "3 ROOM": 3,
+    "4 ROOM": 4,
+    "5 ROOM": 5,
+    "EXECUTIVE": 5,
+    "MULTI-GENERATION": 6,
+}
 
 _STOREY_RANGE_PATTERN = re.compile(r"(\d+)\s+TO\s+(\d+)")
 
@@ -76,7 +99,7 @@ class ResolvedEstimate:
     warnings: list[EstimateWarning]
 
 
-def resolve_inputs(
+def _resolve_inputs(
     ml_db: Session, model: LoadedModel, payload: EstimateRequest
 ) -> ResolvedEstimate:
     categories = model.model_info.categories
@@ -218,3 +241,89 @@ def resolve_inputs(
         lease_commence_year_source=lease_year_source,
     )
     return ResolvedEstimate(block, inputs, warnings)
+
+
+@dataclass(frozen=True)
+class Estimate:
+    price: int
+    price_per_sqm: int
+    remaining_lease_years: float
+    valuation_month: date
+    resolved: ResolvedEstimate
+    model_info: ModelInfo
+
+
+def estimate(
+    session: Session,
+    registry: ModelRegistry,
+    inputs: EstimateRequest,
+    as_of: date | None = None,
+) -> Estimate:
+    model = registry.current
+    if model is None:
+        raise ModelUnavailableError("No model is loaded")
+
+    month = (as_of or datetime.now(SINGAPORE).date()).replace(day=1)
+    resolved = _resolve_inputs(session, model, inputs)
+    block, flat = resolved.block, resolved.inputs
+    remaining_lease_years = calculate_remaining_lease_years(
+        flat.lease_commence_year, month
+    )
+
+    row = pl.DataFrame(
+        {
+            "hdb_id": block.id,
+            "transaction_month": month.month,
+            "transaction_year": month.year,
+            "transaction_quarter": (month.month - 1) // 3 + 1,
+            "town": block.town,
+            "flat_type": flat.flat_type,
+            "flat_model": flat.flat_model,
+            "storey_mid": parse_storey_range(flat.storey_range).middle,
+            "floor_area_sqm": flat.floor_area_sqm,
+            "floor_area_per_room": flat.floor_area_sqm
+            / ROOM_COUNTS.get(flat.flat_type, DEFAULT_ROOM_COUNT),
+            "lease_commence_year": flat.lease_commence_year,
+            "remaining_lease_years": remaining_lease_years,
+        }
+    )
+    empty_for_all_blocks: set[str] = set()
+    for reference in model.references:
+        frame, keys = reference.frame, reference.join_keys
+        known = [name for name in row.columns if name not in keys]
+        row = row.join(frame.drop(known, strict=False), on=keys, how="left")
+        empty_for_all_blocks.update(
+            name for name in frame.columns if frame[name].null_count() == frame.height
+        )
+
+    features = model.model_info.features
+    row = row.select(features).with_columns(
+        pl.col(name).cast(pl.Enum(values))
+        for name, values in model.model_info.categories.items()
+    )
+
+    # The distance to a line that is not open yet is empty for all blocks, also in training
+    empty = [
+        name
+        for name in features
+        if row[name].null_count() and name not in empty_for_all_blocks
+    ]
+    if empty:
+        logger.warning("Block %s has empty features: %s", block.id, ", ".join(empty))
+        raise ApiError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ApiErrorCode.BLOCK_NOT_SUPPORTED,
+            "We cannot estimate prices for this block yet",
+            "postal_code",
+        )
+
+    matrix = xgb.DMatrix(row, feature_names=features, enable_categorical=True)
+    price = round_price(float(model.actual_model.predict(matrix)[0]))
+    return Estimate(
+        price=price,
+        price_per_sqm=calculate_price_per_sqm(price, flat.floor_area_sqm),
+        remaining_lease_years=remaining_lease_years,
+        valuation_month=month,
+        resolved=resolved,
+        model_info=model.model_info,
+    )
