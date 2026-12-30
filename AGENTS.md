@@ -208,6 +208,7 @@ It creates the database and the `postgis` extension when missing, then uses Alem
   - Hold `heavy_work_lock` (`core/heavy_work.py`) for work that needs a lot of memory. It works within one process only: do not add uvicorn workers.
   - Stream files in batches (`pyarrow.parquet.ParquetFile.iter_batches`) instead of reading them whole.
   - Tasks are lost on a restart. Save their status in the database, and mark unfinished ones as failed in `lifespan.py` instead of starting them again.
+- **Errors that a page has to handle**: raise `ApiError` (`core/api_error.py`) with an `ApiErrorCode`, and the request `field` when the user can correct one. Declare the status codes with `responses=api_error_responses(...)`, so that the generated client knows the body: `{"detail": {"code", "message", "field"}}`. Validation errors keep the body of FastAPI.
 - **Pydantic schemas** (request/response bodies) live alongside the models; base "table-less" models are plain `SQLModel` classes, table models set `table=True`.
 - **Security** (`core/security.py`): argon2 for password hashing, HMAC-SHA256 for OTP codes, PyJWT for ephemeral tokens and short verification flows, opaque random `secrets.token_urlsafe` session tokens stored in httpOnly, `secure`, `samesite="lax"` cookies. Do not leak secrets to logs.
 - **Email** (`core/mailer.py`): sends through `src/mailjet_send_client/`, or SMTP to Mailpit when Mailjet is unconfigured. Regenerate the client (`uv run genpyclient`) instead of hand-editing it.
@@ -293,7 +294,7 @@ The app uses a **composition layer** over TanStack Form, so routes never wire in
 - `src/hooks/form-context.ts` — `createFormHookContexts()` (exports `fieldContext`, `formContext`, `useFieldContext`, `useFormContext`). It is a separate module on purpose: field components consume `useFieldContext` without creating an import cycle with `form.ts`.
 - `src/hooks/form.ts` — `createFormHook(...)` exporting `useAppForm` (plus `withForm`, `withFieldGroup`, `useTypedAppFormContext`, `extendForm`) and re-exporting the contexts. Registered components:
   - `fieldComponents`: `TextField`, `TextareaField`, `NumberField`, `SelectField`, `CheckboxField`, `SwitchField`, `OtpField`, `RadioGroupField`, `CheckboxGroupField`, `ChipsField`, `LookupSelectField`, `LookupRadioGroupField`, `LookupCheckboxGroupField`, `LookupChipsField`
-  - `formComponents`: `SubmitButton`
+  - `formComponents`: `SubmitButton`, `FormError`
 - `src/components/fields/` — the pre-bound components. Each one reads `useFieldContext<T>()`, wraps a shadcn `Field` (label, optional description, error) around an `@/components/ui` control, binds `value`/`onChange` (or `checked`/`onCheckedChange`) and `onBlur`, and renders `FieldError` once the field is touched. `field-errors.tsx` holds the shared `useFieldErrorState` (reactive through `useSelector(field.store, ...)`) and `toErrorMessages`, which normalizes string/`{ message }`/`Error` errors into what `FieldError` expects.
 
 Expected field value types:
@@ -339,6 +340,12 @@ const form = useAppForm({
 ```
 
 Form components (e.g. `SubmitButton`) read the form context from `<form.AppForm>` — rendering `<form.SubmitButton>` outside that wrapper throws `` `formContext` only works when within a `formComponent` passed to `createFormHook` ``. `SubmitButton` renders `pendingLabel` (default `Submitting...`) and sets `disabled`/`aria-busy` while the form is submitting.
+
+Errors from the API (`src/lib/api-error.ts` reads all the error bodies):
+
+- Submit with `mutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) })` (`@/components/fields/form-error`), which shows an error under the field it is about.
+- Render `<form.FormError error={mutation.error} />` above the `SubmitButton` for the other errors. Without it they are not shown.
+- Outside of a form, for example in a toast, use `getApiErrorMessage(error)`.
 
 Options from the backend (`/api/lookup/{category}`):
 

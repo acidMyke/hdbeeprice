@@ -3,6 +3,7 @@ import { createFormHook } from '@tanstack/react-form';
 import { CheckboxField } from '@/components/fields/checkbox-field';
 import { CheckboxGroupField } from '@/components/fields/checkbox-group-field';
 import { ChipsField } from '@/components/fields/chips-field';
+import { FormError } from '@/components/fields/form-error';
 import {
   LookupCheckboxGroupField,
   LookupChipsField,
@@ -40,6 +41,7 @@ export const { useAppForm, withForm, withFieldGroup, useTypedAppFormContext, ext
     LookupChipsField,
   },
   formComponents: {
+    FormError,
     SubmitButton,
   },
 });
