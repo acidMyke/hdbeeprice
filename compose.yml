@@ -32,6 +32,7 @@ services:
   postgis:
     image: postgis/postgis:18-3.7
     restart: unless-stopped
+    oom_score_adj: -500
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -75,7 +76,7 @@ services:
       - db
 
   alembic:
-    image: ${$WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
+    image: ${WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
     command: alembic upgrade head
     restart: no
     env_file:
@@ -93,8 +94,11 @@ services:
       - db
 
   webapi:
-    image: ${$WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
+    image: ${WEB_IMAGE:-ghcr.io/acidmyke/hdbeeprice/web:latest}
     restart: unless-stopped
+    mem_limit: 700m
+    memswap_limit: 1200m
+    oom_score_adj: 500
     env_file:
       - .env.webapi
       - .env.ci
@@ -104,6 +108,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_HOST: postgis
       POSTGRES_PORT: 5432
+      SQL_ECHO: "false"
+      # Keep memory low, the server has 1 vCPU and 1 GB of RAM
+      POLARS_MAX_THREADS: 1
+      OMP_NUM_THREADS: 1
+      MALLOC_ARENA_MAX: 2
     volumes:
       - ./data:/app/data
     depends_on:
@@ -121,6 +130,12 @@ services:
       - "traefik.http.routers.webapi.entrypoints=websecure"
       - "traefik.http.routers.webapi.tls.certresolver=acidmyke"
       - "traefik.http.services.webapi.loadbalancer.server.port=8080"
+      # Each password check needs 64 MB: at most 3 of these requests at the same time
+      - "traefik.http.routers.webapi-auth.rule=(${WEBAPI_RULE:?}) && (PathPrefix(`/api/auth/login`) || PathPrefix(`/api/auth/register`) || PathPrefix(`/api/admin/auth/login`) || PathPrefix(`/api/admin/auth/register`))"
+      - "traefik.http.routers.webapi-auth.entrypoints=websecure"
+      - "traefik.http.routers.webapi-auth.tls.certresolver=acidmyke"
+      - "traefik.http.routers.webapi-auth.middlewares=auth-inflight"
+      - "traefik.http.middlewares.auth-inflight.inflightreq.amount=3"
 
 networks:
   proxy:

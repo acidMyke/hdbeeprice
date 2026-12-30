@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 
 import { usePostAuthApiAuthRegister, useSetGetAuthApiAuthMeQueryData } from '@/api/generated/client';
 import { RegisterPayload } from '@/api/generated/zod/auth';
+import { setApiFieldErrors } from '@/components/fields/form-error';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
 
@@ -19,16 +20,13 @@ export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormPr
         setCheckAuthData({ is_authenticated: false, ephemeral_purpose: 'registration', email });
         await navigateToVerifyOtp?.();
       },
-      onError: async error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '', confirm_password: '' },
     validators: { onChange: RegisterPayload },
-    onSubmit: ({ value }) => registerMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      registerMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
@@ -71,6 +69,7 @@ export function PublicRegisterForm({ navigateToVerifyOtp }: PublicRegisterFormPr
                 <field.TextField label='Confirm password' type='password' autoComplete='new-password' />
               )}
             />
+            <form.FormError error={registerMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Sending code...'>
               Continue
             </form.SubmitButton>

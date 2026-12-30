@@ -3,7 +3,7 @@ from uuid import UUID
 
 from geoalchemy2 import Geography, Geometry
 from pydantic import AwareDatetime
-from sqlalchemy import BigInteger, Index
+from sqlalchemy import BigInteger, Column, Index, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -14,9 +14,11 @@ from application.core.models import (
     SpatialElement,
     TimestampMixin,
 )
+from application.features.ml_data.slim_models import IngestStatus
 from application.features.ml_worker.models import WorkerJobArtifect
 
 
+# The latest successful ingest of each source, MlDataIngest has every run
 class SourceState(IdMixin, TimestampMixin, table=True):
     source: str = Field(max_length=64, nullable=False, unique=True, index=True)
 
@@ -62,7 +64,15 @@ class GetPoisResponse(SQLModel):
 class MlDataIngest(IdMixin, TimestampMixin, table=True):
     source: str = Field(max_length=64, nullable=False, index=True)
 
+    status: IngestStatus = Field(
+        default=IngestStatus.PENDING,
+        sa_column=Column(String(20), nullable=False, index=True),
+    )
+    error_msg: str | None = Field(default=None)
+
     row_count: int = Field(nullable=False)
+    # Null for sources that are not loaded into the ML database
+    num_row_imported: int | None = Field(default=None)
 
     artifect_id: UUID = Field(foreign_key="workerjobartifect.id")
     job_id: UUID = Field(foreign_key="workerjob.id")

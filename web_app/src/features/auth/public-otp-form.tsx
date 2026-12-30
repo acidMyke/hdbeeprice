@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 
 import { usePostAuthApiAuthRegisterVerifyOtp, useSetGetAuthApiAuthMeQueryData } from '@/api/generated/client';
 import { RegisterVerifyOtpPayload } from '@/api/generated/zod';
+import { setApiFieldErrors } from '@/components/fields/form-error';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
 
@@ -19,16 +20,13 @@ export function PublicOtpForm({ email, navigateToOnboarding }: PublicOtpFormProp
         setCheckAuthData({ is_authenticated: res.is_success, email: res.email, username: res.username });
         await navigateToOnboarding();
       },
-      onError: async error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { otp: '' },
     validators: { onChange: RegisterVerifyOtpPayload },
-    onSubmit: ({ value }) => verifyOtpMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      verifyOtpMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
 
   return (
@@ -43,6 +41,7 @@ export function PublicOtpForm({ email, navigateToOnboarding }: PublicOtpFormProp
         <form className='flex flex-col gap-4' action={() => form.handleSubmit()}>
           <form.AppForm>
             <form.AppField name='otp' children={field => <field.OtpField label='Verification code' autoFocus />} />
+            <form.FormError error={verifyOtpMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Verifying...'>
               Verify email
             </form.SubmitButton>

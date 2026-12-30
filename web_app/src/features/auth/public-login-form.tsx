@@ -9,6 +9,7 @@ import {
   useSetGetAuthApiAuthMeQueryData,
 } from '@/api/generated/client';
 import { LoginPayload } from '@/api/generated/zod/auth';
+import { setApiFieldErrors } from '@/components/fields/form-error';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useAppForm } from '@/hooks/form';
 import { queryClient } from '@/lib/query';
@@ -41,16 +42,13 @@ export function PublicLoginForm({ navigateToHome, navigateToOnboarding, navigate
           await (showOnboarding ? navigateToOnboarding : navigateToHome)?.();
         }
       },
-      onError: async error => {
-        console.error(error);
-        // TODO: Handle error
-      },
     },
   });
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
     validators: { onChange: LoginPayload },
-    onSubmit: ({ value }) => loginMutation.mutate({ data: value }),
+    onSubmit: ({ value, formApi }) =>
+      loginMutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) }),
   });
   return (
     <Card className='mx-auto w-full max-w-sm'>
@@ -68,6 +66,7 @@ export function PublicLoginForm({ navigateToHome, navigateToOnboarding, navigate
               name='password'
               children={field => <field.TextField label='Password' type='password' autoComplete='current-password' />}
             />
+            <form.FormError error={loginMutation.error} />
             <form.SubmitButton className='w-full' pendingLabel='Signing in...'>
               Sign in
             </form.SubmitButton>

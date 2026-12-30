@@ -1,9 +1,11 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from fastapi import status
 from sqlalchemy import func
 from sqlmodel import Session, desc, select
 
+from application.core.api_error import ApiError, ApiErrorCode
 from application.features.lookup.models import LookupCategory
 from application.features.lookup.seed import (
     MAX_BUDGET,
@@ -98,10 +100,6 @@ def is_profile_skipped(user: User) -> bool:
     )
 
 
-class InvalidProfileError(ValueError):
-    pass
-
-
 def check_profile_limits(db: Session, payload: UserProfilePayload) -> None:
     limits = {
         setting.code: int(setting.label)
@@ -110,13 +108,22 @@ def check_profile_limits(db: Session, payload: UserProfilePayload) -> None:
 
     max_towns = limits[MAX_PREFERRED_TOWNS]
     if len(payload.preferred_towns) > max_towns:
-        raise InvalidProfileError(f"Pick at most {max_towns} preferred towns")
+        raise ApiError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ApiErrorCode.TOO_MANY_TOWNS,
+            f"Pick at most {max_towns} preferred towns",
+            "preferred_towns",
+        )
 
     min_budget, max_budget = limits[MIN_BUDGET], limits[MAX_BUDGET]
-    for budget in (payload.budget_min, payload.budget_max):
+    budgets = {"budget_min": payload.budget_min, "budget_max": payload.budget_max}
+    for field, budget in budgets.items():
         if budget is not None and not min_budget <= budget <= max_budget:
-            raise InvalidProfileError(
-                f"Budget must be between {min_budget} and {max_budget}"
+            raise ApiError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                ApiErrorCode.BUDGET_OUT_OF_RANGE,
+                f"Budget must be between ${min_budget:,} and ${max_budget:,}",
+                field,
             )
 
 
@@ -141,7 +148,12 @@ def save_user_profile(
     for field, pair in codes.items():
         is_unchanged = profile and getattr(profile, field) == values[field]
         if not is_unchanged and not is_active[pair]:
-            raise InvalidProfileError(f"Unknown {field}")
+            raise ApiError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                ApiErrorCode.VALUE_NOT_SUPPORTED,
+                "This option is not available, please pick another one",
+                field,
+            )
 
     if profile:
         profile.sqlmodel_update(values)

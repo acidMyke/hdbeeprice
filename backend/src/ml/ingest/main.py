@@ -1,11 +1,17 @@
 import logging
-from asyncio import Task, TaskGroup
+from asyncio import Task, TaskGroup, sleep, timeout
 from typing import Any
+from uuid import UUID
 
+import pyarrow.parquet as pq
+from httpx2 import HTTPStatusError, TransportError
 from obstore.store import ObjectStore
 
 from application.core.datafetcher import DataGovClient, OneMapClient
-from application.features.ml_data.slim_models import RegisterMlDataPayload
+from application.features.ml_data.slim_models import (
+    IngestStatus,
+    RegisterMlDataPayload,
+)
 from application.features.ml_worker.slim_models import (
     ClaimJobResponse,
     IngestingConfiguration,
@@ -29,6 +35,36 @@ from ml.ingest.poi import ingest_poi
 
 logger = logging.getLogger(__name__)
 
+IMPORT_POLL_INTERVAL_SECONDS = 30
+IMPORT_TIMEOUT_SECONDS = 30 * 60
+
+
+async def wait_for_imports(client: AppServerCallbackClient, job_id: UUID):
+    """The app server imports the registered files in the background, one at a time."""
+    async with timeout(IMPORT_TIMEOUT_SECONDS):
+        while True:
+            try:
+                ingests = await client.get_ml_data_statuses(job_id)
+            except TransportError:
+                ingests = None  # The app server may be restarting
+            except HTTPStatusError as error:
+                if error.response.status_code < 500:
+                    raise
+                ingests = None
+
+            if ingests is not None and all(
+                i.status in (IngestStatus.SUCCEEDED, IngestStatus.FAILED)
+                for i in ingests
+            ):
+                break
+            await sleep(IMPORT_POLL_INTERVAL_SECONDS)
+
+    failed = [
+        f"{i.source}: {i.error_msg}" for i in ingests if i.status == IngestStatus.FAILED
+    ]
+    if failed:
+        raise RuntimeError("Import failed for " + "; ".join(failed))
+
 
 async def register_when_ready(
     param: IngestParameters,
@@ -40,14 +76,18 @@ async def register_when_ready(
     if not param.should_register(source):
         return
 
-    artifect = await upload_artifect(store, job, get_path_by_source(source))
+    path = get_path_by_source(source)
+    row_count = pq.read_metadata(path).num_rows
+    artifect = await upload_artifect(store, job, path)
     res = await param.callback_client.register_ml_data(
         job.id,
-        RegisterMlDataPayload(source=source, artifect=artifect),
+        RegisterMlDataPayload(
+            source=source,
+            artifect=artifect,
+            row_count=row_count,
+        ),
     )
-    logger.info(
-        "%s: registered, %d rows imported to the database", source, res.num_row_imported
-    )
+    logger.info("%s: registered %d rows, import %s", source, row_count, res.status)
 
 
 async def run_ingest(
@@ -103,3 +143,5 @@ async def run_ingest(
                 resale_clean_task,
             ):
                 tg.create_task(register_when_ready(param, store, job, ingest_task))
+
+        await wait_for_imports(callback_client, job.id)

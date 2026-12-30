@@ -202,13 +202,21 @@ It creates the database and the `postgis` extension when missing, then uses Alem
   - `MlIdMixin` / `MlTimestampMixin` / `MlSoftDeleteMixin` are the ML database equivalents.
   - Use `TYPE_CHECKING` imports to avoid circular imports between `users`/`admin` and `auth`/`admin_auth` models.
 - **Database is synchronous**: `core/database.py` uses `create_engine` + `sqlmodel.Session` and injects it via `DatabaseSession` (app DB), `MLDatabaseSession` or `MlAdbcConnectionDep` (ML DB, bulk ingest). `sqlalchemy[asyncio]`/`greenlet` are installed and `database_settings.async_connection_string` exists, but nothing uses an async engine today — do **not** introduce `AsyncSession`/async engine without coordinating, it would break Alembic and the existing services.
+- **Route handlers and dependencies that use the database are plain `def`**, FastAPI then runs them in a threadpool. In an `async def` the sync session blocks the event loop, and with it every other request.
+- **Background tasks** (`BackgroundTasks`, see `ml_data/importer.py` and `ml_model/loader.py`) run inside the API process, and production has 1 GB of RAM for everything:
+  - Write them as plain `def`, for the same reason as the handlers.
+  - Open a new `Session(database_engine)` in the task. The dependencies of the request stay open until the task ends, so do not inject `MlAdbcConnectionDep`, and do not read models after the commit in the handler.
+  - Hold `heavy_work_lock` (`core/heavy_work.py`) for work that needs a lot of memory. It works within one process only: do not add uvicorn workers.
+  - Stream files in batches (`pyarrow.parquet.ParquetFile.iter_batches`) instead of reading them whole.
+  - Tasks are lost on a restart. Save their status in the database, and mark unfinished ones as failed in `lifespan.py` instead of starting them again.
+- **Errors that a page has to handle**: raise `ApiError` (`core/api_error.py`) with an `ApiErrorCode`, and the request `field` when the user can correct one. Declare the status codes with `responses=api_error_responses(...)`, so that the generated client knows the body: `{"detail": {"code", "message", "field"}}`. Validation errors keep the body of FastAPI.
 - **Pydantic schemas** (request/response bodies) live alongside the models; base "table-less" models are plain `SQLModel` classes, table models set `table=True`.
 - **Security** (`core/security.py`): argon2 for password hashing, HMAC-SHA256 for OTP codes, PyJWT for ephemeral tokens and short verification flows, opaque random `secrets.token_urlsafe` session tokens stored in httpOnly, `secure`, `samesite="lax"` cookies. Do not leak secrets to logs.
 - **Email** (`core/mailer.py`): sends through `src/mailjet_send_client/`, or SMTP to Mailpit when Mailjet is unconfigured. Regenerate the client (`uv run genpyclient`) instead of hand-editing it.
 - **Paths** (`core/pathings.py`): the one place that resolves repo-relative locations (`openapi/spec.json`, `web_app/`, `web_app/dist/`, `data/`, `tmp/`). Use it instead of recomputing `Path(__file__).parents[...]`.
 - **`src/ml/`** is the worker, a second top-level module in the same distribution. Keep it import-light: it shares only `slim_models.py`, `paths.py`, settings and a few `core` helpers with the API (no SQLModel/SQLAlchemy). Web-only dependencies live in the `webonly` uv group, which the worker image omits.
 - **Developer tokens** (`features/dev/`): `DeveloperTokenDep` protects the developer endpoints with a bearer token from the `developertoken` table, which stores only the SHA-256 hash. Revoke one by setting its `deleted_at`.
-- **Worker job flow**: `create_job` (`ml_worker/services.py`) queues a `WorkerJob` and, if no machine is active, creates one. Active means not retired (`suicide_at`) and with an unexpired token: a worker token stops working `WORKER_TOKEN_EXPIRE_MINUTES` (default 12) after the machine's `last_heartbeat`, and only its SHA-256 hash is stored. The worker claims jobs over `/api/ml-worker`, runs `ingest` or `train`, reports status and exits when the queue is empty. Use `logging` in `src/ml/`, not `print`: the logs of a job (last 2000 entries, `ml/job_logs.py`) are sent with its final status and saved in `WorkerJob.logs`. Never log secrets. Queue one with `POST /api/ml-worker/create_job` (`{"job_type": "ingest"}`, developer token as bearer); `configuration` is validated by the model for the job type in `JOB_CONFIGURATIONS` (`ml_worker/slim_models.py`), and `"new_machine": true` retires the active machines (`suicide_at`) and creates a new one. Manage jobs with `GET /jobs`, `GET /jobs/{job_id}` and `POST /jobs/{job_id}/cancel` on the same prefix; a cancelled job keeps its row.
+- **Worker job flow**: `create_job` (`ml_worker/services.py`) queues a `WorkerJob` and, if no machine is active, creates one. Active means not retired (`suicide_at`) and with an unexpired token: a worker token stops working `WORKER_TOKEN_EXPIRE_MINUTES` (default 12) after the machine's `last_heartbeat`, and only its SHA-256 hash is stored. The worker claims jobs over `/api/ml-worker`, runs `ingest` or `train` (after `ingest` it polls `/{job_id}/data` until the API has imported the files), reports status and exits when the queue is empty. Use `logging` in `src/ml/`, not `print`: the logs of a job (last 2000 entries, `ml/job_logs.py`) are sent with its final status and saved in `WorkerJob.logs`. Never log secrets. Queue one with `POST /api/ml-worker/create_job` (`{"job_type": "ingest"}`, developer token as bearer); `configuration` is validated by the model for the job type in `JOB_CONFIGURATIONS` (`ml_worker/slim_models.py`), and `"new_machine": true` retires the active machines (`suicide_at`) and creates a new one. Manage jobs with `GET /jobs`, `GET /jobs/{job_id}` and `POST /jobs/{job_id}/cancel` on the same prefix; a cancelled job keeps its row.
 - **Gotcha:** Fly.io machine creation raises `NotImplementedError`. Leave `FLY_API_TOKEN` or `FLY_MACHINES_WORKER_IMAGE` empty locally.
 
 ### Backend guardrails
@@ -288,8 +296,10 @@ The app uses a **composition layer** over TanStack Form, so routes never wire in
 - `src/hooks/form-context.ts` — `createFormHookContexts()` (exports `fieldContext`, `formContext`, `useFieldContext`, `useFormContext`). It is a separate module on purpose: field components consume `useFieldContext` without creating an import cycle with `form.ts`.
 - `src/hooks/form.ts` — `createFormHook(...)` exporting `useAppForm` (plus `withForm`, `withFieldGroup`, `useTypedAppFormContext`, `extendForm`) and re-exporting the contexts. Registered components:
   - `fieldComponents`: `TextField`, `TextareaField`, `NumberField`, `SelectField`, `CheckboxField`, `SwitchField`, `OtpField`, `RadioGroupField`, `CheckboxGroupField`, `ChipsField`, `LookupSelectField`, `LookupRadioGroupField`, `LookupCheckboxGroupField`, `LookupChipsField`
-  - `formComponents`: `SubmitButton`
+  - `formComponents`: `SubmitButton`, `FormError`
 - `src/components/fields/` — the pre-bound components. Each one reads `useFieldContext<T>()`, wraps a shadcn `Field` (label, optional description, error) around an `@/components/ui` control, binds `value`/`onChange` (or `checked`/`onCheckedChange`) and `onBlur`, and renders `FieldError` once the field is touched. `field-errors.tsx` holds the shared `useFieldErrorState` (reactive through `useSelector(field.store, ...)`) and `toErrorMessages`, which normalizes string/`{ message }`/`Error` errors into what `FieldError` expects.
+
+**Field names must be exactly the names of the request fields of the API, in `snake_case`** (`preferred_towns`, not `preferredTowns`), also when the form holds the value in another type and converts it on submit. `setApiFieldErrors` matches the errors of the API to the fields by name. This is an exception to `camelCase` for TypeScript values.
 
 Expected field value types:
 
@@ -334,6 +344,12 @@ const form = useAppForm({
 ```
 
 Form components (e.g. `SubmitButton`) read the form context from `<form.AppForm>` — rendering `<form.SubmitButton>` outside that wrapper throws `` `formContext` only works when within a `formComponent` passed to `createFormHook` ``. `SubmitButton` renders `pendingLabel` (default `Submitting...`) and sets `disabled`/`aria-busy` while the form is submitting.
+
+Errors from the API (`src/lib/api-error.ts` reads all the error bodies):
+
+- Submit with `mutation.mutate({ data: value }, { onError: error => setApiFieldErrors(formApi, error) })` (`@/components/fields/form-error`), which shows an error under the field it is about.
+- Render `<form.FormError error={mutation.error} />` above the `SubmitButton` for the other errors. Without it they are not shown.
+- Outside of a form, for example in a toast, use `getApiErrorMessage(error)`.
 
 Options from the backend (`/api/lookup/{category}`):
 
@@ -390,7 +406,7 @@ Project-specific skills live in `.agents/skills/`. Invoke them when relevant ins
 
 - Work inside the **Dev Container** (`.devcontainer/`): it provides the Python/Node toolchains and the PostgreSQL/Mailpit services. Don't recreate that environment on the host, and check `git status` of lock files (`uv.lock`, `pnpm-lock.yaml`) before finishing so the next container start can install.
 - Keep changes scoped to the relevant subproject; don't mix backend and frontend concerns in one change unless the API contract is shifting.
-- Match existing naming: Python `snake_case` (SQLModel fields, functions), TypeScript `camelCase` for values / `PascalCase` for components and types.
+- Match existing naming: Python `snake_case` (SQLModel fields, functions), TypeScript `camelCase` for values / `PascalCase` for components and types. Form fields are the exception, they use the `snake_case` names of the API (see "Forms (TanStack Form)").
 - Run the relevant formatter/linter before finishing:
   - Backend: `uv run ruff check . && uv run ruff format .`
   - Frontend: `pnpm check` (format check + lint + `tsc --noEmit`)
