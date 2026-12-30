@@ -297,6 +297,8 @@ The app uses a **composition layer** over TanStack Form, so routes never wire in
   - `formComponents`: `SubmitButton`, `FormError`
 - `src/components/fields/` — the pre-bound components. Each one reads `useFieldContext<T>()`, wraps a shadcn `Field` (label, optional description, error) around an `@/components/ui` control, binds `value`/`onChange` (or `checked`/`onCheckedChange`) and `onBlur`, and renders `FieldError` once the field is touched. `field-errors.tsx` holds the shared `useFieldErrorState` (reactive through `useSelector(field.store, ...)`) and `toErrorMessages`, which normalizes string/`{ message }`/`Error` errors into what `FieldError` expects.
 
+**Field names must be exactly the names of the request fields of the API, in `snake_case`** (`preferred_towns`, not `preferredTowns`), also when the form holds the value in another type and converts it on submit. `setApiFieldErrors` matches the errors of the API to the fields by name. This is an exception to `camelCase` for TypeScript values.
+
 Expected field value types:
 
 | Component                                      | Field value                                                                                                                                                         |
@@ -402,7 +404,7 @@ Project-specific skills live in `.agents/skills/`. Invoke them when relevant ins
 
 - Work inside the **Dev Container** (`.devcontainer/`): it provides the Python/Node toolchains and the PostgreSQL/Mailpit services. Don't recreate that environment on the host, and check `git status` of lock files (`uv.lock`, `pnpm-lock.yaml`) before finishing so the next container start can install.
 - Keep changes scoped to the relevant subproject; don't mix backend and frontend concerns in one change unless the API contract is shifting.
-- Match existing naming: Python `snake_case` (SQLModel fields, functions), TypeScript `camelCase` for values / `PascalCase` for components and types.
+- Match existing naming: Python `snake_case` (SQLModel fields, functions), TypeScript `camelCase` for values / `PascalCase` for components and types. Form fields are the exception, they use the `snake_case` names of the API (see "Forms (TanStack Form)").
 - Run the relevant formatter/linter before finishing:
   - Backend: `uv run ruff check . && uv run ruff format .`
   - Frontend: `pnpm check` (format check + lint + `tsc --noEmit`)

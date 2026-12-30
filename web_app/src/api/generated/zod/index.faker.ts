@@ -44,6 +44,10 @@ export const getApiErrorCodeMock = (): ApiErrorCode =>
     'invalid_otp',
     'verification_expired',
     'user_not_found',
+    'profile_not_completed',
+    'too_many_towns',
+    'budget_out_of_range',
+    'value_not_supported',
   ] as const);
 
 export const getApiErrorDetailMock = (overrideResponse: Partial<ApiErrorDetail> = {}): ApiErrorDetail => ({

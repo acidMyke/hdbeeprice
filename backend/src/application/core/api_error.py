@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import Any
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from pydantic import BaseModel
 
 
@@ -12,6 +12,14 @@ class ApiErrorCode(StrEnum):
     INVALID_OTP = "invalid_otp"
     VERIFICATION_EXPIRED = "verification_expired"
     USER_NOT_FOUND = "user_not_found"
+
+    # User profile
+    PROFILE_NOT_COMPLETED = "profile_not_completed"
+    TOO_MANY_TOWNS = "too_many_towns"
+    BUDGET_OUT_OF_RANGE = "budget_out_of_range"
+
+    # Shared
+    VALUE_NOT_SUPPORTED = "value_not_supported"
 
 
 class ApiErrorDetail(BaseModel):
@@ -37,4 +45,15 @@ class ApiError(HTTPException):
 
 
 def api_error_responses(*status_codes: int) -> dict[int | str, dict[str, Any]]:
-    return {status_code: {"model": ApiErrorResponse} for status_code in status_codes}
+    responses: dict[int | str, dict[str, Any]] = {
+        status_code: {"model": ApiErrorResponse} for status_code in status_codes
+    }
+    if status.HTTP_422_UNPROCESSABLE_CONTENT in responses:
+        # Also the validation error of FastAPI, which a `model` would replace
+        schemas = ("HTTPValidationError", "ApiErrorResponse")
+        refs = [{"$ref": f"#/components/schemas/{name}"} for name in schemas]
+        responses[status.HTTP_422_UNPROCESSABLE_CONTENT] = {
+            "description": "Validation Error or API Error",
+            "content": {"application/json": {"schema": {"anyOf": refs}}},
+        }
+    return responses

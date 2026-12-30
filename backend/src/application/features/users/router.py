@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 
+from application.core.api_error import ApiError, ApiErrorCode, api_error_responses
 from application.core.database import DatabaseSession
 from application.features.auth.deps import CurrentUser
 from application.features.users.models import (
@@ -8,7 +9,6 @@ from application.features.users.models import (
     UserProfileResponse,
 )
 from application.features.users.service import (
-    InvalidProfileError,
     get_user_profile,
     save_user_profile,
     skip_user_profile,
@@ -17,29 +17,32 @@ from application.features.users.service import (
 router = APIRouter()
 
 
-@router.get("/profile", response_model=UserProfileResponse)
+@router.get(
+    "/profile",
+    response_model=UserProfileResponse,
+    responses=api_error_responses(status.HTTP_404_NOT_FOUND),
+)
 def read_profile(db: DatabaseSession, user: CurrentUser) -> UserProfile:
     profile = get_user_profile(db, user.id)
     if not profile:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Profile not completed",
+        raise ApiError(
+            status.HTTP_404_NOT_FOUND,
+            ApiErrorCode.PROFILE_NOT_COMPLETED,
+            "Profile not completed",
         )
 
     return profile
 
 
-@router.put("/profile", response_model=UserProfileResponse)
+@router.put(
+    "/profile",
+    response_model=UserProfileResponse,
+    responses=api_error_responses(status.HTTP_422_UNPROCESSABLE_CONTENT),
+)
 def update_profile(
     db: DatabaseSession, user: CurrentUser, payload: UserProfilePayload
 ) -> UserProfile:
-    try:
-        return save_user_profile(db, user.id, payload)
-    except InvalidProfileError as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=str(error),
-        ) from error
+    return save_user_profile(db, user.id, payload)
 
 
 @router.post("/profile/skip", status_code=status.HTTP_204_NO_CONTENT)

@@ -12,6 +12,10 @@ export const ApiErrorCode = /*#__PURE__*/ zod.enum([
   'invalid_otp',
   'verification_expired',
   'user_not_found',
+  'profile_not_completed',
+  'too_many_towns',
+  'budget_out_of_range',
+  'value_not_supported',
 ]);
 
 export type ApiErrorCode = zod.input<typeof ApiErrorCode>;

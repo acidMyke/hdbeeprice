@@ -115,7 +115,11 @@
           "invalid_credentials",
           "invalid_otp",
           "verification_expired",
-          "user_not_found"
+          "user_not_found",
+          "profile_not_completed",
+          "too_many_towns",
+          "budget_out_of_range",
+          "value_not_supported"
         ],
         "title": "ApiErrorCode",
         "type": "string"
@@ -1214,6 +1218,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "Read Profile",
@@ -1248,11 +1262,18 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation Error or API Error"
           }
         },
         "summary": "Update Profile",
