@@ -1,3 +1,4 @@
+import logging
 from hashlib import file_digest
 from pathlib import Path
 
@@ -7,6 +8,8 @@ from application.features.ml_worker.slim_models import (
     ClaimJobResponse,
     RegisterWorkerJobArtifect,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def get_file_checksum_n_size(file_path: Path) -> tuple[str, int]:
@@ -22,5 +25,6 @@ async def upload_artifect(
     store_path = job.get_store_path(file_path.name)
     checksum, size = get_file_checksum_n_size(file_path)
     await store.put_async(store_path, file_path)
+    logger.info("Uploaded %s (%d bytes)", store_path, size)
 
     return RegisterWorkerJobArtifect(key=store_path, checksum=checksum, file_size=size)

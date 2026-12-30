@@ -1,3 +1,4 @@
+import logging
 from asyncio import Task, TaskGroup, sleep, timeout
 from typing import Any
 from uuid import UUID
@@ -31,6 +32,8 @@ from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
 from ml.ingest.mrt_stage import ingest_mrt_stages
 from ml.ingest.poi import ingest_poi
+
+logger = logging.getLogger(__name__)
 
 IMPORT_POLL_INTERVAL_SECONDS = 30
 IMPORT_TIMEOUT_SECONDS = 30 * 60
@@ -76,7 +79,7 @@ async def register_when_ready(
     path = get_path_by_source(source)
     row_count = pq.read_metadata(path).num_rows
     artifect = await upload_artifect(store, job, path)
-    await param.callback_client.register_ml_data(
+    res = await param.callback_client.register_ml_data(
         job.id,
         RegisterMlDataPayload(
             source=source,
@@ -84,6 +87,7 @@ async def register_when_ready(
             row_count=row_count,
         ),
     )
+    logger.info("%s: registered %d rows, import %s", source, row_count, res.status)
 
 
 async def run_ingest(

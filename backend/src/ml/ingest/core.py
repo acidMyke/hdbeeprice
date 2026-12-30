@@ -1,12 +1,16 @@
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 from polars import DataFrame, LazyFrame, read_parquet, scan_parquet
+from polars import len as pl_len
 
 from application.core.datafetcher import DataGovClient, OneMapClient
 from application.core.pathings import DATA_PROCESSED_DIR, DATA_RAW_DIR
 from application.features.ml_data.source import DatasetSpec, IngestSources, SourceSpec
 from ml.client import AppServerCallbackClient
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -60,6 +64,9 @@ def save_dataframe_as_parquet(
         someframe.write_parquet(path, mkdir=True)
     elif isinstance(someframe, LazyFrame):
         someframe.sink_parquet(path, mkdir=True)
+
+    row_count = scan_parquet(path).select(pl_len()).collect().item()
+    logger.info("%s: saved %d rows", source, row_count)
     return path
 
 
@@ -80,6 +87,7 @@ async def ensure_datasets_by_spec(
     path = DATA_RAW_DIR / dataset.filename
     if param.should_download(source.id) or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
+        logger.info("%s: downloading %s", source.id, dataset.filename)
         if source.provider == "data.gov.sg":
             content = await param.data_gov_client.download_dataset(dataset.id)
         elif source.provider == "internal":
@@ -88,4 +96,9 @@ async def ensure_datasets_by_spec(
             raise NotImplementedError(f"provider ${source.provider} not implemented")
 
         path.write_bytes(content)
+        logger.info(
+            "%s: downloaded %s (%d bytes)", source.id, dataset.filename, len(content)
+        )
+    else:
+        logger.info("%s: using the existing %s", source.id, dataset.filename)
     return path

@@ -1,3 +1,4 @@
+import logging
 from asyncio import TaskGroup
 
 import polars as pl
@@ -17,6 +18,8 @@ from ml.client import AppServerCallbackClient
 from ml.train.core import NOT_FINAL_TEMPORARY_FEATURES
 from ml.train.prepare_features import RefDataFiles, prepare_feature_frame
 from ml.train.xgboost import train_xgboost_model
+
+logger = logging.getLogger(__name__)
 
 
 async def upload_ref_files_and_prep_reg(
@@ -51,6 +54,11 @@ async def run_train(
         ]
 
     df = df_task.result().sort("transaction_id")
+    logger.info(
+        "Prepared %d rows, training on %d features",
+        df.height,
+        len(NOT_FINAL_TEMPORARY_FEATURES),
+    )
 
     distinct_town = df.select("town").drop_nulls().unique().to_series().sort()
     distinct_flat_type = df.select("flat_type").drop_nulls().unique().to_series().sort()
@@ -72,7 +80,7 @@ async def run_train(
     for res in results:
         artifect = await upload_artifect(store, job, res.model_path)
         backtest_predictions = await upload_artifect(store, job, res.predictions_path)
-        await callback_client.register_trained_model(
+        registered = await callback_client.register_trained_model(
             job.id,
             RegisterTrainedModelPayload(
                 artifect=artifect,
@@ -91,3 +99,4 @@ async def run_train(
                 ref_files=[t.result() for t in upload_ref_tasks],
             ),
         )
+        logger.info("Registered model %s", registered.id)

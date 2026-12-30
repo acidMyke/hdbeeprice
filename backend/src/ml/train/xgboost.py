@@ -1,7 +1,9 @@
+import logging
 from datetime import date
 
 import polars as pl
 from xgboost import DMatrix, train
+from xgboost.callback import EvaluationMonitor
 
 from application.core.pathings import DATA_MODEL_DIR
 from application.features.ml_worker.slim_models import (
@@ -17,6 +19,8 @@ from ml.train.core import (
     build_predictions_frame,
     evaluate_metric,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _to_dmatrix(df: pl.DataFrame) -> DMatrix:
@@ -59,6 +63,14 @@ def train_xgboost_model(
         seed=params["seed"],
     )
 
+    logger.info(
+        "Backtest on %d: %d fit, %d validation and %d test rows",
+        config.backtest_year,
+        split.fit.height,
+        split.validation.height,
+        split.test.height,
+    )
+
     # Fit 1: only for the metrics and the number of rounds
     dvalidation = _to_dmatrix(split.validation)
     backtest_model = train(
@@ -67,7 +79,10 @@ def train_xgboost_model(
         num_boost_round=1000,
         evals=[(dvalidation, "validation")],
         early_stopping_rounds=50,
-        verbose_eval=100,
+        verbose_eval=False,
+        callbacks=[
+            EvaluationMonitor(period=100, logger=lambda msg: logger.info(msg.strip()))
+        ],
     )
     best_rounds = backtest_model.best_iteration + 1
 
@@ -85,10 +100,15 @@ def train_xgboost_model(
     predictions_df.write_parquet(predictions_path)
     del backtest_model, dvalidation
 
+    test_metrics = backtest_metrics(predictions_df)
+    logger.info("Best at %d rounds, validation %s", best_rounds, validation_metrics)
+    logger.info("Backtest %s", test_metrics)
+
     # Fit 2: the model that is served, trained on all rows
     model = train(params=params, dtrain=_to_dmatrix(df), num_boost_round=best_rounds)
     model_path = DATA_MODEL_DIR / "xgboost_0.ubj"
     model.save_model(model_path)
+    logger.info("Trained the final model on %d rows", df.height)
 
     return [
         TrainingReturn(
@@ -101,7 +121,7 @@ def train_xgboost_model(
                 "backtest_year": config.backtest_year,
                 "validation_fraction": config.validation_fraction,
             },
-            backtest_metrics=backtest_metrics(predictions_df),
+            backtest_metrics=test_metrics,
             trained_to_month=_latest_month(df),
             predictions_path=predictions_path,
         )

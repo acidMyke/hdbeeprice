@@ -1,5 +1,5 @@
 from enum import StrEnum
-from traceback import format_exc
+from traceback import format_exception
 from typing import Any, Self
 from uuid import UUID
 
@@ -19,6 +19,11 @@ class WorkerJobStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class WorkerJobType(StrEnum):
+    INGEST = "ingest"
+    TRAIN = "train"
+
+
 class ClaimJobResponse(BaseModel):
     id: UUID = Field()
     job_type: str = Field()
@@ -31,6 +36,7 @@ class ClaimJobResponse(BaseModel):
 class StatusPayload(BaseModel):
     error_msg: str | None = None
     error: dict[str, Any] | None = None
+    logs: str | None = None
 
     @classmethod
     def from_exception(cls, err: Exception) -> Self:
@@ -38,7 +44,7 @@ class StatusPayload(BaseModel):
             "type": type(err).__name__,
             "args": [str(arg) for arg in err.args],
         }
-        error_details["traceback"] = format_exc()
+        error_details["traceback"] = "".join(format_exception(err))
         return cls(error_msg=str(err) or type(err).__name__, error=error_details)
 
 
@@ -74,6 +80,12 @@ class TrainingConfiguration(SafeConfiguration):
     algorithm: ModelAlgorithm = ModelAlgorithm.XGBoost
     backtest_year: int = 2026
     validation_fraction: float = 0.1
+
+
+JOB_CONFIGURATIONS: dict[WorkerJobType, type[SafeConfiguration]] = {
+    WorkerJobType.INGEST: IngestingConfiguration,
+    WorkerJobType.TRAIN: TrainingConfiguration,
+}
 
 
 class RegisterWorkerJobArtifect(BaseModel):

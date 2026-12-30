@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from typing import Literal, cast
 
@@ -17,6 +18,8 @@ from ml.ingest.core import (
     save_dataframe_as_parquet,
 )
 from ml.ingest.plexp import station_code_to_line_code, station_name_to_type
+
+logger = logging.getLogger(__name__)
 
 # MARINE PARADE MRT STATION (TE26) extract TE26
 STATION_CODE_PATTERN = re.compile(
@@ -125,6 +128,13 @@ async def ingest_mrt(
         for name, result in zip(missing_stations, fetched):
             if result is not None:
                 cache[name] = result
+
+        logger.info(
+            "%s: found %d of %d missing stations on OneMap",
+            MRT_SOURCE_SPEC.id,
+            sum(result is not None for result in fetched),
+            len(missing_stations),
+        )
 
         _write_station_cache(cache)
 
