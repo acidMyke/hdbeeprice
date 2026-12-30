@@ -62,9 +62,7 @@ To work without a backend, copy `web_app/.env.example` to `web_app/.env` (`VITE_
 
 ### Run the ML worker
 
-With the backend running, queue a job with `POST /api/ml-worker/create_job` (`{"job_type": "ingest"}` or
-`"train"`), sending one of the `DEVELOPER_TOKENS` from `backend/.env` as a bearer token. If no worker is
-registered yet, or with `"new_machine": true`, the backend log prints the command to run
+With the backend running, queue a job with `POST /api/ml-worker/create_job` (`{"job_type": "ingest"}` or `"train"`), sending a developer token (`uv run create-dev-token <name>`) as a bearer token. If no worker is registered yet, or with `"new_machine": true`, the backend log prints the command to run
 (`GET /api/ml-worker/jobs` lists the jobs):
 
 ```sh
