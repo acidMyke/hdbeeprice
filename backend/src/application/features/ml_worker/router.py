@@ -39,6 +39,7 @@ from application.features.ml_worker.services import (
 from application.features.ml_worker.slim_models import (
     JOB_CONFIGURATIONS,
     ClaimJobResponse,
+    StatusPayload,
     WorkerJobType,
 )
 
@@ -123,13 +124,18 @@ def worker_heartbeat(session: DatabaseSession, machine: WorkerMachineDep):
 
 @router.post(WORKER_CALLBACK_STATUS_PATH)
 def worker_callback_status(
-    session: DatabaseSession, job: WorkerJobDep, status: WorkerJobStatus
+    session: DatabaseSession,
+    job: WorkerJobDep,
+    status: WorkerJobStatus,
+    payload: StatusPayload,
 ):
     session.refresh(job, with_for_update=True)
     if job.status == WorkerJobStatus.CANCELLED:
         return
 
     job.status = status
+    job.error_msg = payload.error_msg
+    job.error = payload.error
     job.completed_at = datetime.now(UTC)
     session.add(job)
     session.commit()

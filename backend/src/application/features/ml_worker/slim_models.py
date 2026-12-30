@@ -1,5 +1,5 @@
 from enum import StrEnum
-from traceback import format_exc
+from traceback import format_exception
 from typing import Any, Self
 from uuid import UUID
 
@@ -43,7 +43,7 @@ class StatusPayload(BaseModel):
             "type": type(err).__name__,
             "args": [str(arg) for arg in err.args],
         }
-        error_details["traceback"] = format_exc()
+        error_details["traceback"] = "".join(format_exception(err))
         return cls(error_msg=str(err) or type(err).__name__, error=error_details)
 
 
