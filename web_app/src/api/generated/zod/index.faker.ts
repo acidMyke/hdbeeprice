@@ -61,6 +61,13 @@ export const getApiErrorCodeMock = (): ApiErrorCode =>
     'profile_not_completed',
     'too_many_towns',
     'budget_out_of_range',
+    'postal_code_not_found',
+    'floor_area_out_of_range',
+    'storey_above_block',
+    'lease_commence_year_out_of_range',
+    'flat_model_required',
+    'lease_commence_year_required',
+    'block_not_supported',
     'value_not_supported',
   ] as const);
 
