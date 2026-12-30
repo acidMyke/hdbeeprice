@@ -1,6 +1,5 @@
 from fastapi import APIRouter, FastAPI
 
-from application.core.settings.base import common_settings
 from application.core.spa import register_spa_routes
 from application.features.admin_auth.router import router as admin_auth_router
 from application.features.admin_console.router import router as admin_console_router
@@ -22,12 +21,6 @@ from application.lifespan import lifespan
 app = FastAPI(lifespan=lifespan, title="HDBeePrice Service")
 
 api_router = APIRouter(prefix="/api")
-
-if not common_settings.IS_PROD:
-    from application.features.dev.router import router as dev_router
-
-    app.include_router(dev_router, include_in_schema=False)
-    api_router.include_router(dev_router, include_in_schema=False)
 
 # Internal routes, dont need to include in schema, not used by webapp
 api_router.include_router(health_router, prefix="/health", include_in_schema=False)

@@ -19,6 +19,11 @@ class WorkerJobStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class WorkerJobType(StrEnum):
+    INGEST = "ingest"
+    TRAIN = "train"
+
+
 class ClaimJobResponse(BaseModel):
     id: UUID = Field()
     job_type: str = Field()
@@ -74,6 +79,12 @@ class TrainingConfiguration(SafeConfiguration):
     algorithm: ModelAlgorithm = ModelAlgorithm.XGBoost
     backtest_year: int = 2026
     validation_fraction: float = 0.1
+
+
+JOB_CONFIGURATIONS: dict[WorkerJobType, type[SafeConfiguration]] = {
+    WorkerJobType.INGEST: IngestingConfiguration,
+    WorkerJobType.TRAIN: TrainingConfiguration,
+}
 
 
 class RegisterWorkerJobArtifect(BaseModel):

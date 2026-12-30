@@ -192,7 +192,7 @@ It creates the database and the `postgis` extension when missing, then uses Alem
   - Some features only need a subset (`users`/`admin` have `models` + `service`).
 - **Router wiring happens in `application/server.py`**: a single `api_router = APIRouter(prefix="/api")` mounts each feature router with an explicit `prefix=`.
   - In the OpenAPI schema (tags drive orval grouping): `/admin/auth`, `/admin/console`, `/auth`, `/predict`, `/market`, `/subscription`, `/user`, `/landing`.
-  - `include_in_schema=False`: `/health` (+ `/health/db`), `/ml-worker` (`ml_worker`, `ml_train`, `ml_data` routers), `/stripecb`, and `/dev` (mounted only when not `IS_PROD`, also at the root).
+  - `include_in_schema=False`: `/health` (+ `/health/db`), `/ml-worker` (`ml_worker`, `ml_train`, `ml_data` routers), `/ml-model`, and `/stripecb`.
 - **Models**: SQLModel-first. Two metadata bases in `core/models.py`: `AppSQLModel` (app DB, Alembic) and `MLSQLModel` (ML DB, `migrate-ml`). Use the shared mixins:
   - `IdMixin` → UUID primary key (`uuid4`)
   - `TimestampMixin` → `created_at` / `updated_at` (UTC)
@@ -206,7 +206,7 @@ It creates the database and the `postgis` extension when missing, then uses Alem
 - **Email** (`core/mailer.py`): sends through `src/mailjet_send_client/`, or SMTP to Mailpit when Mailjet is unconfigured. Regenerate the client (`uv run genpyclient`) instead of hand-editing it.
 - **Paths** (`core/pathings.py`): the one place that resolves repo-relative locations (`openapi/spec.json`, `web_app/`, `web_app/dist/`, `data/`, `tmp/`). Use it instead of recomputing `Path(__file__).parents[...]`.
 - **`src/ml/`** is the worker, a second top-level module in the same distribution. Keep it import-light: it shares only `slim_models.py`, `paths.py`, settings and a few `core` helpers with the API (no SQLModel/SQLAlchemy). Web-only dependencies live in the `webonly` uv group, which the worker image omits.
-- **Worker job flow**: `create_job` (`ml_worker/services.py`) queues a `WorkerJob` and, if no machine is active, creates one. The worker claims jobs over `/api/ml-worker`, runs `ingest` or `train`, reports status and exits when the queue is empty. In dev, queue one with `POST /api/dev/create_job` (`{"job_type": "ingest"}`).
+- **Worker job flow**: `create_job` (`ml_worker/services.py`) queues a `WorkerJob` and, if no machine is active, creates one. The worker claims jobs over `/api/ml-worker`, runs `ingest` or `train`, reports status and exits when the queue is empty. Queue one with `POST /api/ml-worker/create_job` (`{"job_type": "ingest"}`, developer token as bearer); `configuration` is validated by the model for the job type in `JOB_CONFIGURATIONS` (`ml_worker/slim_models.py`), and `"new_machine": true` retires the active machines (`suicide_at`) and creates a new one. Manage jobs with `GET /jobs`, `GET`/`DELETE /jobs/{job_id}` on the same prefix: `DELETE` sets `cancelled` and keeps the row.
 - **Gotcha:** Fly.io machine creation raises `NotImplementedError`. Leave `FLY_API_TOKEN` or `FLY_MACHINES_WORKER_IMAGE` empty locally.
 
 ### Backend guardrails
