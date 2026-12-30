@@ -17,6 +17,7 @@ class WorkerSettings(BaseAppSettings):
     TOKEN: CliPositionalArg[str | None] = Field(
         default=None, min_length=43, max_length=43
     )
+    JOB_TIME_LIMIT_MINUTES: int = Field(default=30, gt=0)
 
     @model_validator(mode="after")
     def validate_machine_id(self) -> Self:
