@@ -6,6 +6,7 @@ from jwt import PyJWTError
 from pydantic import ValidationError
 from sqlalchemy.exc import NoResultFound
 
+from application.core.api_error import ApiError, ApiErrorCode
 from application.core.database import DatabaseSession
 from application.core.security import jwt_decode
 from application.features.admin.models import Admin
@@ -70,19 +71,24 @@ CurrentAdmin = Annotated[Admin, Depends(get_current_admin)]
 def decode_admin_ephemeral_token(
     request: Request, expected_purpose: AdminEphemeralTokenPurpose
 ) -> AdminEphemeralTokenData:
+    expired_error = ApiError(
+        status.HTTP_401_UNAUTHORIZED,
+        ApiErrorCode.VERIFICATION_EXPIRED,
+        "Your verification has expired. Please start again.",
+    )
     ephemeral_token = request.cookies.get(ADMIN_EPHEMERAL_COOKIE)
 
     if not ephemeral_token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+        raise expired_error
 
     try:
         raw_token_data = jwt_decode(ephemeral_token)
         token_data = AdminEphemeralTokenData.model_validate(raw_token_data)
     except PyJWTError, ValidationError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+        raise expired_error
 
     if token_data.purpose != expected_purpose:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+        raise expired_error
 
     return token_data
 

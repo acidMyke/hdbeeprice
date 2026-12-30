@@ -12,6 +12,9 @@ import type {
   AdminLoginPayload,
   AdminRegisterPayload,
   AdminVerifyOtpPayload,
+  ApiErrorCode,
+  ApiErrorDetail,
+  ApiErrorResponse,
   CheckAuthResponse,
   CreateCheckoutResponse,
   HTTPValidationError,
@@ -31,6 +34,31 @@ import type {
 export const getAdminLoginPayloadMock = (overrideResponse: Partial<AdminLoginPayload> = {}): AdminLoginPayload => ({
   email: faker.internet.email(),
   password: faker.string.alpha({ length: { min: 1, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getApiErrorCodeMock = (): ApiErrorCode =>
+  faker.helpers.arrayElement([
+    'email_taken',
+    'invalid_credentials',
+    'invalid_otp',
+    'verification_expired',
+    'user_not_found',
+    'profile_not_completed',
+    'too_many_towns',
+    'budget_out_of_range',
+    'value_not_supported',
+  ] as const);
+
+export const getApiErrorDetailMock = (overrideResponse: Partial<ApiErrorDetail> = {}): ApiErrorDetail => ({
+  code: getApiErrorCodeMock(),
+  field: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  message: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getApiErrorResponseMock = (overrideResponse: Partial<ApiErrorResponse> = {}): ApiErrorResponse => ({
+  detail: { ...getApiErrorDetailMock() },
   ...overrideResponse,
 });
 

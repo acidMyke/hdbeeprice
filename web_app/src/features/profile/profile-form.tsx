@@ -7,6 +7,7 @@ import {
   useSetGetUserApiUserProfileQueryData,
 } from '@/api/generated/client';
 import type { UserProfileResponse } from '@/api/generated/zod/user';
+import { setApiFieldErrors } from '@/components/fields/form-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FieldError, FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
@@ -92,22 +93,22 @@ function LoadedProfileForm({
 
   const form = useAppForm({
     defaultValues: {
-      preferredTowns: (profile?.preferred_towns ?? []).filter(isTown),
-      nearSchool: toSchoolChoice(profile?.near_school),
-      householdType: profile?.household_type ?? (null as string | null),
-      budgetMin: toBudgetValue(profile?.budget_min),
-      budgetMax: toBudgetValue(profile?.budget_max),
+      preferred_towns: (profile?.preferred_towns ?? []).filter(isTown),
+      near_school: toSchoolChoice(profile?.near_school),
+      household_type: profile?.household_type ?? (null as string | null),
+      budget_min: toBudgetValue(profile?.budget_min),
+      budget_max: toBudgetValue(profile?.budget_max),
       goal: profile?.goal ?? (null as string | null),
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       try {
         const saved = await saveMutation.mutateAsync({
           data: {
-            preferred_towns: value.preferredTowns,
-            near_school: fromSchoolChoice(value.nearSchool),
-            household_type: value.householdType,
-            budget_min: fromBudgetValue(value.budgetMin),
-            budget_max: fromBudgetValue(value.budgetMax),
+            preferred_towns: value.preferred_towns,
+            near_school: fromSchoolChoice(value.near_school),
+            household_type: value.household_type,
+            budget_min: fromBudgetValue(value.budget_min),
+            budget_max: fromBudgetValue(value.budget_max),
             goal: value.goal,
           },
         });
@@ -115,7 +116,8 @@ function LoadedProfileForm({
         await invalidateGetAuthApiAuthMe(queryClient);
       } catch (error) {
         console.error(error);
-        toast.error('Could not save your answers. Please try again.');
+        setApiFieldErrors(formApi, error);
+        toast.error('Could not save your answers');
         return;
       }
       toast.success('Your preferences are saved');
@@ -136,7 +138,7 @@ function LoadedProfileForm({
         <CardContent>
           <FieldGroup>
             <form.AppField
-              name='preferredTowns'
+              name='preferred_towns'
               children={field => (
                 <field.ChipsField
                   label={`Preferred towns (up to ${limits.maxTowns})`}
@@ -147,20 +149,20 @@ function LoadedProfileForm({
               )}
             />
             <form.AppField
-              name='nearSchool'
+              name='near_school'
               children={field => (
                 <field.RadioGroupField label='Do you want to be near a school?' options={SCHOOL_OPTIONS} />
               )}
             />
             <form.AppField
-              name='householdType'
+              name='household_type'
               children={field => <field.LookupRadioGroupField label='Household type' category='household_type' />}
             />
             <FieldSet>
               <FieldLegend variant='label'>Budget</FieldLegend>
               <div className='flex max-w-md items-start gap-4'>
                 <form.AppField
-                  name='budgetMin'
+                  name='budget_min'
                   children={field => (
                     <field.SelectField
                       label='Minimum budget'
@@ -173,11 +175,11 @@ function LoadedProfileForm({
                   to
                 </span>
                 <form.AppField
-                  name='budgetMax'
+                  name='budget_max'
                   validators={{
-                    onChangeListenTo: ['budgetMin'],
+                    onChangeListenTo: ['budget_min'],
                     onChange: ({ value, fieldApi }) => {
-                      const min = fromBudgetValue(fieldApi.form.getFieldValue('budgetMin'));
+                      const min = fromBudgetValue(fieldApi.form.getFieldValue('budget_min'));
                       const max = fromBudgetValue(value);
                       return min !== null && max !== null && min > max
                         ? 'The maximum must be at least the minimum budget'

@@ -30,6 +30,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApiErrorResponse,
   CheckAuthResponse,
   HTTPValidationError,
   LoginPayload,
@@ -108,7 +109,7 @@ export const postAuthApiAuthLogin = async (
 export const getPostAuthApiAuthLoginMutationKey = () => ['postAuthApiAuthLogin'] as const;
 
 export const getPostAuthApiAuthLoginMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -145,7 +146,10 @@ export const getPostAuthApiAuthLoginMutationOptions = <
 
 export type PostAuthApiAuthLoginMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthApiAuthLogin>>>;
 export type PostAuthApiAuthLoginMutationBody = LoginPayload;
-export type PostAuthApiAuthLoginMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
+export type PostAuthApiAuthLoginMutationError = globalThis.Error & {
+  info?: ApiErrorResponse | HTTPValidationError;
+  status?: number;
+};
 export type PostAuthApiAuthLoginMutationVariables = { data: LoginPayload };
 
 /**
@@ -153,7 +157,7 @@ export type PostAuthApiAuthLoginMutationVariables = { data: LoginPayload };
  * @route POST /api/auth/login
  */
 export const usePostAuthApiAuthLogin = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -534,7 +538,7 @@ export const postAuthApiAuthRegister = async (
 export const getPostAuthApiAuthRegisterMutationKey = () => ['postAuthApiAuthRegister'] as const;
 
 export const getPostAuthApiAuthRegisterMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -571,7 +575,10 @@ export const getPostAuthApiAuthRegisterMutationOptions = <
 
 export type PostAuthApiAuthRegisterMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthApiAuthRegister>>>;
 export type PostAuthApiAuthRegisterMutationBody = RegisterPayload;
-export type PostAuthApiAuthRegisterMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
+export type PostAuthApiAuthRegisterMutationError = globalThis.Error & {
+  info?: ApiErrorResponse | HTTPValidationError;
+  status?: number;
+};
 export type PostAuthApiAuthRegisterMutationVariables = { data: RegisterPayload };
 
 /**
@@ -579,7 +586,7 @@ export type PostAuthApiAuthRegisterMutationVariables = { data: RegisterPayload }
  * @route POST /api/auth/register
  */
 export const usePostAuthApiAuthRegister = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -633,7 +640,7 @@ export const postAuthApiAuthRegisterVerifyOtp = async (
 export const getPostAuthApiAuthRegisterVerifyOtpMutationKey = () => ['postAuthApiAuthRegisterVerifyOtp'] as const;
 
 export const getPostAuthApiAuthRegisterVerifyOtpMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -673,7 +680,7 @@ export type PostAuthApiAuthRegisterVerifyOtpMutationResult = NonNullable<
 >;
 export type PostAuthApiAuthRegisterVerifyOtpMutationBody = RegisterVerifyOtpPayload;
 export type PostAuthApiAuthRegisterVerifyOtpMutationError = globalThis.Error & {
-  info?: HTTPValidationError;
+  info?: ApiErrorResponse | HTTPValidationError;
   status?: number;
 };
 export type PostAuthApiAuthRegisterVerifyOtpMutationVariables = { data: RegisterVerifyOtpPayload };
@@ -683,7 +690,7 @@ export type PostAuthApiAuthRegisterVerifyOtpMutationVariables = { data: Register
  * @route POST /api/auth/register/verify-otp
  */
 export const usePostAuthApiAuthRegisterVerifyOtp = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {

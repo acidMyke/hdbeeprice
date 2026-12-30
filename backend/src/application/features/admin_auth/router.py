@@ -1,8 +1,9 @@
 from typing import cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Response, status
 
+from application.core.api_error import ApiError, ApiErrorCode, api_error_responses
 from application.core.database import DatabaseSession
 from application.features.admin.service import create_admin, get_admin_by_email
 from application.features.admin_auth.deps import (
@@ -36,16 +37,22 @@ from application.features.admin_auth.service import (
 router = APIRouter()
 
 
-@router.post("/register", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/register",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=api_error_responses(status.HTTP_409_CONFLICT),
+)
 def register_admin(
     db: DatabaseSession,
     payload: AdminRegisterPayload,
     response: Response,
 ) -> None:
     if get_admin_by_email(db, payload.email):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An admin with this email already exists",
+        raise ApiError(
+            status.HTTP_409_CONFLICT,
+            ApiErrorCode.EMAIL_TAKEN,
+            "An admin with this email already exists",
+            "email",
         )
 
     otp_code = create_admin_otp(db, payload.email)
@@ -65,7 +72,13 @@ def register_admin(
     )
 
 
-@router.post("/register/verify-otp", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/register/verify-otp",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=api_error_responses(
+        status.HTTP_400_BAD_REQUEST, status.HTTP_401_UNAUTHORIZED
+    ),
+)
 def register_verify_otp_admin(
     db: DatabaseSession,
     payload: AdminVerifyOtpPayload,
@@ -73,9 +86,11 @@ def register_verify_otp_admin(
     response: Response,
 ) -> None:
     if not verify_admin_otp(db, registration_token.email, payload.otp):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired OTP",
+        raise ApiError(
+            status.HTTP_400_BAD_REQUEST,
+            ApiErrorCode.INVALID_OTP,
+            "Invalid or expired OTP",
+            "otp",
         )
 
     issue_admin_ephemeral_token(
@@ -88,7 +103,13 @@ def register_verify_otp_admin(
     )
 
 
-@router.post("/register/complete", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/register/complete",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=api_error_responses(
+        status.HTTP_401_UNAUTHORIZED, status.HTTP_409_CONFLICT
+    ),
+)
 def register_complete_admin(
     db: DatabaseSession,
     payload: AdminCompleteRegistrationPayload,
@@ -97,9 +118,10 @@ def register_complete_admin(
 ) -> None:
 
     if get_admin_by_email(db, complete_registration_token.email):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An admin with this email already exists",
+        raise ApiError(
+            status.HTTP_409_CONFLICT,
+            ApiErrorCode.EMAIL_TAKEN,
+            "An admin with this email already exists",
         )
 
     admin = create_admin(
@@ -114,7 +136,11 @@ def register_complete_admin(
     clear_admin_ephemeral_token(response)
 
 
-@router.post("/login", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/login",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=api_error_responses(status.HTTP_401_UNAUTHORIZED),
+)
 def login_admin(
     db: DatabaseSession,
     payload: AdminLoginPayload,
@@ -122,8 +148,10 @@ def login_admin(
 ) -> None:
     admin = authenticate_admin(db, str(payload.email), payload.password)
     if not admin:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
+        raise ApiError(
+            status.HTTP_401_UNAUTHORIZED,
+            ApiErrorCode.INVALID_CREDENTIALS,
+            "Invalid email or password",
         )
 
     otp_code = create_admin_otp(db, payload.email)
@@ -146,7 +174,13 @@ def login_admin(
     )
 
 
-@router.post("/login/verify-otp", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/login/verify-otp",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=api_error_responses(
+        status.HTTP_400_BAD_REQUEST, status.HTTP_401_UNAUTHORIZED
+    ),
+)
 def login_verify_otp_admin(
     db: DatabaseSession,
     payload: AdminVerifyOtpPayload,
@@ -154,9 +188,11 @@ def login_verify_otp_admin(
     response: Response,
 ) -> None:
     if not verify_admin_otp(db, login_token.email, payload.otp):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired OTP",
+        raise ApiError(
+            status.HTTP_400_BAD_REQUEST,
+            ApiErrorCode.INVALID_OTP,
+            "Invalid or expired OTP",
+            "otp",
         )
 
     create_admin_session(

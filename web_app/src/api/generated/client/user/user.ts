@@ -29,7 +29,7 @@ import type {
   UseSuspenseQueryResult,
 } from '@tanstack/react-query';
 
-import type { HTTPValidationError, UserProfilePayload, UserProfileResponse } from '../../zod';
+import type { ApiErrorResponse, HTTPValidationError, UserProfilePayload, UserProfileResponse } from '../../zod';
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
   const seen = new Set<string>();
@@ -82,8 +82,8 @@ export const getUserApiUserProfile = async (options?: RequestInit): Promise<User
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   if (!res.ok) {
-    const err: globalThis.Error & { info?: any; status?: number } = new globalThis.Error();
-    const data = body ? JSON.parse(body) : {};
+    const err: globalThis.Error & { info?: UserProfileResponse; status?: number } = new globalThis.Error();
+    const data: UserProfileResponse = body ? JSON.parse(body) : {};
     err.info = data;
     err.status = res.status;
     throw err;
@@ -98,7 +98,7 @@ export const getGetUserApiUserProfileQueryKey = () => {
 
 export const getGetUserApiUserProfileQueryOptions = <
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(options?: {
   query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
   fetch?: RequestInit;
@@ -118,7 +118,7 @@ export const getGetUserApiUserProfileQueryOptions = <
 };
 
 export type GetUserApiUserProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getUserApiUserProfile>>>;
-export type GetUserApiUserProfileQueryError = globalThis.Error & { info?: unknown; status?: number };
+export type GetUserApiUserProfileQueryError = globalThis.Error & { info?: ApiErrorResponse; status?: number };
 
 /**
  * @summary Read Profile
@@ -126,7 +126,7 @@ export type GetUserApiUserProfileQueryError = globalThis.Error & { info?: unknow
  */
 export function useGetUserApiUserProfile<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>> &
@@ -148,7 +148,7 @@ export function useGetUserApiUserProfile<
  */
 export function useGetUserApiUserProfile<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>> &
@@ -170,7 +170,7 @@ export function useGetUserApiUserProfile<
  */
 export function useGetUserApiUserProfile<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
@@ -184,7 +184,7 @@ export function useGetUserApiUserProfile<
  */
 export function useGetUserApiUserProfile<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
@@ -237,7 +237,7 @@ export const useSetGetUserApiUserProfileQueryData = () => {
 
 export const getGetUserApiUserProfileSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
   fetch?: RequestInit;
@@ -259,7 +259,7 @@ export const getGetUserApiUserProfileSuspenseQueryOptions = <
 };
 
 export type GetUserApiUserProfileSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getUserApiUserProfile>>>;
-export type GetUserApiUserProfileSuspenseQueryError = globalThis.Error & { info?: unknown; status?: number };
+export type GetUserApiUserProfileSuspenseQueryError = globalThis.Error & { info?: ApiErrorResponse; status?: number };
 
 /**
  * @summary Read Profile
@@ -267,7 +267,7 @@ export type GetUserApiUserProfileSuspenseQueryError = globalThis.Error & { info?
  */
 export function useGetUserApiUserProfileSuspense<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
@@ -281,7 +281,7 @@ export function useGetUserApiUserProfileSuspense<
  */
 export function useGetUserApiUserProfileSuspense<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
@@ -295,7 +295,7 @@ export function useGetUserApiUserProfileSuspense<
  */
 export function useGetUserApiUserProfileSuspense<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
@@ -309,7 +309,7 @@ export function useGetUserApiUserProfileSuspense<
  */
 export function useGetUserApiUserProfileSuspense<
   TData = Awaited<ReturnType<typeof getUserApiUserProfile>>,
-  TError = globalThis.Error & { info?: unknown; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse; status?: number },
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUserApiUserProfile>>, TError, TData>>;
@@ -359,7 +359,7 @@ export const putUserApiUserProfile = async (
 export const getPutUserApiUserProfileMutationKey = () => ['putUserApiUserProfile'] as const;
 
 export const getPutUserApiUserProfileMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: HTTPValidationError | ApiErrorResponse; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -396,7 +396,10 @@ export const getPutUserApiUserProfileMutationOptions = <
 
 export type PutUserApiUserProfileMutationResult = NonNullable<Awaited<ReturnType<typeof putUserApiUserProfile>>>;
 export type PutUserApiUserProfileMutationBody = UserProfilePayload;
-export type PutUserApiUserProfileMutationError = globalThis.Error & { info?: HTTPValidationError; status?: number };
+export type PutUserApiUserProfileMutationError = globalThis.Error & {
+  info?: HTTPValidationError | ApiErrorResponse;
+  status?: number;
+};
 export type PutUserApiUserProfileMutationVariables = { data: UserProfilePayload };
 
 /**
@@ -404,7 +407,7 @@ export type PutUserApiUserProfileMutationVariables = { data: UserProfilePayload 
  * @route PUT /api/user/profile
  */
 export const usePutUserApiUserProfile = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: HTTPValidationError | ApiErrorResponse; status?: number },
   TContext = unknown,
 >(
   options?: {
