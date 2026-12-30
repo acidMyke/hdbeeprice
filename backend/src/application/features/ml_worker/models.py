@@ -3,7 +3,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import AwareDatetime
-from sqlalchemy import Column, String
+from sqlalchemy import Column, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -33,6 +33,7 @@ class WorkerJob(IdMixin, TimestampMixin, table=True):
     configuration: dict = Field(default_factory=dict, sa_type=JSONB)
     error_msg: str | None = Field(default=None, nullable=True)
     error: dict | None = Field(default=None, nullable=True, sa_type=JSONB)
+    logs: str | None = Field(default=None, nullable=True, sa_type=Text)
 
     started_at: AwareDatetime | None = Field(default=None)
     completed_at: AwareDatetime | None = Field(default=None)
@@ -84,4 +85,5 @@ class JobArtifectSummary(SQLModel):
 
 class JobDetail(JobSummary):
     error: dict[str, Any] | None
+    logs: str | None
     artifects: list[JobArtifectSummary]

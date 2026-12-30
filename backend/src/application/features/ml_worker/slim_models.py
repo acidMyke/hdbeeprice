@@ -36,6 +36,7 @@ class ClaimJobResponse(BaseModel):
 class StatusPayload(BaseModel):
     error_msg: str | None = None
     error: dict[str, Any] | None = None
+    logs: str | None = None
 
     @classmethod
     def from_exception(cls, err: Exception) -> Self:

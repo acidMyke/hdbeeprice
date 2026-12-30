@@ -136,6 +136,7 @@ def worker_callback_status(
     job.status = status
     job.error_msg = payload.error_msg
     job.error = payload.error
+    job.logs = payload.logs
     job.completed_at = datetime.now(UTC)
     session.add(job)
     session.commit()
