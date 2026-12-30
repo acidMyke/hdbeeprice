@@ -6,6 +6,7 @@ from pydantic import AwareDatetime
 from sqlmodel import SQLModel
 
 from application.features.market.models import BlockSummary, PostalCode
+from application.features.ml_model.models import AccuracySummary
 
 
 class FlatModelSource(StrEnum):
@@ -43,13 +44,6 @@ class ResolvedInputs(SQLModel):
     storey_range: str
     lease_commence_year: int
     lease_commence_year_source: LeaseCommenceYearSource
-
-
-class AccuracySummary(SQLModel):
-    within_10pct: float  # fraction, 0 to 1
-    flats_in_10: int
-    test_year: int
-    test_rows: int
 
 
 class ModelSummary(SQLModel):

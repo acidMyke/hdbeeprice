@@ -43,6 +43,13 @@ def get_models(_: DeveloperTokenDep, session: DatabaseSession):
     return [_summarize(model) for model in list_models(session)]
 
 
+@router.get("/load-status", response_model=ModelLoadStatusResponse)
+def read_load_status(
+    _: DeveloperTokenDep, session: DatabaseSession, registry: ModelRegistryDep
+):
+    return get_load_status(session, registry)
+
+
 @router.post("/models/{model_id}/publish", response_model=PublishModelResponse)
 def post_publish_model(
     _: DeveloperTokenDep,
