@@ -35,6 +35,7 @@ import type {
   AdminLoginPayload,
   AdminRegisterPayload,
   AdminVerifyOtpPayload,
+  ApiErrorResponse,
   HTTPValidationError,
 } from '../../zod';
 
@@ -107,7 +108,7 @@ export const postAdminAuthApiAdminAuthLogin = async (
 export const getPostAdminAuthApiAdminAuthLoginMutationKey = () => ['postAdminAuthApiAdminAuthLogin'] as const;
 
 export const getPostAdminAuthApiAdminAuthLoginMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -147,7 +148,7 @@ export type PostAdminAuthApiAdminAuthLoginMutationResult = NonNullable<
 >;
 export type PostAdminAuthApiAdminAuthLoginMutationBody = AdminLoginPayload;
 export type PostAdminAuthApiAdminAuthLoginMutationError = globalThis.Error & {
-  info?: HTTPValidationError;
+  info?: ApiErrorResponse | HTTPValidationError;
   status?: number;
 };
 export type PostAdminAuthApiAdminAuthLoginMutationVariables = { data: AdminLoginPayload };
@@ -157,7 +158,7 @@ export type PostAdminAuthApiAdminAuthLoginMutationVariables = { data: AdminLogin
  * @route POST /api/admin/auth/login
  */
 export const usePostAdminAuthApiAdminAuthLogin = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -212,7 +213,7 @@ export const getPostAdminAuthApiAdminAuthLoginVerifyOtpMutationKey = () =>
   ['postAdminAuthApiAdminAuthLoginVerifyOtp'] as const;
 
 export const getPostAdminAuthApiAdminAuthLoginVerifyOtpMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -252,7 +253,7 @@ export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationResult = NonNullable<
 >;
 export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationBody = AdminVerifyOtpPayload;
 export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationError = globalThis.Error & {
-  info?: HTTPValidationError;
+  info?: ApiErrorResponse | HTTPValidationError;
   status?: number;
 };
 export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables = { data: AdminVerifyOtpPayload };
@@ -262,7 +263,7 @@ export type PostAdminAuthApiAdminAuthLoginVerifyOtpMutationVariables = { data: A
  * @route POST /api/admin/auth/login/verify-otp
  */
 export const usePostAdminAuthApiAdminAuthLoginVerifyOtp = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -647,7 +648,7 @@ export const postAdminAuthApiAdminAuthRegister = async (
 export const getPostAdminAuthApiAdminAuthRegisterMutationKey = () => ['postAdminAuthApiAdminAuthRegister'] as const;
 
 export const getPostAdminAuthApiAdminAuthRegisterMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -687,7 +688,7 @@ export type PostAdminAuthApiAdminAuthRegisterMutationResult = NonNullable<
 >;
 export type PostAdminAuthApiAdminAuthRegisterMutationBody = AdminRegisterPayload;
 export type PostAdminAuthApiAdminAuthRegisterMutationError = globalThis.Error & {
-  info?: HTTPValidationError;
+  info?: ApiErrorResponse | HTTPValidationError;
   status?: number;
 };
 export type PostAdminAuthApiAdminAuthRegisterMutationVariables = { data: AdminRegisterPayload };
@@ -697,7 +698,7 @@ export type PostAdminAuthApiAdminAuthRegisterMutationVariables = { data: AdminRe
  * @route POST /api/admin/auth/register
  */
 export const usePostAdminAuthApiAdminAuthRegister = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -752,7 +753,7 @@ export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationKey = () =>
   ['postAdminAuthApiAdminAuthRegisterComplete'] as const;
 
 export const getPostAdminAuthApiAdminAuthRegisterCompleteMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -792,7 +793,7 @@ export type PostAdminAuthApiAdminAuthRegisterCompleteMutationResult = NonNullabl
 >;
 export type PostAdminAuthApiAdminAuthRegisterCompleteMutationBody = AdminCompleteRegistrationPayload;
 export type PostAdminAuthApiAdminAuthRegisterCompleteMutationError = globalThis.Error & {
-  info?: HTTPValidationError;
+  info?: ApiErrorResponse | HTTPValidationError;
   status?: number;
 };
 export type PostAdminAuthApiAdminAuthRegisterCompleteMutationVariables = { data: AdminCompleteRegistrationPayload };
@@ -802,7 +803,7 @@ export type PostAdminAuthApiAdminAuthRegisterCompleteMutationVariables = { data:
  * @route POST /api/admin/auth/register/complete
  */
 export const usePostAdminAuthApiAdminAuthRegisterComplete = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {
@@ -857,7 +858,7 @@ export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationKey = () =>
   ['postAdminAuthApiAdminAuthRegisterVerifyOtp'] as const;
 
 export const getPostAdminAuthApiAdminAuthRegisterVerifyOtpMutationOptions = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -897,7 +898,7 @@ export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationResult = NonNullab
 >;
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationBody = AdminVerifyOtpPayload;
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationError = globalThis.Error & {
-  info?: HTTPValidationError;
+  info?: ApiErrorResponse | HTTPValidationError;
   status?: number;
 };
 export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables = { data: AdminVerifyOtpPayload };
@@ -907,7 +908,7 @@ export type PostAdminAuthApiAdminAuthRegisterVerifyOtpMutationVariables = { data
  * @route POST /api/admin/auth/register/verify-otp
  */
 export const usePostAdminAuthApiAdminAuthRegisterVerifyOtp = <
-  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
   TContext = unknown,
 >(
   options?: {

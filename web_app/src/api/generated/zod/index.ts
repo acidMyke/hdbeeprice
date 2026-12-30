@@ -5,6 +5,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './apiErrorCode.zod.ts';
+export * from './apiErrorDetail.zod.ts';
+export * from './apiErrorResponse.zod.ts';
 export * from './hTTPValidationError.zod.ts';
 export * from './validationError.zod.ts';
 export * from './admin-auth/index.ts';
