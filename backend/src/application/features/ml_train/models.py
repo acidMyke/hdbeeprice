@@ -35,8 +35,12 @@ class TrainedModel(IdMixin, TimestampMixin, table=True):
     artifect_id: UUID = Field(foreign_key="workerjobartifect.id")
     job_id: UUID = Field(foreign_key="workerjob.id")
 
-    artifect: WorkerJobArtifect = Relationship()
-    ref_files: list[ModelReferenceFile] = Relationship(back_populates="model")
+    artifect: WorkerJobArtifect = Relationship(
+        sa_relationship_kwargs={"lazy": "selectin"}
+    )
+    ref_files: list[ModelReferenceFile] = Relationship(
+        back_populates="model", sa_relationship_kwargs={"lazy": "selectin"}
+    )
 
 
 class ModelReferenceFile(IdMixin, TimestampMixin, table=True):
@@ -50,4 +54,6 @@ class ModelReferenceFile(IdMixin, TimestampMixin, table=True):
     artifect_id: UUID = Field(foreign_key="workerjobartifect.id")
 
     model: TrainedModel = Relationship(back_populates="ref_files")
-    artifect: WorkerJobArtifect = Relationship()
+    artifect: WorkerJobArtifect = Relationship(
+        sa_relationship_kwargs={"lazy": "selectin"}
+    )
