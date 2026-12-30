@@ -1,18 +1,27 @@
-from asyncio import create_task, run, sleep
+from asyncio import run
+from threading import Event, Thread
 
 from application.core.settings.storage import storage_settings
 from application.features.ml_worker.slim_models import WorkerJobStatus
 from ml.client import AppServerCallbackClient
 
+HEARTBEAT_INTERVAL_SECONDS = 3 * 60
 
-async def heart(client: AppServerCallbackClient):
-    while True:
+
+async def send_heartbeat():
+    # Not shared with the jobs, an async client only works in its own event loop
+    async with AppServerCallbackClient() as client:
+        await client.post_heartbeat()
+
+
+def heart(stop: Event):
+    """Runs in a thread: a job can block the event loop until the token expires."""
+    while not stop.is_set():
         try:
-            await client.post_heartbeat()
-        except:  # noqa: E722
+            run(send_heartbeat())
+        except Exception:  # noqa: BLE001
             print("Heartbeat failed")
-        finally:
-            await sleep(3 * 60)
+        stop.wait(HEARTBEAT_INTERVAL_SECONDS)
 
 
 async def process_jobs(client: AppServerCallbackClient):
@@ -44,15 +53,16 @@ async def process_jobs(client: AppServerCallbackClient):
 
 async def async_main():
     async with AppServerCallbackClient() as client:
-        heart_task = create_task(heart(client))
-        try:
-            await process_jobs(client)
-        finally:
-            heart_task.cancel()
+        await process_jobs(client)
 
 
 def main():
-    run(async_main())
+    stop = Event()
+    Thread(target=heart, args=(stop,), name="heartbeat", daemon=True).start()
+    try:
+        run(async_main())
+    finally:
+        stop.set()
 
 
 if __name__ == "__main__":

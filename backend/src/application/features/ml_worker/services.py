@@ -1,10 +1,13 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from hmac import compare_digest
 from uuid import UUID
 
 from sqlmodel import Session, asc, desc, func, select, update
 
-from application.core.security import generate_session_token, get_password_hash
+from application.core.security import generate_session_token
 from application.core.settings.flyio import flyio_settings
+from application.core.settings.security import security_settings
 from application.features.ml_worker.models import (
     WorkerJob,
     WorkerJobArtifect,
@@ -25,10 +28,26 @@ class JobStateError(Exception):
     pass
 
 
+def _hash_worker_token(token: str) -> str:
+    # The token is 256 random bits, so it does not need a slow password hash
+    return sha256(token.encode()).hexdigest()
+
+
 def generate_worker_token():
     token = generate_session_token()
-    hashed_token = get_password_hash(token)
-    return token, hashed_token
+    return token, _hash_worker_token(token)
+
+
+def _get_oldest_valid_heartbeat() -> datetime:
+    return datetime.now(UTC) - timedelta(
+        minutes=security_settings.WORKER_TOKEN_EXPIRE_MINUTES
+    )
+
+
+def verify_worker_token(machine: WorkerMachine, token: str) -> bool:
+    """False when the token is wrong, or expired since the last heartbeat."""
+    is_match = compare_digest(_hash_worker_token(token), machine.hashed_token)
+    return is_match and machine.last_heartbeat > _get_oldest_valid_heartbeat()
 
 
 def _create_fly_machines(machine: WorkerMachine):
@@ -57,6 +76,7 @@ def _get_active_machine(session: Session) -> WorkerMachine | None:
     stmt = (
         select(WorkerMachine)
         .where(WorkerMachine.suicide_at == None)
+        .where(WorkerMachine.last_heartbeat > _get_oldest_valid_heartbeat())
         .order_by(desc(WorkerMachine.last_heartbeat))
     )
     return session.exec(stmt).first()

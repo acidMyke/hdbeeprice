@@ -39,6 +39,9 @@ class SecuritySettings(BaseAppSettings):
 
     DEVELOPER_TOKENS: list[str] = Field(default_factory=list)
 
+    # Counted from the last heartbeat, which the worker sends every 3 minutes
+    WORKER_TOKEN_EXPIRE_MINUTES: int = Field(default=12, gt=0)
+
     @field_validator("ADMIN_ALLOWED_EMAIL_DOMAINS", mode="after")
     @classmethod
     def normalize_admin_allowed_email_domains(cls, v: list[str]) -> list[str]:
