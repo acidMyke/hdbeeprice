@@ -68,6 +68,7 @@ export const getApiErrorCodeMock = (): ApiErrorCode =>
     'flat_model_required',
     'lease_commence_year_required',
     'block_not_supported',
+    'no_published_model',
     'value_not_supported',
   ] as const);
 

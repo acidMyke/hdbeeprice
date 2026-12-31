@@ -1,4 +1,5 @@
 from math import floor
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from obstore.store import ObjectStore
@@ -9,8 +10,10 @@ from application.features.ml_model.models import (
     ModelLoadStatus,
     ModelLoadStatusResponse,
 )
-from application.features.ml_model.singleton import ModelRegistry
 from application.features.ml_train.models import TrainedModel
+
+if TYPE_CHECKING:
+    from application.features.ml_model.singleton import ModelRegistry
 
 
 class PublishError(Exception):

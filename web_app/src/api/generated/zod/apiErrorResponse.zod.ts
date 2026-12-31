@@ -24,6 +24,7 @@ export const ApiErrorResponse = /*#__PURE__*/ zod.object({
       'flat_model_required',
       'lease_commence_year_required',
       'block_not_supported',
+      'no_published_model',
       'value_not_supported',
     ]),
     field: /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.null()])),

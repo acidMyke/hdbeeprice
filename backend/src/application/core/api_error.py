@@ -26,6 +26,7 @@ class ApiErrorCode(StrEnum):
     FLAT_MODEL_REQUIRED = "flat_model_required"
     LEASE_COMMENCE_YEAR_REQUIRED = "lease_commence_year_required"
     BLOCK_NOT_SUPPORTED = "block_not_supported"
+    NO_PUBLISHED_MODEL = "no_published_model"
 
     # Shared
     VALUE_NOT_SUPPORTED = "value_not_supported"

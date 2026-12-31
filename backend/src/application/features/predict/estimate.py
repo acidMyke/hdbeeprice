@@ -26,11 +26,15 @@ from application.features.ml_model.singleton import (
     ModelRegistry,
 )
 from application.features.predict.models import (
+    EstimateOptions,
     EstimateRequest,
     EstimateWarning,
     EstimateWarningCode,
     FlatModelSource,
+    FloorAreaLimits,
+    LeaseCommenceYearLimits,
     LeaseCommenceYearSource,
+    ModelSummary,
     ResolvedInputs,
 )
 
@@ -240,7 +244,7 @@ def _resolve_inputs(
         lease_commence_year=lease_year,
         lease_commence_year_source=lease_year_source,
     )
-    return ResolvedEstimate(block, inputs, warnings)
+    return ResolvedEstimate(block=block, inputs=inputs, warnings=warnings)
 
 
 @dataclass(frozen=True)
@@ -326,4 +330,23 @@ def estimate(
         valuation_month=month,
         resolved=resolved,
         model_info=model.model_info,
+    )
+
+
+def get_estimate_options(ml_db: Session, model: LoadedModel) -> EstimateOptions:
+    info = model.model_info
+    limits = get_resale_limits(ml_db)
+    return EstimateOptions(
+        flat_types=info.categories["flat_type"],
+        flat_models=info.categories["flat_model"],
+        storey_ranges=limits.storey_ranges,
+        floor_area_sqm=FloorAreaLimits(
+            min=limits.floor_area.min, max=limits.floor_area.max
+        ),
+        lease_commence_year=LeaseCommenceYearLimits(
+            min=limits.lease_commence_year_min, max=limits.lease_commence_year_max
+        ),
+        model=ModelSummary(
+            id=info.id, trained_to_month=info.trained_to_month, accuracy=info.accuracy
+        ),
     )

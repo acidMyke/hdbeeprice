@@ -17,6 +17,8 @@ from obstore.store import ObjectStore
 
 from application.core.pathings import TMP_DIR
 from application.core.storage import stream_store_to_local_sync
+from application.features.ml_model.models import AccuracySummary
+from application.features.ml_model.service import get_accuracy
 from application.features.ml_train.models import TrainedModel
 from application.features.ml_worker.slim_models import ModelAlgorithm
 
@@ -34,6 +36,7 @@ class ModelInfo:
     id: UUID
     trained_to_month: date
     backtest_metrics: dict[str, float | int]
+    accuracy: AccuracySummary
     features: list[str]
     categories: dict[str, list[str]]
 
@@ -75,6 +78,7 @@ class ModelRegistry:
             id=model.id,
             trained_to_month=model.trained_to_month,
             backtest_metrics=model.backtest_metrics,
+            accuracy=get_accuracy(model),
             features=model.features,
             categories=model.enum_constrains,
         )
