@@ -66,7 +66,7 @@ hdbeeprice/
 │       ├── mailjet_send_client/     # GENERATED (openapi-python-client)
 │       └── flyio_machines_client/   # GENERATED (openapi-python-client)
 └── web_app/                         # TypeScript frontend
-    ├── .env.example                 # VITE_API_MOCKING
+    ├── .env.example                 # VITE_API_MOCKING, VITE_INCLUDE_PREVIEW_PAGE
     ├── package.json                 # scripts: dev, build, preview, generate-routes, test, lint, fmt, check
     ├── vite.config.ts               # dev server 127.0.0.1:5001, /api proxy → :5000, msw plugin, build → dist/
     ├── .oxfmtrc.json / .oxlintrc.json
@@ -275,7 +275,7 @@ Import app code as `@/components/ui/button`, `@/components/fields/text-field`, `
 - **File-based routing** (TanStack Router). Add routes as files under `src/routes/`; `src/routeTree.gen.ts` is generated — never edit it. The route token is `layout` (`layout.tsx` wraps its folder); `_`-prefixed folders are pathless groups (`_public/`, `_public/_app/`, `admin/_dash/`, `admin/_whoareyou/`). Many app pages are still `PlaceholderPage`.
 - **Auth guards**: layout `beforeLoad` fetches the `me` query through the shared `queryClient` (`@/lib/query`) and `redirect`s (see `_public/_app/layout.tsx`, `admin/_dash/layout.tsx`). `__root.tsx` provides that client and the devtools.
 - **Navigation links** live in `src/lib/constants.ts`.
-- **Component previews**: add `*.preview.tsx` next to a `ui/`, `blocks/` or `src/features/<feature>/` component; view under `/preview/components/ui`, `/preview/components/blocks` and `/preview/features`. `/preview` links to all of them.
+- **Component previews**: add `*.preview.tsx` next to a `ui/`, `blocks/` or `src/features/<feature>/` component; view under `/preview/components/ui`, `/preview/components/blocks` and `/preview/features`. `/preview` links to all of them. `pnpm build` leaves out everything in `src/routes/preview/` unless `VITE_INCLUDE_PREVIEW_PAGE=true` is set in the environment or `web_app/.env` (see `vite.config.ts`); the dev server always has it.
   - A `blocks/` or feature preview that needs API data wraps itself in `<MockApi handlers={...}>` (`@/api/mocks/mock-api`), see `lookup-fields.preview.tsx`. It works with `VITE_API_MOCKING` on or off, and its handlers win over the shared ones.
   - Build the handlers with the generated `get...MockHandler` functions, not with `http.get('/api/...')`, so that they are checked against the API. For an error, throw an `HttpResponse` in the resolver.
   - Mock every request of the preview: others to `/api` fail with a 501 and log `No mock for ...`, also when the shared mocks are on.
