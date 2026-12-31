@@ -277,6 +277,7 @@ Import app code as `@/components/ui/button`, `@/components/fields/text-field`, `
 - **Navigation links** live in `src/lib/constants.ts`.
 - **Component previews**: add `*.preview.tsx` next to a `ui/`, `blocks/` or `src/features/<feature>/` component; view under `/preview/components/ui`, `/preview/components/blocks` and `/preview/features`. `/preview` links to all of them. `pnpm build` leaves out everything in `src/routes/preview/` unless `VITE_INCLUDE_PREVIEW_PAGE=true` is set in the environment or `web_app/.env` (see `vite.config.ts`); the dev server always has it.
   - A `blocks/` or feature preview that needs API data wraps itself in `<MockApi handlers={...}>` (`@/api/mocks/mock-api`), see `lookup-fields.preview.tsx`.
+  - `PreviewFrame` (`src/routes/preview/-preview-frame.tsx`) surrounds every preview with an error boundary and a Reset button, which remounts it.
   - Build the handlers with the generated `get...MockHandler` functions, not with `http.get('/api/...')`, so that they are checked against the API. For an error, throw an `HttpResponse` in the resolver.
   - Mock every request of the preview: others to `/api` fail with a 501 and log `No mock for ...`.
   - Do not use `delay('infinite')`: a request that never ends blocks hot updates until a reload.

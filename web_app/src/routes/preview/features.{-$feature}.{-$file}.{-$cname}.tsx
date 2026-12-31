@@ -1,8 +1,9 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { type ComponentType } from 'react';
 
-import { Separator } from '@/components/ui/separator';
 import { Toaster } from '@/components/ui/sonner';
+
+import { PreviewFrame } from './-preview-frame';
 
 type PreviewModule = Record<string, ComponentType>;
 
@@ -89,16 +90,17 @@ function RouteComponent() {
             {previews.length > 0 ? 'Select a preview.' : 'No feature *.preview.tsx files found.'}
           </p>
         ) : (
-          <div className='mx-auto max-w-5xl space-y-8'>
-            <h1 className='text-xl font-bold'>
-              {feature} / {file} / {cname}
-            </h1>
-            <Separator />
-
-            <div className='bg-white p-6 shadow-xs'>
-              {/* The key remounts the preview, so that no state is kept between two previews */}
-              <Component key={`${feature}/${file}/${cname}`} />
-            </div>
+          <div className='mx-auto max-w-5xl'>
+            <PreviewFrame
+              key={`${feature}/${file}/${cname}`}
+              heading={
+                <h1 className='text-xl font-bold'>
+                  {feature} / {file} / {cname}
+                </h1>
+              }
+              Component={Component}
+              className='bg-white p-6 shadow-xs'
+            />
           </div>
         )}
       </main>
