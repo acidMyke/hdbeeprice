@@ -275,8 +275,8 @@ Import app code as `@/components/ui/button`, `@/components/fields/text-field`, `
 - **File-based routing** (TanStack Router). Add routes as files under `src/routes/`; `src/routeTree.gen.ts` is generated — never edit it. The route token is `layout` (`layout.tsx` wraps its folder); `_`-prefixed folders are pathless groups (`_public/`, `_public/_app/`, `admin/_dash/`, `admin/_whoareyou/`). Many app pages are still `PlaceholderPage`.
 - **Auth guards**: layout `beforeLoad` fetches the `me` query through the shared `queryClient` (`@/lib/query`) and `redirect`s (see `_public/_app/layout.tsx`, `admin/_dash/layout.tsx`). `__root.tsx` provides that client and the devtools.
 - **Navigation links** live in `src/lib/constants.ts`.
-- **Component previews**: add `*.preview.tsx` next to a `ui/` or `blocks/` component; view under `/preview/components/ui` and `/preview/components/blocks`.
-  - A `blocks/` preview that needs API data wraps itself in `<MockApi handlers={...}>` (`@/api/mocks/mock-api`), see `lookup-fields.preview.tsx`. It works with `VITE_API_MOCKING` on or off, and its handlers win over the shared ones.
+- **Component previews**: add `*.preview.tsx` next to a `ui/`, `blocks/` or `src/features/<feature>/` component; view under `/preview/components/ui`, `/preview/components/blocks` and `/preview/features`. `/preview` links to all of them.
+  - A `blocks/` or feature preview that needs API data wraps itself in `<MockApi handlers={...}>` (`@/api/mocks/mock-api`), see `lookup-fields.preview.tsx`. It works with `VITE_API_MOCKING` on or off, and its handlers win over the shared ones.
   - Build the handlers with the generated `get...MockHandler` functions, not with `http.get('/api/...')`, so that they are checked against the API. For an error, throw an `HttpResponse` in the resolver.
   - Mock every request of the preview: others to `/api` fail with a 501 and log `No mock for ...`, also when the shared mocks are on.
   - Do not use `delay('infinite')`: a request that never ends blocks hot updates until a reload.
