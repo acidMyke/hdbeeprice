@@ -1,10 +1,44 @@
 import { QueryClient, QueryClientProvider, queryOptions, useQuery } from '@tanstack/react-query';
-import { http, HttpResponse } from 'msw';
+import { delay, getResponse, http, HttpResponse } from 'msw';
 import type { HttpHandler } from 'msw';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { queryClient } from '@/lib/query';
+
+export const MOCK_MODES = [
+  { value: 'default', label: 'Mocks as written' },
+  { value: 'slow', label: 'Slow responses' },
+  { value: 'load-error', label: 'Server error on load' },
+  { value: 'save-error', label: 'Server error on save' },
+  { value: 'empty', label: 'Empty lists' },
+] as const;
+export type MockMode = (typeof MOCK_MODES)[number]['value'];
+
+type MockModeContextValue = {
+  mode: MockMode;
+  onMockApi: () => void;
+};
+
+export const MockModeContext = createContext<MockModeContextValue | null>(null);
+
+const SLOW_MS = 3000;
+const serverError = () => new HttpResponse(null, { status: 500 });
+
+const modeHandlers: Record<MockMode, (handlers: readonly HttpHandler[]) => HttpHandler[]> = {
+  'default': () => [],
+  'slow': () => [http.all('/api/*', () => delay(SLOW_MS))],
+  'load-error': () => [http.get('/api/*', serverError)],
+  'save-error': () => [http.all('/api/*', ({ request }) => (request.method === 'GET' ? undefined : serverError()))],
+  'empty': handlers => [
+    http.get('/api/*', async ({ request }) => {
+      const response = await getResponse([...handlers], request.clone());
+      if (!response?.ok || !response.headers.get('content-type')?.includes('json')) return response;
+      const body: unknown = await response.clone().json();
+      return Array.isArray(body) ? HttpResponse.json([]) : response;
+    }),
+  ],
+};
 
 async function startNetwork() {
   const { network } = await import('virtual:msw');
@@ -43,14 +77,17 @@ export type MockApiProps = {
 
 export function MockApi({ handlers, children }: MockApiProps) {
   const { data: network, error } = useQuery(networkQueryOptions);
+  const { mode = 'default', onMockApi } = useContext(MockModeContext) ?? {};
   const [session, setSession] = useState<{ id: string; client: QueryClient }>();
+
+  useEffect(() => onMockApi?.(), [onMockApi]);
 
   useEffect(() => {
     if (!network) return;
-    network.use(...handlers, missingMockHandler);
+    network.use(...modeHandlers[mode](handlers), ...handlers, missingMockHandler);
     setSession({ id: crypto.randomUUID(), client: createPreviewClient() });
     return () => network.resetHandlers();
-  }, [network, handlers]);
+  }, [network, handlers, mode]);
 
   if (error) {
     return (
