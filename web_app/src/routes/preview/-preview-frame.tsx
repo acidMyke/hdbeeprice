@@ -31,7 +31,7 @@ export function PreviewFrame({ heading, Component, className }: PreviewFrameProp
         <div className='flex items-center gap-2'>
           {hasMocks && (
             <Select items={MOCK_MODES} value={mockMode} onValueChange={value => value && setMockMode(value)}>
-              <SelectTrigger size='sm' aria-label='API responses'>
+              <SelectTrigger size='sm' className='w-60' aria-label='API responses'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
