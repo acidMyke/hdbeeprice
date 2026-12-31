@@ -6,10 +6,10 @@ import type { ReactNode } from 'react';
 
 import { queryClient } from '@/lib/query';
 
-export async function startNetwork(handlers: HttpHandler[] = []) {
+async function startNetwork() {
   const { network } = await import('virtual:msw');
   if (network.readyState === 0) {
-    network.configure({ handlers, onUnhandledFrame: 'bypass' });
+    network.configure({ handlers: [], onUnhandledFrame: 'bypass' });
     await network.enable();
   }
   return network;
@@ -17,7 +17,7 @@ export async function startNetwork(handlers: HttpHandler[] = []) {
 
 const networkQueryOptions = queryOptions({
   queryKey: ['mock-api', 'network'],
-  queryFn: () => startNetwork(),
+  queryFn: startNetwork,
   staleTime: 'static',
   gcTime: Infinity,
   retry: false,
