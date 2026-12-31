@@ -1,6 +1,8 @@
+import { IconArrowLeft } from '@tabler/icons-react';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { type ComponentType } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 
 import { PreviewFrame } from './-preview-frame';
@@ -50,6 +52,10 @@ function RouteComponent() {
   return (
     <div className='flex h-screen bg-neutral-50 text-neutral-900'>
       <nav aria-label='Feature previews' className='w-64 shrink-0 overflow-y-auto border-r bg-white p-3'>
+        <Button size='sm' variant='ghost' className='mb-3' render={<Link to='/preview' />} nativeButton={false}>
+          <IconArrowLeft data-icon='inline-start' />
+          Back
+        </Button>
         <div className='mb-3 px-2 text-xs font-bold tracking-wider text-neutral-500 uppercase'>
           Features ({features.length})
         </div>
