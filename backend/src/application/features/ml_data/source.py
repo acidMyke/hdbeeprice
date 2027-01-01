@@ -14,6 +14,7 @@ MOE_SCHOOL_DIRECTORY_ID = "d_688b934f82c1059ed0a6993d2a829089"
 ECDA_ACTIVE_CENTRES_ID = "d_696c994c50745b079b3684f0e90ffc53"
 ECDA_CENTRE_SERVICES_ID = "d_44cfe12f2858ae503a093dfc075a28be"
 PRIVATE_EDUCATION_INSTITUTIONS_ID = "d_563451336616abdf5b2c36472c2afd8b"
+MSF_STUDENT_CARE_ID = "d_77e6e0d58ce4743dab1f26dfcbbeb6f4"
 
 # internal dataset id
 MRT_STAGE_DATASET_ID = "mrt_stages"
@@ -30,6 +31,7 @@ class IngestSources(StrEnum):
     HDB_RESALE_CLEAN = "hdb_resale_clean"
     MRT_STAGE = "mrt_stage"
     POI = "poi"
+    STUDENT_CARE = "student_care"
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +103,14 @@ POI_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     datasets=(DatasetSpec(POI_DATASET_ID, "poi.json"),),
 )
 
+MSF_STUDENT_CARE_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.STUDENT_CARE,
+    kind="primary",
+    provider="data.gov.sg",
+    format="geojson",
+    datasets=(DatasetSpec(MSF_STUDENT_CARE_ID, "student_care.geojson"),),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -128,6 +138,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     LTA_MRT_EXIT_SOURCE_SPEC,
     MRT_STAGE_SOURCE_SPEC,
     POI_SOURCE_SPEC,
+    MSF_STUDENT_CARE_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )

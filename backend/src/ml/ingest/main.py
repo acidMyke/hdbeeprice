@@ -32,6 +32,7 @@ from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
 from ml.ingest.mrt_stage import ingest_mrt_stages
 from ml.ingest.poi import ingest_poi
+from ml.ingest.student_care import ingest_student_care
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +113,7 @@ async def run_ingest(
             mrt_exit_task = tg.create_task(ingest_mrt_exits(param))
             mrt_stage_task = tg.create_task(ingest_mrt_stages(param))
             poi_task = tg.create_task(ingest_poi(param))
+            student_care_task = tg.create_task(ingest_student_care(param))
 
             async def ingest_hdb_when_ready():
                 return await ingest_hdb(
@@ -138,6 +140,7 @@ async def run_ingest(
                 mrt_exit_task,
                 mrt_stage_task,
                 poi_task,
+                student_care_task,
                 hdb_task,
                 mrt_task,
                 resale_clean_task,
