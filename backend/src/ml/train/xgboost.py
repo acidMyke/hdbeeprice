@@ -11,7 +11,7 @@ from application.features.ml_worker.slim_models import (
     TrainingConfiguration,
 )
 from ml.train.core import (
-    NOT_FINAL_TEMPORARY_FEATURES,
+    MODEL_FEATURES,
     THE_ONLY_TARGET,
     TrainingReturn,
     backtest_metrics,
@@ -25,11 +25,11 @@ logger = logging.getLogger(__name__)
 
 def _to_dmatrix(df: pl.DataFrame) -> DMatrix:
     return DMatrix(
-        df.select(NOT_FINAL_TEMPORARY_FEATURES),
+        df.select(MODEL_FEATURES),
         # A Series, because XGBoost converts a DataFrame label through pandas,
         # which the worker image does not have
         label=df.select(THE_ONLY_TARGET).to_series(),
-        feature_names=NOT_FINAL_TEMPORARY_FEATURES,
+        feature_names=MODEL_FEATURES,
         enable_categorical=True,
     )
 

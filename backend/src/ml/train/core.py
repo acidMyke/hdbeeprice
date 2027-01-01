@@ -7,10 +7,9 @@ import polars as pl
 
 from application.features.ml_worker.slim_models import ModelAlgorithm
 
-# TODO: fix the list of features via the list in
-# application.features.ml_train.features.FULL_FEATURE_SPECS
-# as that list aint not updated, I will chuck it here first
-NOT_FINAL_TEMPORARY_FEATURES = [
+# The columns of prepare_feature_frame that the model is trained on. The MRT line and
+# point of interest columns depend on the ingested data, so add new ones here by hand
+MODEL_FEATURES = [
     "transaction_month",
     "transaction_year",
     "transaction_quarter",
@@ -71,7 +70,22 @@ NOT_FINAL_TEMPORARY_FEATURES = [
     "opn_mrt_line_count_0800m",
     "opn_mrt_station_count_1200m",
     "opn_mrt_line_count_1200m",
+    "distance_to_nearest_poi",
+    "distance_to_poi_bugis",
+    "distance_to_poi_changi_airport",
+    "distance_to_poi_city_hall",
+    "distance_to_poi_east_coast_park",
+    "distance_to_poi_jurong_lake_district",
+    "distance_to_poi_one_north",
+    "distance_to_poi_orchard_road",
+    "distance_to_poi_paya_lebar",
+    "distance_to_poi_raffles_place",
+    "distance_to_poi_sentosa",
+    "distance_to_poi_tuas_checkpoint",
+    "distance_to_poi_woodlands_checkpoint",
 ]
+
+CATEGORICAL_FEATURES = ["town", "flat_type", "flat_model"]
 
 THE_ONLY_TARGET = ["resale_price"]
 
