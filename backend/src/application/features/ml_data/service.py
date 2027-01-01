@@ -1,8 +1,9 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import ColumnElement
 from sqlalchemy import select as sa_select
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, func, or_, select
 
 from application.features.ml_data.models import (
     FloorAreaRange,
@@ -96,6 +97,93 @@ def get_recent_months(count: int) -> list[str]:
         f"{month // 12}-{month % 12 + 1:02d}"
         for month in range(current - count + 1, current + 1)
     ]
+
+
+STREET_ABBREVIATIONS = {
+    "AVENUE": "AVE",
+    "BUKIT": "BT",
+    "CENTRAL": "CTRL",
+    "CLOSE": "CL",
+    "COMMONWEALTH": "CWEALTH",
+    "CRESCENT": "CRES",
+    "DRIVE": "DR",
+    "GARDEN": "GDN",
+    "GARDENS": "GDNS",
+    "HEIGHTS": "HTS",
+    "JALAN": "JLN",
+    "KAMPONG": "KG",
+    "LORONG": "LOR",
+    "MARKET": "MKT",
+    "NORTH": "NTH",
+    "PARK": "PK",
+    "PLACE": "PL",
+    "ROAD": "RD",
+    "SAINT": "ST.",
+    "SOUTH": "STH",
+    "SQUARE": "SQ",
+    "STREET": "ST",
+    "TANJONG": "TG",
+    "TERRACE": "TER",
+    "UPPER": "UPP",
+}
+MIN_ABBREVIATED_LENGTH = 3
+
+
+def _street_has_word(word: str) -> ColumnElement[bool]:
+    street = func.concat(
+        " ", func.replace(col(IngestedHdbBlock.street_norm), "'", ""), " "
+    )
+    short_forms = [
+        short
+        for full, short in STREET_ABBREVIATIONS.items()
+        if len(word) >= MIN_ABBREVIATED_LENGTH and full.startswith(word)
+    ]
+    return or_(
+        street.contains(f" {word}", autoescape=True),
+        *(street.contains(f" {short} ") for short in short_forms),
+    )
+
+
+def search_streets(
+    ml_db: Session, street_words: list[str], limit: int
+) -> list[tuple[str, str]]:
+    street = col(IngestedHdbBlock.street_norm)
+    stmt = (
+        select(IngestedHdbBlock.street_norm, IngestedHdbBlock.town)
+        .where(col(IngestedHdbBlock.residential), *map(_street_has_word, street_words))
+        .group_by(street, col(IngestedHdbBlock.town))
+        # Shorter names first, so that AVE 10 comes after AVE 9
+        .order_by(func.length(street), street)
+        .limit(limit)
+    )
+    return list(ml_db.exec(stmt).all())
+
+
+def search_blocks_by_number(
+    ml_db: Session, number: str, street_words: list[str], limit: int
+) -> list[IngestedHdbBlock]:
+    block = col(IngestedHdbBlock.block_norm)
+    block_number = number.lstrip("0") or number
+    matches = block.startswith(block_number)
+    if not street_words:
+        matches |= col(IngestedHdbBlock.postal_code).startswith(number)
+
+    stmt = (
+        select(IngestedHdbBlock)
+        .where(
+            col(IngestedHdbBlock.residential),
+            matches,
+            *map(_street_has_word, street_words),
+        )
+        .order_by(
+            (block == block_number).desc(),
+            func.length(block),
+            block,
+            col(IngestedHdbBlock.street_norm),
+        )
+        .limit(limit)
+    )
+    return list(ml_db.exec(stmt).all())
 
 
 def get_hdb_block_by_postal_code(

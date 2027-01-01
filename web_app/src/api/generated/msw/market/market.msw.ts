@@ -10,13 +10,15 @@ import type { HttpResponseResolver, RequestHandlerOptions } from 'msw';
 import {
   getGetMarketApiMarketBlocksLookupResponseMock,
   getGetMarketApiMarketBlocksSearchResponseMock,
+  getGetMarketApiMarketPlacesSearchResponseMock,
   getGetMarketApiMarketRecentSalesResponseMock,
 } from '../../faker/market/market.faker.ts';
-import type { BlockLookup, BlockSearchResponse, RecentSalesResponse } from '../../zod';
+import type { BlockLookup, BlockSearchResponse, PlaceSearchResponse, RecentSalesResponse } from '../../zod';
 
 export {
   getGetMarketApiMarketBlocksLookupResponseMock,
   getGetMarketApiMarketBlocksSearchResponseMock,
+  getGetMarketApiMarketPlacesSearchResponseMock,
   getGetMarketApiMarketRecentSalesResponseMock,
 } from '../../faker/market/market.faker.ts';
 
@@ -62,6 +64,28 @@ export const getGetMarketApiMarketBlocksSearchMockHandler = (
   );
 };
 
+export const getGetMarketApiMarketPlacesSearchMockHandler = (
+  overrideResponse?:
+    | PlaceSearchResponse
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PlaceSearchResponse> | PlaceSearchResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '/api/market/places/search',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetMarketApiMarketPlacesSearchResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetMarketApiMarketRecentSalesMockHandler = (
   overrideResponse?:
     | RecentSalesResponse
@@ -86,5 +110,6 @@ export const getGetMarketApiMarketRecentSalesMockHandler = (
 export const getMarketMock = () => [
   getGetMarketApiMarketBlocksLookupMockHandler(),
   getGetMarketApiMarketBlocksSearchMockHandler(),
+  getGetMarketApiMarketPlacesSearchMockHandler(),
   getGetMarketApiMarketRecentSalesMockHandler(),
 ];

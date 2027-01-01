@@ -37,6 +37,8 @@ import type {
   LookupCategory,
   LookupValueResponse,
   ModelSummary,
+  PlaceSearchItem,
+  PlaceSearchResponse,
   RecentSalesResponse,
   RegisterPayload,
   RegisterResponse,
@@ -230,6 +232,24 @@ export const getBlockSearchResponseMock = (
   has_more: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     ...getBlockSearchItemMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getPlaceSearchItemMock = (overrideResponse: Partial<PlaceSearchItem> = {}): PlaceSearchItem => ({
+  block: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  postal_code: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getPlaceSearchResponseMock = (
+  overrideResponse: Partial<PlaceSearchResponse> = {},
+): PlaceSearchResponse => ({
+  has_more: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getPlaceSearchItemMock(),
   })),
   ...overrideResponse,
 });

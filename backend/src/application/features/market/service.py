@@ -1,9 +1,12 @@
+import re
 from statistics import median
 
 from sqlmodel import Session
 
 from application.features.market.models import (
     BlockSummary,
+    PlaceSearchItem,
+    PlaceSearchResponse,
     RecentSalesResponse,
     Sale,
 )
@@ -11,10 +14,14 @@ from application.features.ml_data.models import IngestedHdbBlock, IngestedHdbRes
 from application.features.ml_data.service import (
     get_recent_months,
     get_recent_sales,
+    search_blocks_by_number,
+    search_streets,
 )
 
 # Free users see this page too, so it cannot be longer than their period
 RECENT_SALES_MONTHS = 6
+
+_BLOCK_NUMBER_PATTERN = re.compile(r"\d+[A-Z]*")
 
 
 def summarize_block(block: IngestedHdbBlock, postal_code: str) -> BlockSummary:
@@ -28,6 +35,32 @@ def summarize_block(block: IngestedHdbBlock, postal_code: str) -> BlockSummary:
         longitude=block.longitude,
         max_floor_lvl=block.max_floor_lvl,
     )
+
+
+def search_places(ml_db: Session, query: str, limit: int) -> PlaceSearchResponse:
+    words = re.sub(r"['\u2019]", "", query.upper()).replace(",", " ").split()
+    if len(words) > 1 and words[0] in ("BLK", "BLOCK"):
+        words = words[1:]
+    if not words:
+        return PlaceSearchResponse(items=[], has_more=False)
+
+    if _BLOCK_NUMBER_PATTERN.fullmatch(words[0]):
+        blocks = search_blocks_by_number(ml_db, words[0], words[1:], limit + 1)
+        items = [
+            PlaceSearchItem(
+                street_name=block.street_norm,
+                town=block.town,
+                block=block.block_norm,
+                postal_code=block.postal_code,
+            )
+            for block in blocks
+        ]
+    else:
+        items = [
+            PlaceSearchItem(street_name=street, town=town)
+            for street, town in search_streets(ml_db, words, limit + 1)
+        ]
+    return PlaceSearchResponse(items=items[:limit], has_more=len(items) > limit)
 
 
 def _to_sale(row: IngestedHdbResale) -> Sale:

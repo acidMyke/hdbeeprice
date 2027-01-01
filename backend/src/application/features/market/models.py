@@ -35,6 +35,18 @@ class BlockSearchResponse(SQLModel):
     has_more: bool
 
 
+class PlaceSearchItem(SQLModel):
+    street_name: str
+    town: str
+    block: str | None = None
+    postal_code: str | None = None
+
+
+class PlaceSearchResponse(SQLModel):
+    items: list[PlaceSearchItem]
+    has_more: bool
+
+
 class Sale(SQLModel):
     id: str
     month: str

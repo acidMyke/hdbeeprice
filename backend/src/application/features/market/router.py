@@ -9,11 +9,13 @@ from application.features.market.models import (
     BlockLookup,
     BlockSearchItem,
     BlockSearchResponse,
+    PlaceSearchResponse,
     PostalCode,
     RecentSalesResponse,
 )
 from application.features.market.service import (
     compare_with_recent_sales,
+    search_places,
     summarize_block,
 )
 from application.features.ml_data.service import (
@@ -77,6 +79,16 @@ def search_blocks_by_postal_code(
         ],
         has_more=len(blocks) > limit,
     )
+
+
+@router.get("/places/search", response_model=PlaceSearchResponse)
+def search_blocks_and_streets(
+    _user: CurrentUser,
+    ml_session: MLDatabaseSession,
+    q: Annotated[str, Query(min_length=2, max_length=64)],
+    limit: Annotated[int, Query(ge=1, le=20)] = 10,
+) -> PlaceSearchResponse:
+    return search_places(ml_session, q, limit)
 
 
 @router.get("/recent-sales", response_model=RecentSalesResponse)
