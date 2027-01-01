@@ -7,6 +7,7 @@
 import { faker } from '@faker-js/faker';
 
 import type {
+  AccuracySummary,
   AdminCheckAuthResponse,
   AdminCompleteRegistrationPayload,
   AdminLoginPayload,
@@ -15,16 +16,31 @@ import type {
   ApiErrorCode,
   ApiErrorDetail,
   ApiErrorResponse,
+  BlockLookup,
+  BlockSearchItem,
+  BlockSearchResponse,
+  BlockSummary,
   CheckAuthResponse,
   CreateCheckoutResponse,
+  EstimateOptions,
+  EstimateRequest,
+  EstimateResponse,
+  EstimateWarning,
+  EstimateWarningCode,
+  FlatModelSource,
+  FloorAreaLimits,
   HTTPValidationError,
+  LeaseCommenceYearLimits,
+  LeaseCommenceYearSource,
   LoginPayload,
   LoginResponse,
   LookupCategory,
   LookupValueResponse,
+  ModelSummary,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
+  ResolvedInputs,
   SubscriptionStatusResponse,
   UserProfilePayload,
   UserProfileResponse,
@@ -47,6 +63,14 @@ export const getApiErrorCodeMock = (): ApiErrorCode =>
     'profile_not_completed',
     'too_many_towns',
     'budget_out_of_range',
+    'postal_code_not_found',
+    'floor_area_out_of_range',
+    'storey_above_block',
+    'lease_commence_year_out_of_range',
+    'flat_model_required',
+    'lease_commence_year_required',
+    'block_not_supported',
+    'no_published_model',
     'value_not_supported',
   ] as const);
 
@@ -168,6 +192,149 @@ export const getLookupValueResponseMock = (
   code: faker.string.alpha({ length: { min: 10, max: 20 } }),
   is_active: faker.datatype.boolean(),
   label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getBlockLookupMock = (overrideResponse: Partial<BlockLookup> = {}): BlockLookup => ({
+  block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  common_flat_models: {
+    [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  latitude: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  lease_commence_year: faker.helpers.arrayElement([faker.number.int(), null]),
+  longitude: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  max_floor_lvl: faker.helpers.arrayElement([faker.number.int(), null]),
+  postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getBlockSearchItemMock = (overrideResponse: Partial<BlockSearchItem> = {}): BlockSearchItem => ({
+  block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getBlockSearchResponseMock = (
+  overrideResponse: Partial<BlockSearchResponse> = {},
+): BlockSearchResponse => ({
+  has_more: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getBlockSearchItemMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getEstimateRequestMock = (overrideResponse: Partial<EstimateRequest> = {}): EstimateRequest => ({
+  flat_model: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  flat_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  floor_area_sqm: faker.number.float({ fractionDigits: 2 }),
+  lease_commence_year: faker.helpers.arrayElement([faker.number.int(), null]),
+  postal_code: faker.helpers.fromRegExp('^[0-9]{6}$'),
+  storey_range: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getBlockSummaryMock = (overrideResponse: Partial<BlockSummary> = {}): BlockSummary => ({
+  block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  latitude: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  longitude: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  max_floor_lvl: faker.helpers.arrayElement([faker.number.int(), null]),
+  postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getFlatModelSourceMock = (): FlatModelSource =>
+  faker.helpers.arrayElement(['input', 'block_sales', 'town_sales'] as const);
+
+export const getLeaseCommenceYearSourceMock = (): LeaseCommenceYearSource =>
+  faker.helpers.arrayElement(['input', 'block'] as const);
+
+export const getResolvedInputsMock = (overrideResponse: Partial<ResolvedInputs> = {}): ResolvedInputs => ({
+  flat_model: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  flat_model_source: getFlatModelSourceMock(),
+  flat_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  floor_area_sqm: faker.number.float({ fractionDigits: 2 }),
+  lease_commence_year: faker.number.int(),
+  lease_commence_year_source: getLeaseCommenceYearSourceMock(),
+  postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  storey_range: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getAccuracySummaryMock = (overrideResponse: Partial<AccuracySummary> = {}): AccuracySummary => ({
+  flats_in_10: faker.number.int(),
+  test_rows: faker.number.int(),
+  test_year: faker.number.int(),
+  within_10pct: faker.number.float({ fractionDigits: 2 }),
+  ...overrideResponse,
+});
+
+export const getModelSummaryMock = (overrideResponse: Partial<ModelSummary> = {}): ModelSummary => ({
+  accuracy: { ...getAccuracySummaryMock() },
+  id: faker.string.uuid(),
+  trained_to_month: faker.date.past().toISOString().slice(0, 10),
+  ...overrideResponse,
+});
+
+export const getEstimateWarningCodeMock = (): EstimateWarningCode =>
+  faker.helpers.arrayElement(['flat_model_assumed', 'flat_type_not_sold_in_block', 'floor_area_unusual'] as const);
+
+export const getEstimateWarningMock = (overrideResponse: Partial<EstimateWarning> = {}): EstimateWarning => ({
+  code: getEstimateWarningCodeMock(),
+  message: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getEstimateResponseMock = (overrideResponse: Partial<EstimateResponse> = {}): EstimateResponse => ({
+  block: { ...getBlockSummaryMock() },
+  data_updated_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
+  estimated_at: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  estimated_price: faker.number.int(),
+  inputs: { ...getResolvedInputsMock() },
+  model: { ...getModelSummaryMock() },
+  price_per_sqm: faker.number.int(),
+  remaining_lease_years: faker.number.float({ fractionDigits: 2 }),
+  valuation_month: faker.date.past().toISOString().slice(0, 10),
+  warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getEstimateWarningMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getFloorAreaLimitsMock = (overrideResponse: Partial<FloorAreaLimits> = {}): FloorAreaLimits => ({
+  max: faker.number.float({ fractionDigits: 2 }),
+  min: faker.number.float({ fractionDigits: 2 }),
+  ...overrideResponse,
+});
+
+export const getLeaseCommenceYearLimitsMock = (
+  overrideResponse: Partial<LeaseCommenceYearLimits> = {},
+): LeaseCommenceYearLimits => ({ max: faker.number.int(), min: faker.number.int(), ...overrideResponse });
+
+export const getEstimateOptionsMock = (overrideResponse: Partial<EstimateOptions> = {}): EstimateOptions => ({
+  flat_models: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  floor_area_sqm: { ...getFloorAreaLimitsMock() },
+  lease_commence_year: { ...getLeaseCommenceYearLimitsMock() },
+  model: { ...getModelSummaryMock() },
+  storey_ranges: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
   ...overrideResponse,
 });
 

@@ -16,7 +16,7 @@ from application.core.pathings import (
 )
 from application.core.settings.storage import storage_settings
 from application.features.ml_data.importer import fail_interrupted_imports
-from application.features.ml_model.loader import load_published_model
+from application.features.ml_model.loader import load_published_model_in_background
 from application.features.ml_model.singleton import add_singleton_model_registry
 
 logger = logging.getLogger(__name__)
@@ -24,16 +24,28 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    set_up_logging()
     openapi_gen_with_orval(app)
     registry = add_singleton_model_registry(app)
     await to_thread(clean_up_interrupted_imports)
     # In a thread, so that the server can answer requests while the model loads
     Thread(
-        target=load_published_model,
+        target=load_published_model_in_background,
         args=(registry, storage_settings.create_store()),
         daemon=True,
     ).start()
     yield
+
+
+def set_up_logging():
+    app_logger = logging.getLogger("application")
+    app_logger.setLevel(logging.INFO)
+    if not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+        app_logger.addHandler(handler)
 
 
 def clean_up_interrupted_imports():

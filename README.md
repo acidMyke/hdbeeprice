@@ -58,7 +58,7 @@ cd web_app
 pnpm dev        # http://127.0.0.1:5001
 ```
 
-To work without a backend, copy `web_app/.env.example` to `web_app/.env` (`VITE_API_MOCKING=true`).
+The pages need the backend. To work on a component without it, use its preview at <http://127.0.0.1:5001/preview>.
 
 ### Run the ML worker
 
@@ -149,7 +149,7 @@ backend/
 web_app/src/
 ├── routes/                  # file-based TanStack Router routes
 ├── api/generated/           # GENERATED orval client
-├── api/mocks/               # MSW handlers
+├── api/mocks/               # MockApi, API mocks for previews
 ├── features/                # feature components
 ├── components/{ui,blocks,fields}/  # shadcn/ui, app blocks, TanStack Form fields
 └── hooks/                   # useAppForm composition

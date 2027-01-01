@@ -1,7 +1,10 @@
+import { IconArrowLeft } from '@tabler/icons-react';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { type ComponentType } from 'react';
 
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
+
+import { PreviewFrame } from './-preview-frame';
 
 type PreviewModule = Record<string, ComponentType>;
 
@@ -39,6 +42,10 @@ function RouteComponent() {
   return (
     <div className='flex h-screen bg-neutral-50 text-neutral-900'>
       <div className='w-64 shrink-0 overflow-y-auto border-r bg-white p-3'>
+        <Button size='sm' variant='ghost' className='mb-3' render={<Link to='/preview' />} nativeButton={false}>
+          <IconArrowLeft data-icon='inline-start' />
+          Back
+        </Button>
         <div className='mb-3 px-2 text-xs font-bold tracking-wider text-neutral-500 uppercase'>
           Blocks ({fileKeys.length})
         </div>
@@ -88,17 +95,21 @@ function RouteComponent() {
 
       <div className='flex-1 overflow-y-auto p-8'>
         {!Component ? (
-          <p className='text-sm text-neutral-500'>No block *.preview.tsx files found.</p>
+          <p className='text-sm text-neutral-500'>
+            {fileKeys.length > 0 ? 'Select a preview.' : 'No block *.preview.tsx files found.'}
+          </p>
         ) : (
-          <div className='mx-auto max-w-5xl space-y-8'>
-            <h2 className='text-xl font-bold'>
-              {activeFile} / {cname}
-            </h2>
-            <Separator />
-
-            <div className='bg-white p-6 shadow-xs'>
-              <Component />
-            </div>
+          <div className='mx-auto max-w-5xl'>
+            <PreviewFrame
+              key={`${activeFile}/${cname}`}
+              heading={
+                <h2 className='text-xl font-bold'>
+                  {activeFile} / {cname}
+                </h2>
+              }
+              Component={Component}
+              className='bg-white p-6 shadow-xs'
+            />
           </div>
         )}
       </div>

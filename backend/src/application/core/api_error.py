@@ -18,6 +18,16 @@ class ApiErrorCode(StrEnum):
     TOO_MANY_TOWNS = "too_many_towns"
     BUDGET_OUT_OF_RANGE = "budget_out_of_range"
 
+    # Price estimate and block lookup
+    POSTAL_CODE_NOT_FOUND = "postal_code_not_found"
+    FLOOR_AREA_OUT_OF_RANGE = "floor_area_out_of_range"
+    STOREY_ABOVE_BLOCK = "storey_above_block"
+    LEASE_COMMENCE_YEAR_OUT_OF_RANGE = "lease_commence_year_out_of_range"
+    FLAT_MODEL_REQUIRED = "flat_model_required"
+    LEASE_COMMENCE_YEAR_REQUIRED = "lease_commence_year_required"
+    BLOCK_NOT_SUPPORTED = "block_not_supported"
+    NO_PUBLISHED_MODEL = "no_published_model"
+
     # Shared
     VALUE_NOT_SUPPORTED = "value_not_supported"
 

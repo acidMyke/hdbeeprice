@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import select as sa_select
 from sqlmodel import Session, col, func, select
 
 from application.features.ml_data.models import (
+    FloorAreaRange,
     GetMrtStagesResponse,
     GetPoisResponse,
     IngestedHdbBlock,
@@ -13,6 +15,7 @@ from application.features.ml_data.models import (
     MrtStage,
     NearbyMrtStation,
     PointOfInterest,
+    ResaleLimits,
     SourceState,
     TownPricePerSqm,
 )
@@ -97,6 +100,104 @@ def get_hdb_block_by_postal_code(
 ) -> IngestedHdbBlock | None:
     stmt = select(IngestedHdbBlock).where(IngestedHdbBlock.postal_code == postal_code)
     return ml_db.exec(stmt).first()
+
+
+def search_residential_blocks(
+    ml_db: Session, postal_code_prefix: str, limit: int
+) -> list[IngestedHdbBlock]:
+    postal_code = col(IngestedHdbBlock.postal_code)
+    stmt = (
+        select(IngestedHdbBlock)
+        .where(
+            col(IngestedHdbBlock.residential),
+            postal_code.startswith(postal_code_prefix),
+        )
+        .distinct(postal_code)
+        .order_by(postal_code, col(IngestedHdbBlock.id))
+        .limit(limit)
+    )
+    return list(ml_db.exec(stmt).all())
+
+
+def get_flat_types_sold_in_block(ml_db: Session, block: IngestedHdbBlock) -> list[str]:
+    stmt = (
+        select(IngestedHdbResale.flat_type)
+        .where(
+            IngestedHdbResale.street_norm == block.street_norm,
+            IngestedHdbResale.block_norm == block.block_norm,
+        )
+        .distinct()
+        .order_by(IngestedHdbResale.flat_type)
+    )
+    return list(ml_db.exec(stmt).all())
+
+
+def get_common_flat_model_in_block(
+    ml_db: Session, block: IngestedHdbBlock, flat_type: str
+) -> str | None:
+    stmt = (
+        select(IngestedHdbResale.flat_model)
+        .where(
+            IngestedHdbResale.street_norm == block.street_norm,
+            IngestedHdbResale.block_norm == block.block_norm,
+            IngestedHdbResale.flat_type == flat_type,
+        )
+        .group_by(IngestedHdbResale.flat_model)
+        .order_by(func.count().desc(), IngestedHdbResale.flat_model)
+    )
+    return ml_db.exec(stmt).first()
+
+
+def get_common_flat_model_in_town(
+    ml_db: Session, town: str, flat_type: str
+) -> str | None:
+    stmt = (
+        select(IngestedHdbResale.flat_model)
+        .where(
+            IngestedHdbResale.town == town,
+            IngestedHdbResale.flat_type == flat_type,
+        )
+        .group_by(IngestedHdbResale.flat_model)
+        .order_by(func.count().desc(), IngestedHdbResale.flat_model)
+    )
+    return ml_db.exec(stmt).first()
+
+
+def get_resale_limits(ml_db: Session) -> ResaleLimits:
+    group_cols = (
+        col(IngestedHdbResale.flat_type),
+        col(IngestedHdbResale.storey_min),
+        col(IngestedHdbResale.storey_range),
+    )
+    stmt = sa_select(
+        *group_cols,
+        func.min(IngestedHdbResale.floor_area_sqm),
+        func.max(IngestedHdbResale.floor_area_sqm),
+        func.min(IngestedHdbResale.lease_commence_year),
+        func.max(IngestedHdbResale.lease_commence_year),
+    ).group_by(*group_cols)
+    # Ignore deprecation strikethrough here, im using sqlalchemy select instead of sqlmodel select
+    rows = ml_db.execute(stmt).all()
+
+    areas: dict[str, FloorAreaRange] = {}
+    for flat_type, _, _, area_min, area_max, _, _ in rows:
+        area = areas.setdefault(flat_type, FloorAreaRange(min=area_min, max=area_max))
+        area.min = min(area.min, area_min)
+        area.max = max(area.max, area_max)
+
+    storeys = sorted(
+        {(storey_min, storey_range) for _, storey_min, storey_range, *_ in rows}
+    )
+    return ResaleLimits(
+        floor_area=FloorAreaRange(
+            min=min(area.min for area in areas.values()),
+            max=max(area.max for area in areas.values()),
+        ),
+        floor_area_by_flat_type=areas,
+        storey_ranges=[storey_range for _, storey_range in storeys],
+        lease_commence_year_min=min(row[5] for row in rows),
+        lease_commence_year_max=max(row[6] for row in rows),
+    )
 
 
 def get_recent_sales(

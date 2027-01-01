@@ -278,3 +278,16 @@ class TownPricePerSqm(SQLModel):
     town: str
     median_price_per_sqm: float
     sale_count: int
+
+
+class FloorAreaRange(SQLModel):
+    min: float
+    max: float
+
+
+class ResaleLimits(SQLModel):
+    floor_area: FloorAreaRange
+    floor_area_by_flat_type: dict[str, FloorAreaRange]
+    storey_ranges: list[str]
+    lease_commence_year_min: int
+    lease_commence_year_max: int

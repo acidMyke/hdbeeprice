@@ -12,6 +12,14 @@
       "console": "integratedTerminal",
       "args": "${command:pickArgs}",
       "cwd": "${workspaceFolder}/backend"
+    },
+    {
+      "name": "Debug ML Estimate",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "./src/application/scripts/estimate_test.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}/backend"
     }
   ]
 }

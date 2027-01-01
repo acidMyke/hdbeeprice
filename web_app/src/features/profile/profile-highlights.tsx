@@ -70,7 +70,7 @@ export function ProfileHighlights({ username, profile }: ProfileHighlightsProps)
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <Button variant='outline' render={<Link to='/predict' search={{ town }} />} nativeButton={false}>
+                      <Button variant='outline' render={<Link to='/predict' />} nativeButton={false}>
                         Estimate a price
                         <IconArrowRight data-icon='inline-end' />
                       </Button>
