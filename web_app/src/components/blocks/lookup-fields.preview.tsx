@@ -1,5 +1,3 @@
-import { delay, HttpResponse } from 'msw';
-
 import { getGetLookupApiLookupCategoryMockHandler as mockLookup } from '@/api/generated/msw/lookup/lookup.msw';
 import type { LookupCategory, LookupValueResponse } from '@/api/generated/zod';
 import { MockApi } from '@/api/mocks/mock-api';
@@ -14,13 +12,7 @@ const VALUES: LookupValueResponse[] = [
   { code: 'old', label: 'Retired', is_active: false },
 ];
 
-const loaded = [mockLookup(VALUES)];
-const loading = [mockLookup(() => delay(4000).then(() => VALUES))];
-const failing = [
-  mockLookup(() => {
-    throw new HttpResponse(null, { status: 500 });
-  }),
-];
+const handlers = [mockLookup(VALUES)];
 
 function Fields() {
   const form = useAppForm({
@@ -47,6 +39,4 @@ function Fields() {
   );
 }
 
-export const Loaded = () => <MockApi handlers={loaded} children={<Fields />} />;
-export const Loading = () => <MockApi handlers={loading} children={<Fields />} />;
-export const Failing = () => <MockApi handlers={failing} children={<Fields />} />;
+export const Loaded = () => <MockApi handlers={handlers} children={<Fields />} />;

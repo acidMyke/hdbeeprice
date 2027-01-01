@@ -1,7 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { IconArrowLeft } from '@tabler/icons-react';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { type ComponentType } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { isComponentType } from '@/lib/utils';
+
+import { PreviewFrame } from './-preview-frame';
 
 type PreviewSection = { name: string; Component: ComponentType };
 
@@ -31,6 +35,10 @@ export const Route = createFileRoute('/preview/components/ui')({
 function RouteComponent() {
   return (
     <div className='flex flex-1 flex-col gap-8 overflow-y-auto p-8'>
+      <Button size='sm' variant='ghost' className='self-start' render={<Link to='/preview' />} nativeButton={false}>
+        <IconArrowLeft data-icon='inline-start' />
+        Back
+      </Button>
       <nav
         id='ui-preview-top'
         aria-label='Component previews'
@@ -57,8 +65,10 @@ function RouteComponent() {
           </div>
           {sections.map(({ name, Component }) => (
             <div key={name} className='rounded-lg border bg-white p-6 shadow-xs'>
-              <h3 className='mb-4 text-xs font-semibold tracking-wider text-neutral-400 uppercase'>{name}</h3>
-              <Component />
+              <PreviewFrame
+                heading={<h3 className='text-xs font-semibold tracking-wider text-neutral-400 uppercase'>{name}</h3>}
+                Component={Component}
+              />
             </div>
           ))}
           <div className='flex justify-end border-t pt-4'>

@@ -19,6 +19,7 @@ import { Route as PublicRegisterRouteImport } from './routes/_public/register'
 import { Route as PublicVerifyOtpRouteImport } from './routes/_public/verify-otp'
 import { Route as AdminDashLayoutRouteImport } from './routes/admin/_dash/layout'
 import { Route as AdminWhoareyouLayoutRouteImport } from './routes/admin/_whoareyou/layout'
+import { Route as PreviewIndexRouteImport } from './routes/preview/index'
 import { Route as PublicAppDashboardRouteImport } from './routes/_public/_app/dashboard'
 import { Route as PublicAppFuturePriceRouteImport } from './routes/_public/_app/future-price'
 import { Route as PublicAppHistoryRouteImport } from './routes/_public/_app/history'
@@ -31,12 +32,13 @@ import { Route as AdminDashAuditLogRouteImport } from './routes/admin/_dash/audi
 import { Route as AdminDashDataManagementRouteImport } from './routes/admin/_dash/data-management'
 import { Route as AdminWhoareyouLoginRouteImport } from './routes/admin/_whoareyou/login'
 import { Route as AdminWhoareyouRegisterRouteImport } from './routes/admin/_whoareyou/register'
-import { Route as PreviewComponentsUiRouteImport } from './routes/preview/components/ui'
+import { Route as PreviewComponentsUiRouteImport } from './routes/preview/components.ui'
 import { Route as PublicAppAccountIndexRouteImport } from './routes/_public/_app/account/index'
 import { Route as PublicAppAccountPropertyRouteImport } from './routes/_public/_app/account/property'
 import { Route as PublicAppAccountReviewRouteImport } from './routes/_public/_app/account/review'
 import { Route as PublicAppAccountSavedEstimatesRouteImport } from './routes/_public/_app/account/saved-estimates'
-import { Route as PreviewComponentsBlocksChar123FileChar125Char123CnameChar125RouteImport } from './routes/preview/components/blocks.{-$file}.{-$cname}'
+import { Route as PreviewComponentsBlocksChar123FileChar125Char123CnameChar125RouteImport } from './routes/preview/components.blocks.{-$file}.{-$cname}'
+import { Route as PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125RouteImport } from './routes/preview/features.{-$feature}.{-$file}.{-$cname}'
 
 const PublicLayoutRoute = PublicLayoutRouteImport.update({
   id: '/_public',
@@ -83,6 +85,11 @@ const AdminDashLayoutRoute = AdminDashLayoutRouteImport.update({
 const AdminWhoareyouLayoutRoute = AdminWhoareyouLayoutRouteImport.update({
   id: '/_whoareyou',
   getParentRoute: () => AdminLayoutRoute,
+} as any)
+const PreviewIndexRoute = PreviewIndexRouteImport.update({
+  id: '/preview/',
+  path: '/preview/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PublicAppDashboardRoute = PublicAppDashboardRouteImport.update({
   id: '/dashboard',
@@ -179,6 +186,14 @@ const PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route =
       getParentRoute: () => rootRouteImport,
     } as any,
   )
+const PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route =
+  PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125RouteImport.update(
+    {
+      id: '/preview/features/{-$feature}/{-$file}/{-$cname}',
+      path: '/preview/features/{-$feature}/{-$file}/{-$cname}',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -187,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof PublicLoginRoute
   '/register': typeof PublicRegisterRoute
   '/verify-otp': typeof PublicVerifyOtpRoute
+  '/preview/': typeof PreviewIndexRoute
   '/dashboard': typeof PublicAppDashboardRoute
   '/future-price': typeof PublicAppFuturePriceRoute
   '/history': typeof PublicAppHistoryRoute
@@ -205,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/account/saved-estimates': typeof PublicAppAccountSavedEstimatesRoute
   '/account/': typeof PublicAppAccountIndexRoute
   '/preview/components/blocks/{-$file}/{-$cname}': typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
+  '/preview/features/{-$feature}/{-$file}/{-$cname}': typeof PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route
 }
 export interface FileRoutesByTo {
   '/admin': typeof AdminDashIndexRoute
@@ -213,6 +230,7 @@ export interface FileRoutesByTo {
   '/login': typeof PublicLoginRoute
   '/register': typeof PublicRegisterRoute
   '/verify-otp': typeof PublicVerifyOtpRoute
+  '/preview': typeof PreviewIndexRoute
   '/dashboard': typeof PublicAppDashboardRoute
   '/future-price': typeof PublicAppFuturePriceRoute
   '/history': typeof PublicAppHistoryRoute
@@ -230,6 +248,7 @@ export interface FileRoutesByTo {
   '/account/saved-estimates': typeof PublicAppAccountSavedEstimatesRoute
   '/account': typeof PublicAppAccountIndexRoute
   '/preview/components/blocks/{-$file}/{-$cname}': typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
+  '/preview/features/{-$feature}/{-$file}/{-$cname}': typeof PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -243,6 +262,7 @@ export interface FileRoutesById {
   '/_public/register': typeof PublicRegisterRoute
   '/_public/verify-otp': typeof PublicVerifyOtpRoute
   '/_public/': typeof PublicIndexRoute
+  '/preview/': typeof PreviewIndexRoute
   '/_public/_app/dashboard': typeof PublicAppDashboardRoute
   '/_public/_app/future-price': typeof PublicAppFuturePriceRoute
   '/_public/_app/history': typeof PublicAppHistoryRoute
@@ -261,6 +281,7 @@ export interface FileRoutesById {
   '/_public/_app/account/saved-estimates': typeof PublicAppAccountSavedEstimatesRoute
   '/_public/_app/account/': typeof PublicAppAccountIndexRoute
   '/preview/components/blocks/{-$file}/{-$cname}': typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
+  '/preview/features/{-$feature}/{-$file}/{-$cname}': typeof PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -271,6 +292,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/verify-otp'
+    | '/preview/'
     | '/dashboard'
     | '/future-price'
     | '/history'
@@ -289,6 +311,7 @@ export interface FileRouteTypes {
     | '/account/saved-estimates'
     | '/account/'
     | '/preview/components/blocks/{-$file}/{-$cname}'
+    | '/preview/features/{-$feature}/{-$file}/{-$cname}'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/admin'
@@ -297,6 +320,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/verify-otp'
+    | '/preview'
     | '/dashboard'
     | '/future-price'
     | '/history'
@@ -314,6 +338,7 @@ export interface FileRouteTypes {
     | '/account/saved-estimates'
     | '/account'
     | '/preview/components/blocks/{-$file}/{-$cname}'
+    | '/preview/features/{-$feature}/{-$file}/{-$cname}'
   id:
     | '__root__'
     | '/_public'
@@ -326,6 +351,7 @@ export interface FileRouteTypes {
     | '/_public/register'
     | '/_public/verify-otp'
     | '/_public/'
+    | '/preview/'
     | '/_public/_app/dashboard'
     | '/_public/_app/future-price'
     | '/_public/_app/history'
@@ -344,13 +370,16 @@ export interface FileRouteTypes {
     | '/_public/_app/account/saved-estimates'
     | '/_public/_app/account/'
     | '/preview/components/blocks/{-$file}/{-$cname}'
+    | '/preview/features/{-$feature}/{-$file}/{-$cname}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   PublicLayoutRoute: typeof PublicLayoutRouteWithChildren
   AdminLayoutRoute: typeof AdminLayoutRouteWithChildren
+  PreviewIndexRoute: typeof PreviewIndexRoute
   PreviewComponentsUiRoute: typeof PreviewComponentsUiRoute
   PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route: typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route
+  PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route: typeof PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route
 }
 
 declare module '@tanstack/react-router' {
@@ -424,6 +453,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AdminWhoareyouLayoutRouteImport
       parentRoute: typeof AdminLayoutRoute
+    }
+    '/preview/': {
+      id: '/preview/'
+      path: '/preview'
+      fullPath: '/preview/'
+      preLoaderRoute: typeof PreviewIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_public/_app/dashboard': {
       id: '/_public/_app/dashboard'
@@ -551,6 +587,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreviewComponentsBlocksChar123FileChar125Char123CnameChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview/features/{-$feature}/{-$file}/{-$cname}': {
+      id: '/preview/features/{-$feature}/{-$file}/{-$cname}'
+      path: '/preview/features/{-$feature}/{-$file}/{-$cname}'
+      fullPath: '/preview/features/{-$feature}/{-$file}/{-$cname}'
+      preLoaderRoute: typeof PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -654,9 +697,12 @@ const AdminLayoutRouteWithChildren = AdminLayoutRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   PublicLayoutRoute: PublicLayoutRouteWithChildren,
   AdminLayoutRoute: AdminLayoutRouteWithChildren,
+  PreviewIndexRoute: PreviewIndexRoute,
   PreviewComponentsUiRoute: PreviewComponentsUiRoute,
   PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route:
     PreviewComponentsBlocksChar123FileChar125Char123CnameChar125Route,
+  PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route:
+    PreviewFeaturesChar123FeatureChar125Char123FileChar125Char123CnameChar125Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

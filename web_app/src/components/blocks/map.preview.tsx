@@ -1,7 +1,7 @@
 import { IconMapPin } from '@tabler/icons-react';
 import { Marker } from 'react-map-gl/maplibre';
 
-import { AppMap } from '@/components/map';
+import { AppMap } from './map';
 
 export const Demo = () => (
   <AppMap className='max-w-xl'>
