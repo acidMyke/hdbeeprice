@@ -1,5 +1,19 @@
+import type { BlockSummary } from '@/api/generated/zod';
+import { toTitleCase } from '@/lib/utils';
+
 export const formatPrice = (value: number) =>
   new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD', maximumFractionDigits: 0 }).format(value);
+
+const TIME_ZONE = 'Asia/Singapore';
+
+export const formatDate = (date: string) =>
+  new Intl.DateTimeFormat('en-SG', { dateStyle: 'medium', timeZone: TIME_ZONE }).format(new Date(date));
+
+export const formatMonth = (date: string) =>
+  new Intl.DateTimeFormat('en-SG', { month: 'long', year: 'numeric', timeZone: TIME_ZONE }).format(new Date(date));
+
+export const formatBlockAddress = ({ block, street_name, town }: BlockSummary) =>
+  `Blk ${block} ${toTitleCase(street_name)}, ${toTitleCase(town)}`;
 
 export const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
