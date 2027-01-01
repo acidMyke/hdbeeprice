@@ -5,8 +5,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatPrice, median } from '@/lib/format';
-import type { FlatType } from '@/lib/hdb';
-import type { Town } from '@/lib/towns';
 import { toTitleCase } from '@/lib/utils';
 
 export type RecentSale = {
@@ -20,8 +18,8 @@ export type RecentSale = {
 
 export type RecentSalesSectionProps = {
   sales: RecentSale[];
-  town: Town;
-  flatType: FlatType;
+  town: string;
+  flatType: string;
   /** Compared with the prices of the sales */
   estimatedPrice: number;
 };
