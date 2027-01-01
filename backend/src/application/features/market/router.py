@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Query, status
 
@@ -10,8 +10,12 @@ from application.features.market.models import (
     BlockSearchItem,
     BlockSearchResponse,
     PostalCode,
+    RecentSalesResponse,
 )
-from application.features.market.service import summarize_block
+from application.features.market.service import (
+    compare_with_recent_sales,
+    summarize_block,
+)
 from application.features.ml_data.service import (
     get_common_flat_model_in_block,
     get_flat_types_sold_in_block,
@@ -66,8 +70,21 @@ def search_blocks_by_postal_code(
     blocks = search_residential_blocks(ml_session, q, limit + 1)
     return BlockSearchResponse(
         items=[
-            BlockSearchItem(**summarize_block(block, block.postal_code).model_dump())
+            BlockSearchItem(
+                **summarize_block(block, cast(str, block.postal_code)).model_dump()
+            )
             for block in blocks[:limit]
         ],
         has_more=len(blocks) > limit,
     )
+
+
+@router.get("/recent-sales", response_model=RecentSalesResponse)
+def read_recent_sales(
+    _user: CurrentUser,
+    ml_session: MLDatabaseSession,
+    town: str,
+    flat_type: str,
+    estimated_price: Annotated[int, Query(gt=0)],
+) -> RecentSalesResponse:
+    return compare_with_recent_sales(ml_session, town, flat_type, estimated_price)

@@ -37,10 +37,12 @@ import type {
   LookupCategory,
   LookupValueResponse,
   ModelSummary,
+  RecentSalesResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
   ResolvedInputs,
+  Sale,
   SubscriptionStatusResponse,
   UserProfilePayload,
   UserProfileResponse,
@@ -228,6 +230,31 @@ export const getBlockSearchResponseMock = (
   has_more: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     ...getBlockSearchItemMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getSaleMock = (overrideResponse: Partial<Sale> = {}): Sale => ({
+  block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  flat_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  floor_area_sqm: faker.number.float({ fractionDigits: 2 }),
+  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  resale_price: faker.number.float({ fractionDigits: 2 }),
+  storey_range: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getRecentSalesResponseMock = (
+  overrideResponse: Partial<RecentSalesResponse> = {},
+): RecentSalesResponse => ({
+  difference: faker.helpers.arrayElement([faker.number.int(), null]),
+  difference_percent: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  median_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
   })),
   ...overrideResponse,
 });

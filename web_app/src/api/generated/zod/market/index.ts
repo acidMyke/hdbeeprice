@@ -10,3 +10,6 @@ export * from './blockSearchItem.zod.ts';
 export * from './blockSearchResponse.zod.ts';
 export * from './getMarketApiMarketBlocksLookupParams.zod.ts';
 export * from './getMarketApiMarketBlocksSearchParams.zod.ts';
+export * from './getMarketApiMarketRecentSalesParams.zod.ts';
+export * from './recentSalesResponse.zod.ts';
+export * from './sale.zod.ts';

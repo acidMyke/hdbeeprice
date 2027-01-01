@@ -841,6 +841,63 @@
         "title": "ModelSummary",
         "type": "object"
       },
+      "RecentSalesResponse": {
+        "properties": {
+          "difference": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "difference_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Percent"
+          },
+          "from_month": {
+            "title": "From Month",
+            "type": "string"
+          },
+          "median_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Price"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/Sale"
+            },
+            "title": "Sales",
+            "type": "array"
+          }
+        },
+        "required": [
+          "from_month",
+          "median_price",
+          "difference",
+          "difference_percent",
+          "sales"
+        ],
+        "title": "RecentSalesResponse",
+        "type": "object"
+      },
       "RegisterPayload": {
         "properties": {
           "confirm_password": {
@@ -958,6 +1015,54 @@
           "lease_commence_year_source"
         ],
         "title": "ResolvedInputs",
+        "type": "object"
+      },
+      "Sale": {
+        "properties": {
+          "block": {
+            "title": "Block",
+            "type": "string"
+          },
+          "flat_type": {
+            "title": "Flat Type",
+            "type": "string"
+          },
+          "floor_area_sqm": {
+            "title": "Floor Area Sqm",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "resale_price": {
+            "title": "Resale Price",
+            "type": "number"
+          },
+          "storey_range": {
+            "title": "Storey Range",
+            "type": "string"
+          },
+          "street_name": {
+            "title": "Street Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "block",
+          "street_name",
+          "flat_type",
+          "storey_range",
+          "floor_area_sqm",
+          "resale_price"
+        ],
+        "title": "Sale",
         "type": "object"
       },
       "SubscriptionStatusResponse": {
@@ -1829,6 +1934,67 @@
           }
         },
         "summary": "Search Blocks By Postal Code",
+        "tags": [
+          "Market"
+        ]
+      }
+    },
+    "/api/market/recent-sales": {
+      "get": {
+        "operationId": "read_recent_sales_api_market_recent_sales_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "town",
+            "required": true,
+            "schema": {
+              "title": "Town",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flat_type",
+            "required": true,
+            "schema": {
+              "title": "Flat Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estimated_price",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Estimated Price",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentSalesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Recent Sales",
         "tags": [
           "Market"
         ]

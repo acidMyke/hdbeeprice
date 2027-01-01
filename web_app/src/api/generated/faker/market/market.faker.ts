@@ -6,8 +6,8 @@
  */
 import { faker } from '@faker-js/faker';
 
-import type { BlockLookup, BlockSearchResponse } from '../../zod';
-import { getBlockSearchItemMock } from '../../zod/index.faker.ts';
+import type { BlockLookup, BlockSearchResponse, RecentSalesResponse } from '../../zod';
+import { getBlockSearchItemMock, getSaleMock } from '../../zod/index.faker.ts';
 
 export const getGetMarketApiMarketBlocksLookupResponseMock = (
   overrideResponse: Partial<Extract<BlockLookup, object>> = {},
@@ -36,6 +36,19 @@ export const getGetMarketApiMarketBlocksSearchResponseMock = (
   has_more: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     ...getBlockSearchItemMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getGetMarketApiMarketRecentSalesResponseMock = (
+  overrideResponse: Partial<Extract<RecentSalesResponse, object>> = {},
+): RecentSalesResponse => ({
+  difference: faker.helpers.arrayElement([faker.number.int(), null]),
+  difference_percent: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  median_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
   })),
   ...overrideResponse,
 });

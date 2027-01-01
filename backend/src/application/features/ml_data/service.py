@@ -89,10 +89,13 @@ def get_last_ingested_at(
     return db.exec(stmt).first()
 
 
-def _first_month(months: int) -> str:
+def get_recent_months(count: int) -> list[str]:
     now = datetime.now(UTC)
-    year, month_idx = divmod(now.year * 12 + now.month - months, 12)
-    return f"{year}-{month_idx + 1:02d}"
+    current = now.year * 12 + now.month - 1
+    return [
+        f"{month // 12}-{month % 12 + 1:02d}"
+        for month in range(current - count + 1, current + 1)
+    ]
 
 
 def get_hdb_block_by_postal_code(
@@ -201,14 +204,14 @@ def get_resale_limits(ml_db: Session) -> ResaleLimits:
 
 
 def get_recent_sales(
-    ml_db: Session, town: str, flat_type: str, months: int = 12
+    ml_db: Session, town: str, flat_type: str, from_month: str
 ) -> list[IngestedHdbResale]:
     stmt = (
         select(IngestedHdbResale)
         .where(
             IngestedHdbResale.town == town,
             IngestedHdbResale.flat_type == flat_type,
-            IngestedHdbResale.month >= _first_month(months),
+            IngestedHdbResale.month >= from_month,
         )
         .order_by(col(IngestedHdbResale.month).desc(), col(IngestedHdbResale.id))
     )
@@ -252,7 +255,7 @@ def get_price_per_sqm_by_town(
     )
     stmt = (
         select(IngestedHdbResale.town, median, func.count())
-        .where(IngestedHdbResale.month >= _first_month(months))
+        .where(IngestedHdbResale.month >= get_recent_months(months)[0])
         .group_by(col(IngestedHdbResale.town))
         .order_by(col(IngestedHdbResale.town))
     )

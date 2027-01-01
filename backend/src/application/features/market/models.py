@@ -33,3 +33,22 @@ class BlockSearchItem(SQLModel):
 class BlockSearchResponse(SQLModel):
     items: list[BlockSearchItem]
     has_more: bool
+
+
+class Sale(SQLModel):
+    id: str
+    month: str
+    block: str
+    street_name: str
+    flat_type: str
+    storey_range: str
+    floor_area_sqm: float
+    resale_price: float
+
+
+class RecentSalesResponse(SQLModel):
+    from_month: str
+    median_price: int | None
+    difference: int | None
+    difference_percent: float | None
+    sales: list[Sale]
