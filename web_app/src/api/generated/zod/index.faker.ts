@@ -17,6 +17,8 @@ import type {
   ApiErrorDetail,
   ApiErrorResponse,
   BlockLookup,
+  BlockSearchItem,
+  BlockSearchResponse,
   BlockSummary,
   CheckAuthResponse,
   CreateCheckoutResponse,
@@ -195,6 +197,9 @@ export const getLookupValueResponseMock = (
 
 export const getBlockLookupMock = (overrideResponse: Partial<BlockLookup> = {}): BlockLookup => ({
   block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  common_flat_models: {
+    [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -206,6 +211,24 @@ export const getBlockLookupMock = (overrideResponse: Partial<BlockLookup> = {}):
   postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
   street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getBlockSearchItemMock = (overrideResponse: Partial<BlockSearchItem> = {}): BlockSearchItem => ({
+  block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getBlockSearchResponseMock = (
+  overrideResponse: Partial<BlockSearchResponse> = {},
+): BlockSearchResponse => ({
+  has_more: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getBlockSearchItemMock(),
+  })),
   ...overrideResponse,
 });
 

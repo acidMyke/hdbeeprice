@@ -6,12 +6,16 @@
  */
 import { faker } from '@faker-js/faker';
 
-import type { BlockLookup } from '../../zod';
+import type { BlockLookup, BlockSearchResponse } from '../../zod';
+import { getBlockSearchItemMock } from '../../zod/index.faker.ts';
 
 export const getGetMarketApiMarketBlocksLookupResponseMock = (
   overrideResponse: Partial<Extract<BlockLookup, object>> = {},
 ): BlockLookup => ({
   block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  common_flat_models: {
+    [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -23,5 +27,15 @@ export const getGetMarketApiMarketBlocksLookupResponseMock = (
   postal_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
   street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getGetMarketApiMarketBlocksSearchResponseMock = (
+  overrideResponse: Partial<Extract<BlockSearchResponse, object>> = {},
+): BlockSearchResponse => ({
+  has_more: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getBlockSearchItemMock(),
+  })),
   ...overrideResponse,
 });
