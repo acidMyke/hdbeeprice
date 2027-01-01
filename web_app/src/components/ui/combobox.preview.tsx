@@ -26,6 +26,7 @@ export function Searchable() {
     <FruitField
       options={FRUITS.filter(fruit => fruit.value.toLowerCase().includes(search.toLowerCase()))}
       emptyMessage='No fruit matches this text'
+      listHint={search === '' && 'Type to narrow the list'}
       onInputChange={setSearch}
     />
   );

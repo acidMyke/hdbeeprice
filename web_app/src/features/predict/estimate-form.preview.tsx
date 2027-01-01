@@ -1,7 +1,10 @@
 import { delay, HttpResponse } from 'msw';
 
 import { usePostPredictApiPredict } from '@/api/generated/client';
-import { getGetMarketApiMarketBlocksLookupMockHandler as mockLookup } from '@/api/generated/msw/market/market.msw';
+import {
+  getGetMarketApiMarketBlocksLookupMockHandler as mockLookup,
+  getGetMarketApiMarketBlocksSearchMockHandler as mockSearch,
+} from '@/api/generated/msw/market/market.msw';
 import {
   getGetPredictApiPredictOptionsMockHandler as mockOptions,
   getPostPredictApiPredictMockHandler as mockEstimate,
@@ -36,19 +39,22 @@ const LOW_BLOCK: BlockLookup = {
   max_floor_lvl: 11,
   lease_commence_year: 1980,
   flat_types: ['3 ROOM', '4 ROOM'],
+  common_flat_models: { '3 ROOM': 'New Generation', '4 ROOM': 'Improved' },
 };
 
 const TALL_BLOCK: BlockLookup = {
   ...LOW_BLOCK,
   id: 'tall',
-  postal_code: '310456',
+  postal_code: '560456',
   block: '456',
-  street_name: 'LOR 1 TOA PAYOH',
-  town: 'TOA PAYOH',
+  street_name: 'ANG MO KIO ST 44',
   max_floor_lvl: 40,
   lease_commence_year: 2012,
   flat_types: ['4 ROOM'],
+  common_flat_models: { '4 ROOM': 'DBSS' },
 };
+
+const BLOCKS = [LOW_BLOCK, TALL_BLOCK];
 
 const refuse = (status: number, detail: ApiErrorDetail): never => {
   throw HttpResponse.json({ detail }, { status });
@@ -57,7 +63,7 @@ const refuse = (status: number, detail: ApiErrorDetail): never => {
 const lookupHandler = mockLookup(({ request }) => {
   const postalCode = new URL(request.url).searchParams.get('postal_code');
   return (
-    [LOW_BLOCK, TALL_BLOCK].find(block => block.postal_code === postalCode) ??
+    BLOCKS.find(block => block.postal_code === postalCode) ??
     refuse(404, {
       code: 'postal_code_not_found',
       message: 'There is no HDB block with this postal code',
@@ -66,7 +72,12 @@ const lookupHandler = mockLookup(({ request }) => {
   );
 });
 
-const baseHandlers = [mockOptions(OPTIONS), lookupHandler];
+const searchHandler = mockSearch(({ request }) => {
+  const digits = new URL(request.url).searchParams.get('q') ?? '';
+  return { items: BLOCKS.filter(block => block.postal_code.startsWith(digits)), has_more: digits.length === 2 };
+});
+
+const baseHandlers = [mockOptions(OPTIONS), lookupHandler, searchHandler];
 const acceptedHandlers = [
   ...baseHandlers,
   mockEstimate(() => delay(1000).then(() => getPostPredictApiPredictResponseMock())),
@@ -93,8 +104,8 @@ function Form() {
   return (
     <div className='flex max-w-sm flex-col gap-3'>
       <p className='text-sm text-muted-foreground'>
-        {LOW_BLOCK.postal_code} is a block with {LOW_BLOCK.max_floor_lvl} floors, {TALL_BLOCK.postal_code} has one flat
-        type. Other postal codes are not found.
+        Type 56 to list two blocks: {LOW_BLOCK.postal_code} has {LOW_BLOCK.max_floor_lvl} floors,{' '}
+        {TALL_BLOCK.postal_code} has one flat type. Other postal codes are not found.
       </p>
       <EstimateForm estimate={usePostPredictApiPredict()} />
     </div>

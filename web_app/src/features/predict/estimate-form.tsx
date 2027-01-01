@@ -1,10 +1,14 @@
 import { useSelector } from '@tanstack/react-form';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { getGetMarketApiMarketBlocksLookupQueryOptions, useGetPredictApiPredictOptions } from '@/api/generated/client';
+import {
+  getGetMarketApiMarketBlocksLookupQueryOptions,
+  useGetMarketApiMarketBlocksSearch,
+  useGetPredictApiPredictOptions,
+} from '@/api/generated/client';
 import type {
   PostPredictApiPredictMutationError,
   PostPredictApiPredictMutationVariables,
@@ -21,11 +25,15 @@ import { formatBlockAddress } from '@/lib/format';
 import { toTitleCase } from '@/lib/utils';
 
 const POSTAL_CODE_LENGTH = 6;
+const MIN_SEARCH_LENGTH = 2;
+const SEARCH_DELAY_MS = 300;
 const NOT_SURE = 'not_sure';
 const FIELD_COUNT = 6;
 
 const getBlockQueryOptions = (postalCode: string) =>
   getGetMarketApiMarketBlocksLookupQueryOptions({ postal_code: postalCode }, { query: { staleTime: 'static' } });
+
+const isSearchable = (digits: string) => digits.length >= MIN_SEARCH_LENGTH && digits.length < POSTAL_CODE_LENGTH;
 
 const isStoreyInBlock = (storeyRange: string, highestFloor: number | null | undefined) =>
   highestFloor == null || Number.parseInt(storeyRange, 10) <= highestFloor;
@@ -118,11 +126,33 @@ function EstimateFormFields({ estimate, options }: EstimateFormProps & { options
   });
   const highestFloor = block?.max_floor_lvl;
 
-  const resetFlatModel = () => {
+  const searchTimer = useRef<number>(undefined);
+  const [searchText, setSearchText] = useState('');
+  const search = useGetMarketApiMarketBlocksSearch(
+    { q: searchText },
+    { query: { enabled: isSearchable(searchText), placeholderData: keepPreviousData } },
+  );
+  const matchingBlocks = isSearchable(postalCode)
+    ? (search.data?.items.filter(item => item.postal_code.startsWith(postalCode)) ?? [])
+    : [];
+
+  let searchMessage: string | undefined;
+  if (postalCode.length < MIN_SEARCH_LENGTH) {
+    searchMessage = `Type at least ${MIN_SEARCH_LENGTH} digits`;
+  } else if (isSearchable(postalCode)) {
+    searchMessage = search.error ? getApiErrorMessage(search.error) : 'No HDB block starts with these digits';
+  }
+
+  const flatType = useSelector(form.store, state => state.values.flat_type);
+  const commonFlatModel = flatType === null ? undefined : block?.common_flat_models[flatType];
+  const suggestedFlatModel =
+    commonFlatModel && options.flat_models.includes(commonFlatModel) ? commonFlatModel : NOT_SURE;
+
+  useEffect(() => {
     if (!form.getFieldMeta('flat_model')?.isDirty) {
-      form.setFieldValue('flat_model', NOT_SURE, { dontUpdateMeta: true });
+      form.setFieldValue('flat_model', suggestedFlatModel, { dontUpdateMeta: true });
     }
-  };
+  }, [block, flatType, form, suggestedFlatModel]);
 
   useEffect(() => {
     if (!block) return;
@@ -167,7 +197,6 @@ function EstimateFormFields({ estimate, options }: EstimateFormProps & { options
     >
       <form.AppField
         name='postal_code'
-        listeners={{ onChange: resetFlatModel }}
         validators={{
           onChangeAsync: ({ value }) => findPostalCodeError(value),
           onSubmit: ({ value }) =>
@@ -179,14 +208,28 @@ function EstimateFormFields({ estimate, options }: EstimateFormProps & { options
             placeholder='e.g. 560123'
             inputMode='numeric'
             formatInput={text => text.replace(/\D/g, '').slice(0, POSTAL_CODE_LENGTH)}
-            options={[]}
+            options={matchingBlocks.map(item => ({
+              value: item.postal_code,
+              label: (
+                <span className='flex flex-col'>
+                  {item.postal_code}
+                  <span className='text-muted-foreground'>{formatBlockAddress(item)}</span>
+                </span>
+              ),
+            }))}
+            isLoading={isSearchable(postalCode) && (searchText !== postalCode || search.isFetching)}
+            emptyMessage={searchMessage}
+            listHint={search.data?.has_more && 'Keep typing to narrow the list'}
+            onInputChange={text => {
+              window.clearTimeout(searchTimer.current);
+              searchTimer.current = window.setTimeout(setSearchText, SEARCH_DELAY_MS, text);
+            }}
             description={block ? formatBlockAddress(block) : isFindingBlock && 'Looking up the block...'}
           />
         )}
       />
       <form.AppField
         name='flat_type'
-        listeners={{ onChange: resetFlatModel }}
         validators={{ onSubmit: ({ value }) => (value === null ? 'Select a flat type' : undefined) }}
         children={field => (
           <field.SelectField

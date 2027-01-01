@@ -24,6 +24,7 @@ export type ComboboxFieldProps = Omit<
   options: readonly SelectOption[];
   isLoading?: boolean;
   emptyMessage?: ReactNode;
+  listHint?: ReactNode;
   formatInput?: (text: string) => string;
   onInputChange?: (text: string) => void;
 };
@@ -34,6 +35,7 @@ export function ComboboxField({
   options,
   isLoading = false,
   emptyMessage,
+  listHint,
   formatInput,
   onInputChange,
   ...inputProps
@@ -83,6 +85,9 @@ export function ComboboxField({
               </ComboboxItem>
             )}
           </ComboboxList>
+          {options.length > 0 && listHint && (
+            <p className='border-t px-2 py-1.5 text-center text-sm text-muted-foreground'>{listHint}</p>
+          )}
         </ComboboxContent>
       </Combobox>
       {description && <FieldDescription>{description}</FieldDescription>}

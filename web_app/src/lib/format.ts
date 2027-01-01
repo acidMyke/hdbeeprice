@@ -12,7 +12,11 @@ export const formatDate = (date: string) =>
 export const formatMonth = (date: string) =>
   new Intl.DateTimeFormat('en-SG', { month: 'long', year: 'numeric', timeZone: TIME_ZONE }).format(new Date(date));
 
-export const formatBlockAddress = ({ block, street_name, town }: BlockSummary) =>
+export const formatBlockAddress = ({
+  block,
+  street_name,
+  town,
+}: Pick<BlockSummary, 'block' | 'street_name' | 'town'>) =>
   `Blk ${block} ${toTitleCase(street_name)}, ${toTitleCase(town)}`;
 
 export const median = (values: number[]) => {
