@@ -1,51 +1,54 @@
-import { IconArrowDown, IconArrowUp, IconReceipt, IconSelector } from '@tabler/icons-react';
-import { useMemo, useState } from 'react';
+import { IconReceipt } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
 
-import { Badge } from '@/components/ui/badge';
+import { useGetMarketApiMarketRecentSales } from '@/api/generated/client';
+import type { RecentSalesResponse } from '@/api/generated/zod';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatPrice, median } from '@/lib/format';
+import { FieldError } from '@/components/ui/field';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatMonth, formatPrice } from '@/lib/format';
 import { toTitleCase } from '@/lib/utils';
 
-export type RecentSale = {
-  month: string;
-  block: string;
-  street: string;
-  storeyRange: string;
-  floorAreaSqm: number;
-  price: number;
-};
+import { PriceSpread } from './price-spread';
+import { SalesTable } from './sales-table';
 
 export type RecentSalesSectionProps = {
-  sales: RecentSale[];
   town: string;
   flatType: string;
-  /** Compared with the prices of the sales */
   estimatedPrice: number;
 };
 
-type SortKey = 'month' | 'floorAreaSqm' | 'price';
-type Sort = { key: SortKey; direction: 'asc' | 'desc' };
+export function RecentSalesSection({ town, flatType, estimatedPrice }: RecentSalesSectionProps) {
+  const { data, isFetching, refetch } = useGetMarketApiMarketRecentSales({
+    town,
+    flat_type: flatType,
+    estimated_price: estimatedPrice,
+  });
 
-export function RecentSalesSection({ sales, town, flatType, estimatedPrice }: RecentSalesSectionProps) {
-  const [sort, setSort] = useState<Sort>({ key: 'month', direction: 'desc' });
-
-  const sortedSales = useMemo(() => {
-    const factor = sort.direction === 'asc' ? 1 : -1;
-    return [...sales].sort((a, b) => {
-      const left = a[sort.key];
-      const right = b[sort.key];
-      if (typeof left === 'string' && typeof right === 'string') return left.localeCompare(right) * factor;
-      return ((left as number) - (right as number)) * factor;
-    });
-  }, [sales, sort]);
-
-  const toggleSort = (key: SortKey) =>
-    setSort(current =>
-      current.key === key
-        ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-        : { key, direction: key === 'month' ? 'desc' : 'asc' },
+  let content: ReactNode;
+  if (data) {
+    content = <RecentSales data={data} estimatedPrice={estimatedPrice} />;
+  } else if (isFetching) {
+    content = (
+      <>
+        <div className='grid gap-4 sm:grid-cols-2'>
+          <Skeleton className='h-44' />
+          <Skeleton className='h-44' />
+        </div>
+        <Skeleton className='h-80' />
+      </>
     );
+  } else {
+    content = (
+      <div className='flex flex-wrap items-center gap-3'>
+        <FieldError>Could not load the recent sales</FieldError>
+        <Button type='button' size='sm' variant='outline' onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <Card>
@@ -53,135 +56,65 @@ export function RecentSalesSection({ sales, town, flatType, estimatedPrice }: Re
         <CardTitle className='flex items-center gap-2'>
           <IconReceipt className='size-4' />
           Recent sales
-          <Badge variant='outline'>Sample</Badge>
         </CardTitle>
         <CardDescription>
-          {toTitleCase(flatType)} flats sold in {toTitleCase(town)} in the past 12 months.
+          {toTitleCase(flatType)} flats sold in {toTitleCase(town)} in the past 6 months
+          {data && ` (since ${formatMonth(data.from_month)})`}.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        {sales.length === 0 ? (
-          <p className='rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground'>
-            No recent sales found for this town and flat type.
-          </p>
-        ) : (
-          <>
-            <PriceComparisonBar
-              estimate={estimatedPrice}
-              median={median(sales.map(sale => sale.price))}
-              prices={sales.map(sale => sale.price)}
-            />
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableHead label='Month' sortKey='month' sort={sort} onSort={toggleSort} />
-                  <TableHead>Block</TableHead>
-                  <TableHead>Street</TableHead>
-                  <TableHead>Storey</TableHead>
-                  <SortableHead
-                    label='Floor area'
-                    sortKey='floorAreaSqm'
-                    sort={sort}
-                    onSort={toggleSort}
-                    align='right'
-                  />
-                  <SortableHead label='Resale price' sortKey='price' sort={sort} onSort={toggleSort} align='right' />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedSales.map((sale, index) => (
-                  <TableRow key={`${sale.month}-${sale.block}-${index}`}>
-                    <TableCell>{sale.month}</TableCell>
-                    <TableCell>{sale.block}</TableCell>
-                    <TableCell>{sale.street}</TableCell>
-                    <TableCell>{sale.storeyRange.toLowerCase()}</TableCell>
-                    <TableCell className='text-right'>{sale.floorAreaSqm} sqm</TableCell>
-                    <TableCell className='text-right'>{formatPrice(sale.price)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </>
-        )}
-      </CardContent>
+      <CardContent className='gap-4'>{content}</CardContent>
     </Card>
   );
 }
 
-function SortableHead({
-  label,
-  sortKey,
-  sort,
-  onSort,
-  align = 'left',
-}: {
-  label: string;
-  sortKey: SortKey;
-  sort: Sort;
-  onSort: (key: SortKey) => void;
-  align?: 'left' | 'right';
-}) {
-  const isActive = sort.key === sortKey;
-  const SortIcon = !isActive ? IconSelector : sort.direction === 'asc' ? IconArrowUp : IconArrowDown;
+function RecentSales({ data, estimatedPrice }: { data: RecentSalesResponse; estimatedPrice: number }) {
+  const { sales, median_price, difference, difference_percent } = data;
+
+  if (median_price === null || difference === null || difference_percent === null) {
+    return (
+      <p className='rounded-lg border border-dashed px-4 py-6 text-center text-muted-foreground'>
+        No recent sales found for this town and flat type in the past 6 months.
+      </p>
+    );
+  }
 
   return (
-    <TableHead
-      className={align === 'right' ? 'text-right' : undefined}
-      aria-sort={isActive ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-    >
-      <button
-        type='button'
-        className='inline-flex items-center gap-1 hover:text-foreground'
-        onClick={() => onSort(sortKey)}
-      >
-        {label}
-        <SortIcon className='size-3.5' />
-      </button>
-    </TableHead>
+    <>
+      <div className='grid gap-4 sm:grid-cols-2'>
+        <div className='flex flex-col justify-between gap-4 rounded-lg bg-muted/50 p-4'>
+          <dl className='grid grid-cols-2 gap-4'>
+            <Figure label='Your estimate' value={formatPrice(estimatedPrice)} />
+            <Figure label='Median of recent sales' value={formatPrice(median_price)} />
+          </dl>
+          <p>
+            {difference === 0 ? (
+              'Your estimate is the same as the median.'
+            ) : (
+              <>
+                Your estimate is{' '}
+                <strong>
+                  {formatPrice(Math.abs(difference))} ({Math.abs(difference_percent)}%)
+                </strong>{' '}
+                {difference > 0 ? 'above' : 'below'} the median.
+              </>
+            )}
+          </p>
+        </div>
+        <div className='flex flex-col gap-3 rounded-lg border p-4'>
+          <h3 className='font-medium'>Price spread</h3>
+          <PriceSpread prices={sales.map(sale => sale.resale_price)} median={median_price} estimate={estimatedPrice} />
+        </div>
+      </div>
+      <SalesTable sales={sales} />
+    </>
   );
 }
 
-/** US06: shows where the estimate and the median sit within the range of recent sale prices. */
-function PriceComparisonBar({ estimate, median, prices }: { estimate: number; median: number; prices: number[] }) {
-  const low = Math.min(...prices, estimate);
-  const high = Math.max(...prices, estimate);
-  const position = (value: number) => (high === low ? 50 : ((value - low) / (high - low)) * 100);
-
+function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div className='flex flex-col gap-3 rounded-lg bg-muted/50 px-4 py-4 text-sm'>
-      <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
-        <span className='flex items-center gap-2'>
-          <span className='size-3 rounded-full bg-primary' />
-          Your estimate <strong className='text-foreground'>{formatPrice(estimate)}</strong>
-        </span>
-        <span className='flex items-center gap-2'>
-          <span className='h-3 w-0.5 bg-foreground' />
-          Median of {prices.length} recent sales <strong className='text-foreground'>{formatPrice(median)}</strong>
-        </span>
-      </div>
-      <div className='relative mx-2 my-2 h-2 rounded-full bg-linear-to-r from-primary/15 to-primary/50'>
-        {prices.map((price, index) => (
-          <span
-            key={`${price}-${index}`}
-            className='absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/60'
-            style={{ left: `${position(price)}%` }}
-          />
-        ))}
-        <span
-          className='absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-foreground'
-          style={{ left: `${position(median)}%` }}
-          title={`Median ${formatPrice(median)}`}
-        />
-        <span
-          className='absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-primary shadow'
-          style={{ left: `${position(estimate)}%` }}
-          title={`Your estimate ${formatPrice(estimate)}`}
-        />
-      </div>
-      <div className='flex justify-between text-xs text-muted-foreground'>
-        <span>Lowest {formatPrice(low)}</span>
-        <span>Highest {formatPrice(high)}</span>
-      </div>
+    <div className='flex flex-col justify-between gap-0.5'>
+      <dt className='text-muted-foreground'>{label}</dt>
+      <dd className='font-heading text-xl font-semibold'>{value}</dd>
     </div>
   );
 }

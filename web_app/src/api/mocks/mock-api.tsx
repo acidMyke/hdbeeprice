@@ -43,7 +43,7 @@ const modeHandlers: Record<MockMode, (handlers: readonly HttpHandler[]) => HttpH
 async function startNetwork() {
   const { network } = await import('virtual:msw');
   if (network.readyState === 0) {
-    network.configure({ handlers: [], onUnhandledFrame: 'bypass' });
+    network.configure({ handlers: [], onUnhandledFrame: 'bypass', context: { quiet: true } });
     await network.enable();
   }
   return network;
