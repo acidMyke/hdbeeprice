@@ -1,13 +1,22 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from application.core.api_error import ApiError, ApiErrorCode, api_error_responses
 from application.core.database import MLDatabaseSession
 from application.features.auth.deps import CurrentUser
-from application.features.market.models import BlockLookup, PostalCode
+from application.features.market.models import (
+    BlockLookup,
+    BlockSearchItem,
+    BlockSearchResponse,
+    PostalCode,
+)
 from application.features.market.service import summarize_block
 from application.features.ml_data.service import (
+    get_common_flat_model_in_block,
     get_flat_types_sold_in_block,
     get_hdb_block_by_postal_code,
+    search_residential_blocks,
 )
 
 router = APIRouter()
@@ -30,8 +39,35 @@ def lookup_block_by_postal_code(
             "postal_code",
         )
 
+    flat_types = get_flat_types_sold_in_block(ml_session, block)
     return BlockLookup(
         **summarize_block(block, postal_code).model_dump(),
         lease_commence_year=block.lease_commence_year,
-        flat_types=get_flat_types_sold_in_block(ml_session, block),
+        flat_types=flat_types,
+        common_flat_models={
+            flat_type: flat_model
+            for flat_type in flat_types
+            if (
+                flat_model := get_common_flat_model_in_block(
+                    ml_session, block, flat_type
+                )
+            )
+        },
+    )
+
+
+@router.get("/blocks/search", response_model=BlockSearchResponse)
+def search_blocks_by_postal_code(
+    _user: CurrentUser,
+    ml_session: MLDatabaseSession,
+    q: Annotated[str, Query(pattern=r"^[0-9]{2,6}$")],
+    limit: Annotated[int, Query(ge=1, le=20)] = 10,
+) -> BlockSearchResponse:
+    blocks = search_residential_blocks(ml_session, q, limit + 1)
+    return BlockSearchResponse(
+        items=[
+            BlockSearchItem(**summarize_block(block, block.postal_code).model_dump())
+            for block in blocks[:limit]
+        ],
+        has_more=len(blocks) > limit,
     )

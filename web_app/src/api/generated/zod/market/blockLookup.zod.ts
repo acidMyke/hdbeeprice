@@ -8,6 +8,7 @@ import * as zod from 'zod/mini';
 
 export const BlockLookup = /*#__PURE__*/ zod.object({
   block: /*#__PURE__*/ zod.string(),
+  common_flat_models: /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.string()),
   flat_types: /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
   id: /*#__PURE__*/ zod.string(),
   latitude: /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(), /*#__PURE__*/ zod.null()]),

@@ -20,3 +20,16 @@ class BlockSummary(SQLModel):
 class BlockLookup(BlockSummary):
     lease_commence_year: int | None
     flat_types: list[str]
+    common_flat_models: dict[str, str]
+
+
+class BlockSearchItem(SQLModel):
+    postal_code: str
+    block: str
+    street_name: str
+    town: str
+
+
+class BlockSearchResponse(SQLModel):
+    items: list[BlockSearchItem]
+    has_more: bool

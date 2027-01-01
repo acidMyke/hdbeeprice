@@ -102,6 +102,23 @@ def get_hdb_block_by_postal_code(
     return ml_db.exec(stmt).first()
 
 
+def search_residential_blocks(
+    ml_db: Session, postal_code_prefix: str, limit: int
+) -> list[IngestedHdbBlock]:
+    postal_code = col(IngestedHdbBlock.postal_code)
+    stmt = (
+        select(IngestedHdbBlock)
+        .where(
+            col(IngestedHdbBlock.residential),
+            postal_code.startswith(postal_code_prefix),
+        )
+        .distinct(postal_code)
+        .order_by(postal_code, col(IngestedHdbBlock.id))
+        .limit(limit)
+    )
+    return list(ml_db.exec(stmt).all())
+
+
 def get_flat_types_sold_in_block(ml_db: Session, block: IngestedHdbBlock) -> list[str]:
     stmt = (
         select(IngestedHdbResale.flat_type)

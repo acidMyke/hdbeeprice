@@ -6,4 +6,7 @@
  */
 
 export * from './blockLookup.zod.ts';
+export * from './blockSearchItem.zod.ts';
+export * from './blockSearchResponse.zod.ts';
 export * from './getMarketApiMarketBlocksLookupParams.zod.ts';
+export * from './getMarketApiMarketBlocksSearchParams.zod.ts';
