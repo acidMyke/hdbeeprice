@@ -223,14 +223,14 @@ def _resolve_inputs(
             raise ApiError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 ApiErrorCode.LEASE_COMMENCE_YEAR_REQUIRED,
-                f"Please enter the lease start year, between {year_min} and {year_max}",
+                f"Please enter the lease commence year, between {year_min} and {year_max}",
                 "lease_commence_year",
             )
     elif not year_min <= lease_year <= year_max:
         raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             ApiErrorCode.LEASE_COMMENCE_YEAR_OUT_OF_RANGE,
-            f"Lease start year must be between {year_min} and {year_max}",
+            f"Lease commence year must be between {year_min} and {year_max}",
             "lease_commence_year",
         )
 
