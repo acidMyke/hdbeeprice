@@ -28,6 +28,12 @@ class ApiErrorCode(StrEnum):
     BLOCK_NOT_SUPPORTED = "block_not_supported"
     NO_PUBLISHED_MODEL = "no_published_model"
 
+    # Transaction history
+    PLACE_REQUIRED = "place_required"
+
+    # Subscription
+    PREMIUM_REQUIRED = "premium_required"
+
     # Shared
     VALUE_NOT_SUPPORTED = "value_not_supported"
 

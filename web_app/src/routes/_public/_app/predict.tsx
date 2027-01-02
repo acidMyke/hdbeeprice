@@ -9,7 +9,6 @@ import {
 } from '@/api/generated/client';
 import type { EstimateResponse } from '@/api/generated/zod';
 import { RecentSalesSection } from '@/features/market/recent-sales-section';
-import { SAMPLE_RECENT_SALES } from '@/features/market/sample-data';
 import { EstimateForm, isEstimateRefusal } from '@/features/predict/estimate-form';
 import { EmptyResults, EstimateResults, PredictionError } from '@/features/predict/estimate-result';
 import { queryClient } from '@/lib/query';
@@ -76,7 +75,6 @@ function PredictPage() {
               previous={estimates.previous}
               recentSales={
                 <RecentSalesSection
-                  sales={SAMPLE_RECENT_SALES}
                   town={estimates.current.block.town}
                   flatType={estimates.current.inputs.flat_type}
                   estimatedPrice={estimates.current.estimated_price}

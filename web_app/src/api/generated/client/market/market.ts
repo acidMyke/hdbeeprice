@@ -26,7 +26,13 @@ import type {
   BlockSearchResponse,
   GetMarketApiMarketBlocksLookupParams,
   GetMarketApiMarketBlocksSearchParams,
+  GetMarketApiMarketPlacesSearchParams,
+  GetMarketApiMarketRecentSalesParams,
+  GetMarketApiMarketTransactionsParams,
   HTTPValidationError,
+  PlaceSearchResponse,
+  RecentSalesResponse,
+  TransactionHistoryResponse,
 } from '../../zod';
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -632,6 +638,900 @@ export function useGetMarketApiMarketBlocksSearchSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetMarketApiMarketBlocksSearchSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetMarketApiMarketPlacesSearchUrl = (params: GetMarketApiMarketPlacesSearchParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market/places/search?${stringifiedParams}` : `/api/market/places/search`;
+};
+
+/**
+ * @summary Search Blocks And Streets
+ */
+export const getMarketApiMarketPlacesSearch = async (
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: RequestInit,
+): Promise<PlaceSearchResponse> => {
+  const res = await fetch(getGetMarketApiMarketPlacesSearchUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: PlaceSearchResponse; status?: number } = new globalThis.Error();
+    const data: PlaceSearchResponse = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: PlaceSearchResponse = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getGetMarketApiMarketPlacesSearchQueryKey = (params?: GetMarketApiMarketPlacesSearchParams) => {
+  return [`/api/market/places/search`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMarketApiMarketPlacesSearchQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMarketApiMarketPlacesSearchQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>> = ({ signal }) =>
+    getMarketApiMarketPlacesSearch(params, { signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMarketApiMarketPlacesSearchQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>
+>;
+export type GetMarketApiMarketPlacesSearchQueryError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
+
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearch<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearch<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearch<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearch<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMarketApiMarketPlacesSearchQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetMarketApiMarketPlacesSearch} query
+ */
+export const invalidateGetMarketApiMarketPlacesSearch = async (
+  queryClient: QueryClient,
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: InvalidateOptions,
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetMarketApiMarketPlacesSearchQueryKey(params) }, options);
+
+  return queryClient;
+};
+
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export const useSetGetMarketApiMarketPlacesSearchQueryData = () => {
+  const queryClient = useQueryClient();
+  return (
+    params: GetMarketApiMarketPlacesSearchParams | undefined,
+    updater:
+      | Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>
+      | undefined
+      | ((
+          old: Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>> | undefined,
+        ) => Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>> | undefined),
+    $exactMatch: boolean = true,
+  ) => {
+    queryClient.setQueriesData<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>>(
+      { exact: $exactMatch, queryKey: getGetMarketApiMarketPlacesSearchQueryKey(params) },
+      updater,
+    );
+  };
+};
+
+export const getGetMarketApiMarketPlacesSearchSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMarketApiMarketPlacesSearchQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>> = ({ signal }) =>
+    getMarketApiMarketPlacesSearch(params, { signal, ...fetchOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } };
+};
+
+export type GetMarketApiMarketPlacesSearchSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>
+>;
+export type GetMarketApiMarketPlacesSearchSuspenseQueryError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
+
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearchSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options: {
+    query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearchSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearchSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Search Blocks And Streets
+ * @route GET /api/market/places/search
+ */
+export function useGetMarketApiMarketPlacesSearchSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketPlacesSearchParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketPlacesSearch>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMarketApiMarketPlacesSearchSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetMarketApiMarketRecentSalesUrl = (params: GetMarketApiMarketRecentSalesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market/recent-sales?${stringifiedParams}` : `/api/market/recent-sales`;
+};
+
+/**
+ * @summary Read Recent Sales
+ */
+export const getMarketApiMarketRecentSales = async (
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: RequestInit,
+): Promise<RecentSalesResponse> => {
+  const res = await fetch(getGetMarketApiMarketRecentSalesUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: RecentSalesResponse; status?: number } = new globalThis.Error();
+    const data: RecentSalesResponse = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: RecentSalesResponse = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getGetMarketApiMarketRecentSalesQueryKey = (params?: GetMarketApiMarketRecentSalesParams) => {
+  return [`/api/market/recent-sales`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMarketApiMarketRecentSalesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMarketApiMarketRecentSalesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>> = ({ signal }) =>
+    getMarketApiMarketRecentSales(params, { signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMarketApiMarketRecentSalesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>
+>;
+export type GetMarketApiMarketRecentSalesQueryError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
+
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSales<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSales<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSales<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSales<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMarketApiMarketRecentSalesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetMarketApiMarketRecentSales} query
+ */
+export const invalidateGetMarketApiMarketRecentSales = async (
+  queryClient: QueryClient,
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: InvalidateOptions,
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetMarketApiMarketRecentSalesQueryKey(params) }, options);
+
+  return queryClient;
+};
+
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export const useSetGetMarketApiMarketRecentSalesQueryData = () => {
+  const queryClient = useQueryClient();
+  return (
+    params: GetMarketApiMarketRecentSalesParams | undefined,
+    updater:
+      | Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>
+      | undefined
+      | ((
+          old: Awaited<ReturnType<typeof getMarketApiMarketRecentSales>> | undefined,
+        ) => Awaited<ReturnType<typeof getMarketApiMarketRecentSales>> | undefined),
+    $exactMatch: boolean = true,
+  ) => {
+    queryClient.setQueriesData<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>>(
+      { exact: $exactMatch, queryKey: getGetMarketApiMarketRecentSalesQueryKey(params) },
+      updater,
+    );
+  };
+};
+
+export const getGetMarketApiMarketRecentSalesSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMarketApiMarketRecentSalesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>> = ({ signal }) =>
+    getMarketApiMarketRecentSales(params, { signal, ...fetchOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } };
+};
+
+export type GetMarketApiMarketRecentSalesSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>
+>;
+export type GetMarketApiMarketRecentSalesSuspenseQueryError = globalThis.Error & {
+  info?: HTTPValidationError;
+  status?: number;
+};
+
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSalesSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options: {
+    query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSalesSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSalesSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Recent Sales
+ * @route GET /api/market/recent-sales
+ */
+export function useGetMarketApiMarketRecentSalesSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>,
+  TError = globalThis.Error & { info?: HTTPValidationError; status?: number },
+>(
+  params: GetMarketApiMarketRecentSalesParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketRecentSales>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMarketApiMarketRecentSalesSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetMarketApiMarketTransactionsUrl = (params?: GetMarketApiMarketTransactionsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market/transactions?${stringifiedParams}` : `/api/market/transactions`;
+};
+
+/**
+ * @summary Read Transaction History
+ */
+export const getMarketApiMarketTransactions = async (
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: RequestInit,
+): Promise<TransactionHistoryResponse> => {
+  const res = await fetch(getGetMarketApiMarketTransactionsUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+    const err: globalThis.Error & { info?: TransactionHistoryResponse; status?: number } = new globalThis.Error();
+    const data: TransactionHistoryResponse = body ? JSON.parse(body) : {};
+    err.info = data;
+    err.status = res.status;
+    throw err;
+  }
+  const data: TransactionHistoryResponse = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getGetMarketApiMarketTransactionsQueryKey = (params?: GetMarketApiMarketTransactionsParams) => {
+  return [`/api/market/transactions`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetMarketApiMarketTransactionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMarketApiMarketTransactionsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>> = ({ signal }) =>
+    getMarketApiMarketTransactions(params, { signal, ...fetchOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMarketApiMarketTransactionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketApiMarketTransactions>>
+>;
+export type GetMarketApiMarketTransactionsQueryError = globalThis.Error & {
+  info?: ApiErrorResponse | HTTPValidationError;
+  status?: number;
+};
+
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactions<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params: undefined | GetMarketApiMarketTransactionsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketApiMarketTransactions>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactions<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketApiMarketTransactions>>
+        >,
+        'initialData'
+      >;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactions<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactions<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMarketApiMarketTransactionsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Invalidates the {@link useGetMarketApiMarketTransactions} query
+ */
+export const invalidateGetMarketApiMarketTransactions = async (
+  queryClient: QueryClient,
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: InvalidateOptions,
+): Promise<QueryClient> => {
+  await queryClient.invalidateQueries({ queryKey: getGetMarketApiMarketTransactionsQueryKey(params) }, options);
+
+  return queryClient;
+};
+
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export const useSetGetMarketApiMarketTransactionsQueryData = () => {
+  const queryClient = useQueryClient();
+  return (
+    params: GetMarketApiMarketTransactionsParams | undefined,
+    updater:
+      | Awaited<ReturnType<typeof getMarketApiMarketTransactions>>
+      | undefined
+      | ((
+          old: Awaited<ReturnType<typeof getMarketApiMarketTransactions>> | undefined,
+        ) => Awaited<ReturnType<typeof getMarketApiMarketTransactions>> | undefined),
+    $exactMatch: boolean = true,
+  ) => {
+    queryClient.setQueriesData<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>>(
+      { exact: $exactMatch, queryKey: getGetMarketApiMarketTransactionsQueryKey(params) },
+      updater,
+    );
+  };
+};
+
+export const getGetMarketApiMarketTransactionsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+) => {
+  const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMarketApiMarketTransactionsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>> = ({ signal }) =>
+    getMarketApiMarketTransactions(params, { signal, ...fetchOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } };
+};
+
+export type GetMarketApiMarketTransactionsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketApiMarketTransactions>>
+>;
+export type GetMarketApiMarketTransactionsSuspenseQueryError = globalThis.Error & {
+  info?: ApiErrorResponse | HTTPValidationError;
+  status?: number;
+};
+
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactionsSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params: undefined | GetMarketApiMarketTransactionsParams,
+  options: {
+    query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactionsSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactionsSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Read Transaction History
+ * @route GET /api/market/transactions
+ */
+export function useGetMarketApiMarketTransactionsSuspense<
+  TData = Awaited<ReturnType<typeof getMarketApiMarketTransactions>>,
+  TError = globalThis.Error & { info?: ApiErrorResponse | HTTPValidationError; status?: number },
+>(
+  params?: GetMarketApiMarketTransactionsParams,
+  options?: {
+    query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMarketApiMarketTransactions>>, TError, TData>>;
+    fetch?: RequestInit;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMarketApiMarketTransactionsSuspenseQueryOptions(params, options);
 
   const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

@@ -155,6 +155,8 @@
           "lease_commence_year_required",
           "block_not_supported",
           "no_published_model",
+          "place_required",
+          "premium_required",
           "value_not_supported"
         ],
         "title": "ApiErrorCode",
@@ -841,6 +843,154 @@
         "title": "ModelSummary",
         "type": "object"
       },
+      "MonthlyMedian": {
+        "properties": {
+          "median_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Price"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "sale_count": {
+            "title": "Sale Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "median_price",
+          "sale_count"
+        ],
+        "title": "MonthlyMedian",
+        "type": "object"
+      },
+      "PlaceSearchItem": {
+        "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "street_name": {
+            "title": "Street Name",
+            "type": "string"
+          },
+          "town": {
+            "title": "Town",
+            "type": "string"
+          }
+        },
+        "required": [
+          "street_name",
+          "town"
+        ],
+        "title": "PlaceSearchItem",
+        "type": "object"
+      },
+      "PlaceSearchResponse": {
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceSearchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "PlaceSearchResponse",
+        "type": "object"
+      },
+      "RecentSalesResponse": {
+        "properties": {
+          "difference": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "difference_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Percent"
+          },
+          "from_month": {
+            "title": "From Month",
+            "type": "string"
+          },
+          "median_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Price"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/Sale"
+            },
+            "title": "Sales",
+            "type": "array"
+          }
+        },
+        "required": [
+          "from_month",
+          "median_price",
+          "difference",
+          "difference_percent",
+          "sales"
+        ],
+        "title": "RecentSalesResponse",
+        "type": "object"
+      },
       "RegisterPayload": {
         "properties": {
           "confirm_password": {
@@ -960,6 +1110,112 @@
         "title": "ResolvedInputs",
         "type": "object"
       },
+      "Sale": {
+        "properties": {
+          "block": {
+            "title": "Block",
+            "type": "string"
+          },
+          "flat_type": {
+            "title": "Flat Type",
+            "type": "string"
+          },
+          "floor_area_sqm": {
+            "title": "Floor Area Sqm",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "resale_price": {
+            "title": "Resale Price",
+            "type": "number"
+          },
+          "storey_range": {
+            "title": "Storey Range",
+            "type": "string"
+          },
+          "street_name": {
+            "title": "Street Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "block",
+          "street_name",
+          "flat_type",
+          "storey_range",
+          "floor_area_sqm",
+          "resale_price"
+        ],
+        "title": "Sale",
+        "type": "object"
+      },
+      "SalesPeriod": {
+        "enum": [
+          "6m",
+          "1y",
+          "2y"
+        ],
+        "title": "SalesPeriod",
+        "type": "string"
+      },
+      "SalesSummary": {
+        "properties": {
+          "highest_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Price"
+          },
+          "lowest_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Price"
+          },
+          "median_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Price"
+          },
+          "sale_count": {
+            "title": "Sale Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sale_count",
+          "median_price",
+          "lowest_price",
+          "highest_price"
+        ],
+        "title": "SalesSummary",
+        "type": "object"
+      },
       "SubscriptionStatusResponse": {
         "properties": {
           "cancel_at_period_end": {
@@ -1003,6 +1259,64 @@
           "has_subscription"
         ],
         "title": "SubscriptionStatusResponse",
+        "type": "object"
+      },
+      "TransactionHistoryResponse": {
+        "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "flat_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flat Types",
+            "type": "array"
+          },
+          "from_month": {
+            "title": "From Month",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyMedian"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/Sale"
+            },
+            "title": "Sales",
+            "type": "array"
+          },
+          "street_name": {
+            "title": "Street Name",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SalesSummary"
+          }
+        },
+        "required": [
+          "street_name",
+          "block",
+          "from_month",
+          "flat_types",
+          "summary",
+          "months",
+          "sales"
+        ],
+        "title": "TransactionHistoryResponse",
         "type": "object"
       },
       "UserProfilePayload": {
@@ -1829,6 +2143,257 @@
           }
         },
         "summary": "Search Blocks By Postal Code",
+        "tags": [
+          "Market"
+        ]
+      }
+    },
+    "/api/market/places/search": {
+      "get": {
+        "operationId": "search_blocks_and_streets_api_market_places_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Blocks And Streets",
+        "tags": [
+          "Market"
+        ]
+      }
+    },
+    "/api/market/recent-sales": {
+      "get": {
+        "operationId": "read_recent_sales_api_market_recent_sales_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "town",
+            "required": true,
+            "schema": {
+              "title": "Town",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flat_type",
+            "required": true,
+            "schema": {
+              "title": "Flat Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estimated_price",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Estimated Price",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentSalesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Recent Sales",
+        "tags": [
+          "Market"
+        ]
+      }
+    },
+    "/api/market/transactions": {
+      "get": {
+        "operationId": "read_transaction_history_api_market_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "flat_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flat Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SalesPeriod",
+              "default": "6m"
+            }
+          },
+          {
+            "in": "query",
+            "name": "postal_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Postal Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "street",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Street"
+            }
+          },
+          {
+            "in": "query",
+            "name": "block",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Block"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Validation Error or API Error"
+          }
+        },
+        "summary": "Read Transaction History",
         "tags": [
           "Market"
         ]

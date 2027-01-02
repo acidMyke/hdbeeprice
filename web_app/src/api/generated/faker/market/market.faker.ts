@@ -6,8 +6,20 @@
  */
 import { faker } from '@faker-js/faker';
 
-import type { BlockLookup, BlockSearchResponse } from '../../zod';
-import { getBlockSearchItemMock } from '../../zod/index.faker.ts';
+import type {
+  BlockLookup,
+  BlockSearchResponse,
+  PlaceSearchResponse,
+  RecentSalesResponse,
+  TransactionHistoryResponse,
+} from '../../zod';
+import {
+  getBlockSearchItemMock,
+  getMonthlyMedianMock,
+  getPlaceSearchItemMock,
+  getSaleMock,
+  getSalesSummaryMock,
+} from '../../zod/index.faker.ts';
 
 export const getGetMarketApiMarketBlocksLookupResponseMock = (
   overrideResponse: Partial<Extract<BlockLookup, object>> = {},
@@ -37,5 +49,47 @@ export const getGetMarketApiMarketBlocksSearchResponseMock = (
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     ...getBlockSearchItemMock(),
   })),
+  ...overrideResponse,
+});
+
+export const getGetMarketApiMarketPlacesSearchResponseMock = (
+  overrideResponse: Partial<Extract<PlaceSearchResponse, object>> = {},
+): PlaceSearchResponse => ({
+  has_more: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getPlaceSearchItemMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getGetMarketApiMarketRecentSalesResponseMock = (
+  overrideResponse: Partial<Extract<RecentSalesResponse, object>> = {},
+): RecentSalesResponse => ({
+  difference: faker.helpers.arrayElement([faker.number.int(), null]),
+  difference_percent: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  median_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getGetMarketApiMarketTransactionsResponseMock = (
+  overrideResponse: Partial<Extract<TransactionHistoryResponse, object>> = {},
+): TransactionHistoryResponse => ({
+  block: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  months: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getMonthlyMedianMock(),
+  })),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
+  })),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  summary: { ...getSalesSummaryMock() },
   ...overrideResponse,
 });

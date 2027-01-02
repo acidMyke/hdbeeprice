@@ -37,11 +37,19 @@ import type {
   LookupCategory,
   LookupValueResponse,
   ModelSummary,
+  MonthlyMedian,
+  PlaceSearchItem,
+  PlaceSearchResponse,
+  RecentSalesResponse,
   RegisterPayload,
   RegisterResponse,
   RegisterVerifyOtpPayload,
   ResolvedInputs,
+  Sale,
+  SalesPeriod,
+  SalesSummary,
   SubscriptionStatusResponse,
+  TransactionHistoryResponse,
   UserProfilePayload,
   UserProfileResponse,
   ValidationError,
@@ -71,6 +79,8 @@ export const getApiErrorCodeMock = (): ApiErrorCode =>
     'lease_commence_year_required',
     'block_not_supported',
     'no_published_model',
+    'place_required',
+    'premium_required',
     'value_not_supported',
   ] as const);
 
@@ -229,6 +239,85 @@ export const getBlockSearchResponseMock = (
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     ...getBlockSearchItemMock(),
   })),
+  ...overrideResponse,
+});
+
+export const getPlaceSearchItemMock = (overrideResponse: Partial<PlaceSearchItem> = {}): PlaceSearchItem => ({
+  block: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  postal_code: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  town: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getPlaceSearchResponseMock = (
+  overrideResponse: Partial<PlaceSearchResponse> = {},
+): PlaceSearchResponse => ({
+  has_more: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getPlaceSearchItemMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getSaleMock = (overrideResponse: Partial<Sale> = {}): Sale => ({
+  block: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  flat_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  floor_area_sqm: faker.number.float({ fractionDigits: 2 }),
+  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  resale_price: faker.number.float({ fractionDigits: 2 }),
+  storey_range: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getRecentSalesResponseMock = (
+  overrideResponse: Partial<RecentSalesResponse> = {},
+): RecentSalesResponse => ({
+  difference: faker.helpers.arrayElement([faker.number.int(), null]),
+  difference_percent: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  median_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
+  })),
+  ...overrideResponse,
+});
+
+export const getSalesPeriodMock = (): SalesPeriod => faker.helpers.arrayElement(['6m', '1y', '2y'] as const);
+
+export const getMonthlyMedianMock = (overrideResponse: Partial<MonthlyMedian> = {}): MonthlyMedian => ({
+  median_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  sale_count: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getSalesSummaryMock = (overrideResponse: Partial<SalesSummary> = {}): SalesSummary => ({
+  highest_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  lowest_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  median_price: faker.helpers.arrayElement([faker.number.int(), null]),
+  sale_count: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getTransactionHistoryResponseMock = (
+  overrideResponse: Partial<TransactionHistoryResponse> = {},
+): TransactionHistoryResponse => ({
+  block: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  months: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getMonthlyMedianMock(),
+  })),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
+  })),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  summary: { ...getSalesSummaryMock() },
   ...overrideResponse,
 });
 

@@ -23,6 +23,8 @@ export const ApiErrorCode = /*#__PURE__*/ zod.enum([
   'lease_commence_year_required',
   'block_not_supported',
   'no_published_model',
+  'place_required',
+  'premium_required',
   'value_not_supported',
 ]);
 
