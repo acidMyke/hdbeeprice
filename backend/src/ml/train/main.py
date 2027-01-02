@@ -15,7 +15,7 @@ from application.features.ml_worker.slim_models import (
 )
 from ml.artifects import upload_artifect
 from ml.client import AppServerCallbackClient
-from ml.train.core import NOT_FINAL_TEMPORARY_FEATURES
+from ml.train.core import CATEGORICAL_FEATURES, MODEL_FEATURES
 from ml.train.prepare_features import RefDataFiles, prepare_feature_frame
 from ml.train.xgboost import train_xgboost_model
 
@@ -57,19 +57,15 @@ async def run_train(
     logger.info(
         "Prepared %d rows, training on %d features",
         df.height,
-        len(NOT_FINAL_TEMPORARY_FEATURES),
+        len(MODEL_FEATURES),
     )
 
-    distinct_town = df.select("town").drop_nulls().unique().to_series().sort()
-    distinct_flat_type = df.select("flat_type").drop_nulls().unique().to_series().sort()
-    distinct_flat_model = (
-        df.select("flat_model").drop_nulls().unique().to_series().sort()
-    )
-
+    categories: dict[str, list[str]] = {
+        name: df[name].drop_nulls().unique().sort().to_list()
+        for name in CATEGORICAL_FEATURES
+    }
     df = df.with_columns(
-        pl.col("town").cast(pl.Enum(distinct_town)),
-        pl.col("flat_type").cast(pl.Enum(distinct_flat_type)),
-        pl.col("flat_model").cast(pl.Enum(distinct_flat_model)),
+        pl.col(name).cast(pl.Enum(values)) for name, values in categories.items()
     )
 
     if config.algorithm == "xgboost":
@@ -85,12 +81,8 @@ async def run_train(
             RegisterTrainedModelPayload(
                 artifect=artifect,
                 algorithm=res.algorithm,
-                features=NOT_FINAL_TEMPORARY_FEATURES,
-                enum_constrains={
-                    "town": distinct_town.to_list(),
-                    "flat_type": distinct_flat_type.to_list(),
-                    "flat_model": distinct_flat_model.to_list(),
-                },
+                features=MODEL_FEATURES,
+                enum_constrains=categories,
                 metrics=res.metrics,
                 parameters=res.parameters,
                 backtest_metrics=BacktestMetrics.model_validate(res.backtest_metrics),

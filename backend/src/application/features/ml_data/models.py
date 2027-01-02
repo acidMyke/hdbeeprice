@@ -262,6 +262,45 @@ class IngestedMrtStation(ArbitraryTypesMixin, table=True):
     )
 
 
+# $ duckdb -c "summarize select * from 'amenity.parquet';"
+# ┌───────────────────┬─────────────┬──────────────────────────────┬──────────────────────┬───────────────┬───┬────────────────────┬────────────────────┬───────┬─────────────────┐
+# │    column_name    │ column_type │             min              │         max          │ approx_unique │ … │        q50         │        q75         │ count │ null_percentage │
+# │      varchar      │   varchar   │           varchar            │       varchar        │     int64     │ … │      varchar       │      varchar       │ int64 │  decimal(9,2)   │
+# ├───────────────────┼─────────────┼──────────────────────────────┼──────────────────────┼───────────────┼───┼────────────────────┼────────────────────┼───────┼─────────────────┤
+# │ id                │ VARCHAR     │ 005d0c2a-14ee-5cc8-803a-4a6… │ ff8ee530-3977-53f8-… │           777 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ type              │ VARCHAR     │ hawker_centre                │ student_care         │             3 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ subtype           │ VARCHAR     │ community_based              │ secondary_jc         │             7 │ … │ NULL               │ NULL               │   802 │           16.08 │
+# │ name              │ VARCHAR     │ 7oaks Student Care Centre B… │ Zion Riverside Food… │           806 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ status            │ VARCHAR     │ existing                     │ under_construction   │             2 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ opened_year       │ INTEGER     │ 1935                         │ 2030                 │            41 │ … │ 1978               │ 1998               │   802 │           84.16 │
+# │ address           │ VARCHAR     │ 1 ANG MO KIO STREET 32       │ National Developmen… │           767 │ … │ NULL               │ NULL               │   802 │            2.12 │
+# │ postal_code       │ VARCHAR     │ 048947                       │ 829911               │           620 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ latitude          │ DOUBLE      │ 1.2727612859808173           │ 1.456666870166924    │           635 │ … │ 1.3523894089530586 │ 1.3841850038221775 │   802 │            0.00 │
+# │ longitude         │ DOUBLE      │ 103.6873102645743            │ 103.98824524769368   │           647 │ … │ 103.84164668625884 │ 103.89374530039149 │   802 │            0.00 │
+# │ source_dataset_id │ VARCHAR     │ d_4a086da0a5553be1d89383cd9… │ d_77e6e0d58ce4743da… │             3 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ wgs84_point       │ BLOB        │ \x01\x01\x00\x00 \xE6\x10\x… │ \x01\x01\x00\x00 \x… │           615 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# │ svy21_point       │ BLOB        │ \x01\x01\x00\x00 V\x0D\x00\… │ \x01\x01\x00\x00 V\… │           612 │ … │ NULL               │ NULL               │   802 │            0.00 │
+# └───────────────────┴─────────────┴──────────────────────────────┴──────────────────────┴───────────────┴───┴────────────────────┴────────────────────┴───────┴─────────────────┘
+class IngestedAmenity(ArbitraryTypesMixin, table=True):
+    id: str = Field(max_length=36, primary_key=True)
+    type: str = Field(index=True)
+    subtype: str | None = Field(default=None)
+    name: str
+    status: str
+    opened_year: int | None = Field(default=None)
+    address: str | None = Field(default=None)
+    postal_code: str | None = Field(default=None)
+    latitude: float
+    longitude: float
+    source_dataset_id: str
+    wgs84_point: SpatialElement = Field(
+        sa_type=Geography(geometry_type="POINT", srid=4326)
+    )
+    svy21_point: SpatialElement = Field(
+        sa_type=Geometry(geometry_type="POINT", srid=3414)
+    )
+
+
 class NearbyMrtStation(SQLModel):
     station_name: str
     station_code: str
