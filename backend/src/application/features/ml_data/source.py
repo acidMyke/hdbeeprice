@@ -15,6 +15,7 @@ ECDA_ACTIVE_CENTRES_ID = "d_696c994c50745b079b3684f0e90ffc53"
 ECDA_CENTRE_SERVICES_ID = "d_44cfe12f2858ae503a093dfc075a28be"
 PRIVATE_EDUCATION_INSTITUTIONS_ID = "d_563451336616abdf5b2c36472c2afd8b"
 MSF_STUDENT_CARE_ID = "d_77e6e0d58ce4743dab1f26dfcbbeb6f4"
+NPARKS_PARKS_ID = "d_77d7ec97be83d44f61b85454f844382f"
 
 # internal dataset id
 MRT_STAGE_DATASET_ID = "mrt_stages"
@@ -34,6 +35,7 @@ class IngestSources(StrEnum):
     STUDENT_CARE = "student_care"
     SCHOOL = "school"
     HAWKER_CENTRE = "hawker_centre"
+    PARK = "park"
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +132,14 @@ NEA_HAWKER_CENTRE_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     datasets=(DatasetSpec(NEA_HAWKER_CENTRE_ID, "hawker_centres.geojson"),),
 )
 
+NPARKS_PARK_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.PARK,
+    kind="primary",
+    provider="data.gov.sg",
+    format="geojson",
+    datasets=(DatasetSpec(NPARKS_PARKS_ID, "parks.geojson"),),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -160,6 +170,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     MSF_STUDENT_CARE_SOURCE_SPEC,
     MOE_SCHOOL_SOURCE_SPEC,
     NEA_HAWKER_CENTRE_SOURCE_SPEC,
+    NPARKS_PARK_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )

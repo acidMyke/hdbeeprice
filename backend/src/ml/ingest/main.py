@@ -32,6 +32,7 @@ from ml.ingest.hdb_resale import clean_hdb_resale, ingest_hdb_resale
 from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
 from ml.ingest.mrt_stage import ingest_mrt_stages
+from ml.ingest.park import ingest_park
 from ml.ingest.poi import ingest_poi
 from ml.ingest.school import ingest_school
 from ml.ingest.student_care import ingest_student_care
@@ -117,6 +118,7 @@ async def run_ingest(
             poi_task = tg.create_task(ingest_poi(param))
             student_care_task = tg.create_task(ingest_student_care(param))
             hawker_centre_task = tg.create_task(ingest_hawker_centre(param))
+            park_task = tg.create_task(ingest_park(param))
 
             async def ingest_hdb_when_ready():
                 return await ingest_hdb(
@@ -149,6 +151,7 @@ async def run_ingest(
                 poi_task,
                 student_care_task,
                 hawker_centre_task,
+                park_task,
                 hdb_task,
                 mrt_task,
                 resale_clean_task,
