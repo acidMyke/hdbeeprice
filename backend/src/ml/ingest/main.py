@@ -1,6 +1,8 @@
 import logging
-from asyncio import Task, TaskGroup, sleep, timeout
-from typing import Any
+from asyncio import Task, create_task, gather, sleep, timeout, wait
+from collections.abc import Awaitable, Callable
+from itertools import chain
+from typing import Any, overload
 from uuid import UUID
 
 import pyarrow.parquet as pq
@@ -46,23 +48,21 @@ IMPORT_TIMEOUT_SECONDS = 30 * 60
 
 
 async def wait_for_imports(client: AppServerCallbackClient, job_id: UUID):
-    """The app server imports the registered files in the background, one at a time."""
     async with timeout(IMPORT_TIMEOUT_SECONDS):
         while True:
             try:
                 ingests = await client.get_ml_data_statuses(job_id)
+                if all(
+                    i.status in (IngestStatus.SUCCEEDED, IngestStatus.FAILED)
+                    for i in ingests
+                ):
+                    break
             except TransportError:
-                ingests = None  # The app server may be restarting
+                logger.warning("App server is unreachable, asking again")
             except HTTPStatusError as error:
                 if error.response.status_code < 500:
                     raise
-                ingests = None
-
-            if ingests is not None and all(
-                i.status in (IngestStatus.SUCCEEDED, IngestStatus.FAILED)
-                for i in ingests
-            ):
-                break
+                logger.warning("App server is failing, asking again")
             await sleep(IMPORT_POLL_INTERVAL_SECONDS)
 
     failed = [
@@ -78,7 +78,11 @@ async def register_when_ready(
     job: ClaimJobResponse,
     ingest_task: Task[IngestLazyReturn[Any]],
 ):
-    source: IngestSources = (await ingest_task).source
+    await wait([ingest_task])
+    if ingest_task.exception():
+        return
+
+    source: IngestSources = ingest_task.result().source
     if not param.should_register(source):
         return
 
@@ -111,66 +115,75 @@ async def run_ingest(
             need_register=config.need_register,
         )
 
-        async with TaskGroup() as tg:
-            resale_task = tg.create_task(ingest_hdb_resale(param))
-            info_task = tg.create_task(ingest_hdb_info(param))
-            building_task = tg.create_task(ingest_hdb_existing_building(param))
-            mrt_exit_task = tg.create_task(ingest_mrt_exits(param))
-            mrt_stage_task = tg.create_task(ingest_mrt_stages(param))
-            poi_task = tg.create_task(ingest_poi(param))
-            student_care_task = tg.create_task(ingest_student_care(param))
-            hawker_centre_task = tg.create_task(ingest_hawker_centre(param))
-            park_task = tg.create_task(ingest_park(param))
-            price_index_task = tg.create_task(ingest_hdb_price_index(param))
+        tasks: list[Task[Any]] = []
 
-            async def ingest_hdb_when_ready():
-                return await ingest_hdb(
-                    param, await resale_task, await info_task, await building_task
-                )
+        @overload
+        def start[Ingested: IngestLazyReturn[Any]](
+            ingest: Callable[[IngestParameters], Awaitable[Ingested]],
+        ) -> Task[Ingested]: ...
 
-            async def ingest_mrt_when_ready():
-                return await ingest_mrt(
-                    param, await mrt_exit_task, await mrt_stage_task
-                )
+        @overload
+        def start[*Deps, Ingested: IngestLazyReturn[Any]](
+            ingest: Callable[[IngestParameters, *Deps], Awaitable[Ingested]],
+            *,
+            after: Awaitable[tuple[*Deps]],
+        ) -> Task[Ingested]: ...
 
-            async def clean_hdb_resale_when_ready():
-                return await clean_hdb_resale(param, await resale_task)
+        def start[Ingested: IngestLazyReturn[Any]](
+            ingest: Callable[..., Awaitable[Ingested]],
+            *,
+            after: Awaitable[tuple[Any, ...]] | None = None,
+        ) -> Task[Ingested]:
+            async def ingest_after_deps() -> Ingested:
+                return await ingest(param, *(await after if after else ()))
 
-            async def ingest_school_when_ready():
-                return await ingest_school(param, await student_care_task)
+            ingest_task = create_task(ingest_after_deps(), name=ingest.__name__)
+            register_task = create_task(
+                register_when_ready(param, store, job, ingest_task),
+                name=f"register after {ingest.__name__}",
+            )
+            tasks.extend([ingest_task, register_task])
+            return ingest_task
 
-            async def ingest_amenity_when_ready():
-                return await ingest_amenity(
-                    param,
-                    await hawker_centre_task,
-                    await student_care_task,
-                    await school_task,
-                )
+        resale = start(ingest_hdb_resale)
+        info = start(ingest_hdb_info)
+        building = start(ingest_hdb_existing_building)
+        mrt_exit = start(ingest_mrt_exits)
+        mrt_stage = start(ingest_mrt_stages)
+        student_care = start(ingest_student_care)
+        hawker_centre = start(ingest_hawker_centre)
+        start(ingest_poi)
+        start(ingest_park)
+        start(ingest_hdb_price_index)
 
-            hdb_task = tg.create_task(ingest_hdb_when_ready())
-            mrt_task = tg.create_task(ingest_mrt_when_ready())
-            resale_clean_task = tg.create_task(clean_hdb_resale_when_ready())
-            school_task = tg.create_task(ingest_school_when_ready())
-            amenity_task = tg.create_task(ingest_amenity_when_ready())
+        school = start(ingest_school, after=gather(student_care))
+        start(ingest_hdb, after=gather(resale, info, building))
+        start(ingest_mrt, after=gather(mrt_exit, mrt_stage))
+        start(clean_hdb_resale, after=gather(resale))
+        start(ingest_amenity, after=gather(hawker_centre, student_care, school))
 
-            # The app server decides which of these are loaded into the ML database
-            for ingest_task in (
-                resale_task,
-                info_task,
-                building_task,
-                mrt_exit_task,
-                mrt_stage_task,
-                poi_task,
-                student_care_task,
-                hawker_centre_task,
-                park_task,
-                price_index_task,
-                hdb_task,
-                mrt_task,
-                resale_clean_task,
-                school_task,
-                amenity_task,
-            ):
-                tg.create_task(register_when_ready(param, store, job, ingest_task))
+        outcomes = await gather(*tasks, return_exceptions=True)
 
-        await wait_for_imports(callback_client, job.id)
+        failed_tasks: dict[Exception, list[str]] = {}
+        for task, outcome in zip(tasks, outcomes, strict=True):
+            if isinstance(outcome, Exception):
+                failed_tasks.setdefault(outcome, []).append(task.get_name())
+
+        for error, (failed, *stopped_by_it) in failed_tasks.items():
+            logger.error(
+                "%s failed, which also stopped: %s",
+                failed,
+                ", ".join(stopped_by_it) or "nothing",
+                exc_info=error,
+            )
+
+        try:
+            await wait_for_imports(callback_client, job.id)
+        except (TimeoutError, HTTPStatusError, RuntimeError) as error:
+            failed_tasks[error] = [wait_for_imports.__name__]
+
+    if failed_tasks:
+        raise ExceptionGroup(
+            "Ingest failed: " + ", ".join(chain.from_iterable(failed_tasks.values())),
+            list(failed_tasks),
+        )

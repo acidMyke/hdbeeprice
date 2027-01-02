@@ -114,6 +114,7 @@ class AppServerCallbackClient(BaseHTTPClient):
 
     async def get_ml_data_statuses(self, job_id: UUID) -> list[MlDataIngestStatus]:
         res = await self.get(WORKER_REGISTER_DATA_PATH.format(job_id=job_id))
+        res.raise_for_status()
         return [MlDataIngestStatus.model_validate(item) for item in res.json()]
 
     async def register_trained_model(
