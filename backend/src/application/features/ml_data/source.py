@@ -38,6 +38,7 @@ class IngestSources(StrEnum):
     HAWKER_CENTRE = "hawker_centre"
     PARK = "park"
     HDB_PRICE_INDEX = "hdb_price_index"
+    AMENITY = "amenity"
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,6 +172,19 @@ MRT_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     depends_on=(IngestSources.MRT_EXIT,),
 )
 
+AMENITY_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.AMENITY,
+    kind="derived",
+    provider="derived",
+    format="parquet",
+    description="Hawker centres, student care centres and schools. Parks are shapes",
+    depends_on=(
+        IngestSources.HAWKER_CENTRE,
+        IngestSources.STUDENT_CARE,
+        IngestSources.SCHOOL,
+    ),
+)
+
 SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     HDB_RESALE_SOURCE_SPEC,
     HDB_PROPERTY_INFO_SOURCE_SPEC,
@@ -185,4 +199,5 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     HDB_RESALE_PRICE_INDEX_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
+    AMENITY_SOURCE_SPEC,
 )

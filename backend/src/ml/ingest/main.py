@@ -18,6 +18,7 @@ from application.features.ml_worker.slim_models import (
 )
 from ml.artifects import upload_artifect
 from ml.client import AppServerCallbackClient
+from ml.ingest.amenity import ingest_amenity
 from ml.ingest.core import (
     IngestLazyReturn,
     IngestParameters,
@@ -138,10 +139,19 @@ async def run_ingest(
             async def ingest_school_when_ready():
                 return await ingest_school(param, await student_care_task)
 
+            async def ingest_amenity_when_ready():
+                return await ingest_amenity(
+                    param,
+                    await hawker_centre_task,
+                    await student_care_task,
+                    await school_task,
+                )
+
             hdb_task = tg.create_task(ingest_hdb_when_ready())
             mrt_task = tg.create_task(ingest_mrt_when_ready())
             resale_clean_task = tg.create_task(clean_hdb_resale_when_ready())
             school_task = tg.create_task(ingest_school_when_ready())
+            amenity_task = tg.create_task(ingest_amenity_when_ready())
 
             # The app server decides which of these are loaded into the ML database
             for ingest_task in (
@@ -159,6 +169,7 @@ async def run_ingest(
                 mrt_task,
                 resale_clean_task,
                 school_task,
+                amenity_task,
             ):
                 tg.create_task(register_when_ready(param, store, job, ingest_task))
 
