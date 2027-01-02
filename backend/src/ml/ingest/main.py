@@ -24,6 +24,7 @@ from ml.ingest.core import (
     IngestSources,
     get_path_by_source,
 )
+from ml.ingest.hawker_centre import ingest_hawker_centre
 from ml.ingest.hdb import ingest_hdb
 from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
 from ml.ingest.hdb_info import ingest_hdb_info
@@ -115,6 +116,7 @@ async def run_ingest(
             mrt_stage_task = tg.create_task(ingest_mrt_stages(param))
             poi_task = tg.create_task(ingest_poi(param))
             student_care_task = tg.create_task(ingest_student_care(param))
+            hawker_centre_task = tg.create_task(ingest_hawker_centre(param))
 
             async def ingest_hdb_when_ready():
                 return await ingest_hdb(
@@ -146,6 +148,7 @@ async def run_ingest(
                 mrt_stage_task,
                 poi_task,
                 student_care_task,
+                hawker_centre_task,
                 hdb_task,
                 mrt_task,
                 resale_clean_task,

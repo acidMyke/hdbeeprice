@@ -8,7 +8,7 @@ RESALE_2017_ONWARDS_ID = "d_8b84c4ee58e3cfc0ece0d773c8ca6abc"
 HDB_PROPERTY_INFO_ID = "d_17f5382f26140b1fdae0ba2ef6239d2f"
 HDB_EXISTING_BUILDING_ID = "d_16b157c52ed637edd6ba1232e026258d"
 LTA_MRT_EXIT_ID = "d_b39d3a0871985372d7e1637193335da5"
-NEA_MARKET_FOOD_CENTRE_ID = "d_a57a245b3cf3ec76ad36d55393a16e97"
+NEA_HAWKER_CENTRE_ID = "d_4a086da0a5553be1d89383cd90d07ecd"
 NEA_SUPERMARKET_LICENCES_ID = "d_11edd0117280c5776651d7891114c88c"
 MOE_SCHOOL_DIRECTORY_ID = "d_688b934f82c1059ed0a6993d2a829089"
 ECDA_ACTIVE_CENTRES_ID = "d_696c994c50745b079b3684f0e90ffc53"
@@ -33,6 +33,7 @@ class IngestSources(StrEnum):
     POI = "poi"
     STUDENT_CARE = "student_care"
     SCHOOL = "school"
+    HAWKER_CENTRE = "hawker_centre"
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +122,14 @@ MOE_SCHOOL_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     depends_on=(IngestSources.STUDENT_CARE,),
 )
 
+NEA_HAWKER_CENTRE_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.HAWKER_CENTRE,
+    kind="primary",
+    provider="data.gov.sg",
+    format="geojson",
+    datasets=(DatasetSpec(NEA_HAWKER_CENTRE_ID, "hawker_centres.geojson"),),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -150,6 +159,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     POI_SOURCE_SPEC,
     MSF_STUDENT_CARE_SOURCE_SPEC,
     MOE_SCHOOL_SOURCE_SPEC,
+    NEA_HAWKER_CENTRE_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )
