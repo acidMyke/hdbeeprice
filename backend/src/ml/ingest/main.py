@@ -28,6 +28,7 @@ from ml.ingest.hawker_centre import ingest_hawker_centre
 from ml.ingest.hdb import ingest_hdb
 from ml.ingest.hdb_existing_bldg import ingest_hdb_existing_building
 from ml.ingest.hdb_info import ingest_hdb_info
+from ml.ingest.hdb_price_index import ingest_hdb_price_index
 from ml.ingest.hdb_resale import clean_hdb_resale, ingest_hdb_resale
 from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
@@ -119,6 +120,7 @@ async def run_ingest(
             student_care_task = tg.create_task(ingest_student_care(param))
             hawker_centre_task = tg.create_task(ingest_hawker_centre(param))
             park_task = tg.create_task(ingest_park(param))
+            price_index_task = tg.create_task(ingest_hdb_price_index(param))
 
             async def ingest_hdb_when_ready():
                 return await ingest_hdb(
@@ -152,6 +154,7 @@ async def run_ingest(
                 student_care_task,
                 hawker_centre_task,
                 park_task,
+                price_index_task,
                 hdb_task,
                 mrt_task,
                 resale_clean_task,

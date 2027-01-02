@@ -16,6 +16,7 @@ ECDA_CENTRE_SERVICES_ID = "d_44cfe12f2858ae503a093dfc075a28be"
 PRIVATE_EDUCATION_INSTITUTIONS_ID = "d_563451336616abdf5b2c36472c2afd8b"
 MSF_STUDENT_CARE_ID = "d_77e6e0d58ce4743dab1f26dfcbbeb6f4"
 NPARKS_PARKS_ID = "d_77d7ec97be83d44f61b85454f844382f"
+HDB_RESALE_PRICE_INDEX_ID = "d_14f63e595975691e7c24a27ae4c07c79"
 
 # internal dataset id
 MRT_STAGE_DATASET_ID = "mrt_stages"
@@ -36,6 +37,7 @@ class IngestSources(StrEnum):
     SCHOOL = "school"
     HAWKER_CENTRE = "hawker_centre"
     PARK = "park"
+    HDB_PRICE_INDEX = "hdb_price_index"
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +142,15 @@ NPARKS_PARK_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     datasets=(DatasetSpec(NPARKS_PARKS_ID, "parks.geojson"),),
 )
 
+HDB_RESALE_PRICE_INDEX_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.HDB_PRICE_INDEX,
+    kind="primary",
+    provider="data.gov.sg",
+    format="csv",
+    description="Quarterly HDB Resale Price Index (1Q2009 = 100)",
+    datasets=(DatasetSpec(HDB_RESALE_PRICE_INDEX_ID, "hdb_resale_price_index.csv"),),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -171,6 +182,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     MOE_SCHOOL_SOURCE_SPEC,
     NEA_HAWKER_CENTRE_SOURCE_SPEC,
     NPARKS_PARK_SOURCE_SPEC,
+    HDB_RESALE_PRICE_INDEX_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )
