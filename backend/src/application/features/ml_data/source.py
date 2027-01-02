@@ -32,6 +32,7 @@ class IngestSources(StrEnum):
     MRT_STAGE = "mrt_stage"
     POI = "poi"
     STUDENT_CARE = "student_care"
+    SCHOOL = "school"
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +112,15 @@ MSF_STUDENT_CARE_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     datasets=(DatasetSpec(MSF_STUDENT_CARE_ID, "student_care.geojson"),),
 )
 
+MOE_SCHOOL_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
+    id=IngestSources.SCHOOL,
+    kind="primary",
+    provider="data.gov.sg",
+    format="csv",
+    datasets=(DatasetSpec(MOE_SCHOOL_DIRECTORY_ID, "schools.csv"),),
+    depends_on=(IngestSources.STUDENT_CARE,),
+)
+
 HDB_SOURCE_SPEC: Final[SourceSpec] = SourceSpec(
     id=IngestSources.HDB,
     kind="derived",
@@ -139,6 +149,7 @@ SOURCE_SPECS: Final[tuple[SourceSpec, ...]] = (
     MRT_STAGE_SOURCE_SPEC,
     POI_SOURCE_SPEC,
     MSF_STUDENT_CARE_SOURCE_SPEC,
+    MOE_SCHOOL_SOURCE_SPEC,
     HDB_SOURCE_SPEC,
     MRT_SOURCE_SPEC,
 )

@@ -32,6 +32,7 @@ from ml.ingest.mrt import ingest_mrt
 from ml.ingest.mrt_exits import ingest_mrt_exits
 from ml.ingest.mrt_stage import ingest_mrt_stages
 from ml.ingest.poi import ingest_poi
+from ml.ingest.school import ingest_school
 from ml.ingest.student_care import ingest_student_care
 
 logger = logging.getLogger(__name__)
@@ -128,9 +129,13 @@ async def run_ingest(
             async def clean_hdb_resale_when_ready():
                 return await clean_hdb_resale(param, await resale_task)
 
+            async def ingest_school_when_ready():
+                return await ingest_school(param, await student_care_task)
+
             hdb_task = tg.create_task(ingest_hdb_when_ready())
             mrt_task = tg.create_task(ingest_mrt_when_ready())
             resale_clean_task = tg.create_task(clean_hdb_resale_when_ready())
+            school_task = tg.create_task(ingest_school_when_ready())
 
             # The app server decides which of these are loaded into the ML database
             for ingest_task in (
@@ -144,6 +149,7 @@ async def run_ingest(
                 hdb_task,
                 mrt_task,
                 resale_clean_task,
+                school_task,
             ):
                 tg.create_task(register_when_ready(param, store, job, ingest_task))
 
