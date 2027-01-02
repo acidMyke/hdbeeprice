@@ -13,6 +13,7 @@ from application.core.datafetcher import DataGovClient, OneMapClient
 from application.features.ml_data.slim_models import (
     IngestStatus,
     RegisterMlDataPayload,
+    RegisterMlDataResponse,
 )
 from application.features.ml_worker.slim_models import (
     ClaimJobResponse,
@@ -44,7 +45,7 @@ from ml.ingest.student_care import ingest_student_care
 logger = logging.getLogger(__name__)
 
 IMPORT_POLL_INTERVAL_SECONDS = 30
-IMPORT_TIMEOUT_SECONDS = 30 * 60
+IMPORT_TIMEOUT_SECONDS = 10 * 60
 
 
 async def wait_for_imports(client: AppServerCallbackClient, job_id: UUID):
@@ -77,14 +78,14 @@ async def register_when_ready(
     store: ObjectStore,
     job: ClaimJobResponse,
     ingest_task: Task[IngestLazyReturn[Any]],
-):
+) -> RegisterMlDataResponse | None:
     await wait([ingest_task])
     if ingest_task.exception():
-        return
+        return None
 
     source: IngestSources = ingest_task.result().source
     if not param.should_register(source):
-        return
+        return None
 
     path = get_path_by_source(source)
     row_count = pq.read_metadata(path).num_rows
@@ -98,6 +99,7 @@ async def register_when_ready(
         ),
     )
     logger.info("%s: registered %d rows, import %s", source, row_count, res.status)
+    return res
 
 
 async def run_ingest(
@@ -177,10 +179,11 @@ async def run_ingest(
                 exc_info=error,
             )
 
-        try:
-            await wait_for_imports(callback_client, job.id)
-        except (TimeoutError, HTTPStatusError, RuntimeError) as error:
-            failed_tasks[error] = [wait_for_imports.__name__]
+        if any(isinstance(outcome, RegisterMlDataResponse) for outcome in outcomes):
+            try:
+                await wait_for_imports(callback_client, job.id)
+            except (TimeoutError, HTTPStatusError, RuntimeError) as error:
+                failed_tasks[error] = [wait_for_imports.__name__]
 
     if failed_tasks:
         raise ExceptionGroup(
