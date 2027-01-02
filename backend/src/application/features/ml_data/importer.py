@@ -13,6 +13,7 @@ from application.core.heavy_work import heavy_work_lock
 from application.core.pathings import TMP_DIR
 from application.core.storage import stream_store_to_local_sync
 from application.features.ml_data.models import (
+    IngestedAmenity,
     IngestedHdbBlock,
     IngestedHdbResale,
     IngestedMrtStation,
@@ -28,6 +29,7 @@ ML_DATASET_MODELS: dict[IngestSources, type[SQLModel]] = {
     IngestSources.HDB: IngestedHdbBlock,
     IngestSources.MRT: IngestedMrtStation,
     IngestSources.HDB_RESALE_CLEAN: IngestedHdbResale,
+    IngestSources.AMENITY: IngestedAmenity,
 }
 
 # Rows in memory at a time. Reading the whole resale file at once takes over 400 MB
