@@ -4,6 +4,14 @@ import { toTitleCase } from '@/lib/utils';
 export const formatPrice = (value: number) =>
   new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD', maximumFractionDigits: 0 }).format(value);
 
+export const formatCompactPrice = (value: number) =>
+  new Intl.NumberFormat('en-SG', {
+    style: 'currency',
+    currency: 'SGD',
+    notation: 'compact',
+    maximumFractionDigits: 2,
+  }).format(value);
+
 const TIME_ZONE = 'Asia/Singapore';
 
 export const formatDate = (date: string) =>
@@ -11,6 +19,12 @@ export const formatDate = (date: string) =>
 
 export const formatMonth = (date: string) =>
   new Intl.DateTimeFormat('en-SG', { month: 'long', year: 'numeric', timeZone: TIME_ZONE }).format(new Date(date));
+
+export const formatShortMonth = (date: string) =>
+  new Intl.DateTimeFormat('en-SG', { month: 'short', year: 'numeric', timeZone: TIME_ZONE }).format(new Date(date));
+
+export const formatPlace = ({ block, street_name }: { block?: string | null; street_name: string }) =>
+  block ? `Blk ${block} ${toTitleCase(street_name)}` : toTitleCase(street_name);
 
 export const formatBlockAddress = ({
   block,
