@@ -306,6 +306,22 @@ def get_recent_sales(
     return list(ml_db.exec(stmt).all())
 
 
+def get_sales_at(
+    ml_db: Session, street: str, block: str | None, from_month: str
+) -> list[IngestedHdbResale]:
+    stmt = (
+        select(IngestedHdbResale)
+        .where(
+            IngestedHdbResale.street_norm == street,
+            IngestedHdbResale.month >= from_month,
+        )
+        .order_by(col(IngestedHdbResale.month).desc(), col(IngestedHdbResale.id))
+    )
+    if block is not None:
+        stmt = stmt.where(IngestedHdbResale.block_norm == block)
+    return list(ml_db.exec(stmt).all())
+
+
 def get_nearby_mrt_stations(
     ml_db: Session, block: IngestedHdbBlock, radius_m: float = 1000
 ) -> list[NearbyMrtStation]:

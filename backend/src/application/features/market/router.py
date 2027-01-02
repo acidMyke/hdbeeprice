@@ -3,7 +3,7 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Query, status
 
 from application.core.api_error import ApiError, ApiErrorCode, api_error_responses
-from application.core.database import MLDatabaseSession
+from application.core.database import DatabaseSession, MLDatabaseSession
 from application.features.auth.deps import CurrentUser
 from application.features.market.models import (
     BlockLookup,
@@ -12,18 +12,22 @@ from application.features.market.models import (
     PlaceSearchResponse,
     PostalCode,
     RecentSalesResponse,
+    SalesPeriod,
+    TransactionHistoryResponse,
 )
 from application.features.market.service import (
     compare_with_recent_sales,
+    get_transaction_history,
+    require_block,
     search_places,
     summarize_block,
 )
 from application.features.ml_data.service import (
     get_common_flat_model_in_block,
     get_flat_types_sold_in_block,
-    get_hdb_block_by_postal_code,
     search_residential_blocks,
 )
+from application.features.subscription.deps import require_premium
 
 router = APIRouter()
 
@@ -36,15 +40,7 @@ router = APIRouter()
 def lookup_block_by_postal_code(
     _user: CurrentUser, ml_session: MLDatabaseSession, postal_code: PostalCode
 ) -> BlockLookup:
-    block = get_hdb_block_by_postal_code(ml_session, postal_code)
-    if block is None:
-        raise ApiError(
-            status.HTTP_404_NOT_FOUND,
-            ApiErrorCode.POSTAL_CODE_NOT_FOUND,
-            "There is no HDB block with this postal code",
-            "postal_code",
-        )
-
+    block = require_block(ml_session, postal_code)
     flat_types = get_flat_types_sold_in_block(ml_session, block)
     return BlockLookup(
         **summarize_block(block, postal_code).model_dump(),
@@ -100,3 +96,47 @@ def read_recent_sales(
     estimated_price: Annotated[int, Query(gt=0)],
 ) -> RecentSalesResponse:
     return compare_with_recent_sales(ml_session, town, flat_type, estimated_price)
+
+
+FREE_PERIODS = frozenset({SalesPeriod.SIX_MONTHS})
+
+
+@router.get(
+    "/transactions",
+    response_model=TransactionHistoryResponse,
+    responses=api_error_responses(
+        status.HTTP_403_FORBIDDEN,
+        status.HTTP_404_NOT_FOUND,
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ),
+)
+def read_transaction_history(
+    db: DatabaseSession,
+    user: CurrentUser,
+    ml_session: MLDatabaseSession,
+    period: SalesPeriod = SalesPeriod.SIX_MONTHS,
+    postal_code: PostalCode | None = None,
+    street: str | None = None,
+    block: str | None = None,
+    flat_type: str | None = None,
+) -> TransactionHistoryResponse:
+    if period not in FREE_PERIODS:
+        require_premium(db, user)
+
+    # Same as norm_street and norm_block in ml.ingest.plexp
+    street = " ".join((street or "").upper().split())
+    block = (block or "").strip().upper().lstrip("0") or None
+
+    if bool(postal_code) == bool(street) or (postal_code and block):
+        raise ApiError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ApiErrorCode.PLACE_REQUIRED,
+            "Enter either a postal code, or a street with or without a block",
+        )
+
+    if postal_code is not None:
+        found = require_block(ml_session, postal_code)
+        street = found.street_norm
+        block = found.block_norm
+
+    return get_transaction_history(ml_session, street, block, period, flat_type)

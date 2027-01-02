@@ -1,8 +1,10 @@
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
+from sqlmodel import Session
 from stripe import Event, SignatureVerificationError, Webhook
 
+from application.core.api_error import ApiError, ApiErrorCode
 from application.core.database import DatabaseSession
 from application.core.settings.stripe import stripe_settings
 from application.features.auth.deps import CurrentUser
@@ -43,13 +45,17 @@ async def verify_stripe_signature(request: Request) -> Event:
 StripeEvent = Annotated[Event, Depends(verify_stripe_signature)]
 
 
-def get_current_premium_user(db: DatabaseSession, user: CurrentUser) -> User:
+def require_premium(db: Session, user: User) -> None:
     if get_user_plan(db, user.id) != "premium":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Premium subscription required",
+        raise ApiError(
+            status.HTTP_403_FORBIDDEN,
+            ApiErrorCode.PREMIUM_REQUIRED,
+            "This is a Premium feature",
         )
 
+
+def get_current_premium_user(db: DatabaseSession, user: CurrentUser) -> User:
+    require_premium(db, user)
     return user
 
 

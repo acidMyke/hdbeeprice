@@ -6,8 +6,20 @@
  */
 import { faker } from '@faker-js/faker';
 
-import type { BlockLookup, BlockSearchResponse, PlaceSearchResponse, RecentSalesResponse } from '../../zod';
-import { getBlockSearchItemMock, getPlaceSearchItemMock, getSaleMock } from '../../zod/index.faker.ts';
+import type {
+  BlockLookup,
+  BlockSearchResponse,
+  PlaceSearchResponse,
+  RecentSalesResponse,
+  TransactionHistoryResponse,
+} from '../../zod';
+import {
+  getBlockSearchItemMock,
+  getMonthlyMedianMock,
+  getPlaceSearchItemMock,
+  getSaleMock,
+  getSalesSummaryMock,
+} from '../../zod/index.faker.ts';
 
 export const getGetMarketApiMarketBlocksLookupResponseMock = (
   overrideResponse: Partial<Extract<BlockLookup, object>> = {},
@@ -60,5 +72,24 @@ export const getGetMarketApiMarketRecentSalesResponseMock = (
   sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     ...getSaleMock(),
   })),
+  ...overrideResponse,
+});
+
+export const getGetMarketApiMarketTransactionsResponseMock = (
+  overrideResponse: Partial<Extract<TransactionHistoryResponse, object>> = {},
+): TransactionHistoryResponse => ({
+  block: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  flat_types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  from_month: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  months: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getMonthlyMedianMock(),
+  })),
+  sales: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    ...getSaleMock(),
+  })),
+  street_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  summary: { ...getSalesSummaryMock() },
   ...overrideResponse,
 });
